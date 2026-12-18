@@ -36,6 +36,7 @@
 		"@types/node": "^26",
 		"@vite-pwa/assets-generator": "^2.0.0",
 		"@vite-pwa/sveltekit": "^2.0.6",
+		"cf": "^1.0.0",
 		"drizzle-kit": "^0.31.11",
 		"eslint": "^10.15.0",
 		"eslint-config-prettier": "^10.1.8",
