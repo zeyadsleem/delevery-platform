@@ -1,0 +1,153 @@
+/* ==========================================================================
+   شركة النور للتوصيل — design tokens, direction 1 (غرفة العمليات)
+   One semantic set, two designed values. A screen never carries a raw value:
+   if a screen needs something that is not here, the token gets added and
+   every screen gets it.
+   ========================================================================== */
+
+:root {
+	/* ---- colour: ink, warm near-black, never pure #000 ---- */
+	--ink-900: #14110f;
+	--ink-800: #241f1a;
+	--ink-700: #3b342c;
+	--ink-600: #554c41;
+	--ink-500: #6e6455;
+	--ink-400: #8b8071;
+	--ink-300: #a79c8b;
+	/* surfaces */
+	--canvas: #f0ebe1;
+	--surface: #fffdfa;
+	--surface-2: #f7f2e9;
+	--surface-3: #ebe5d8;
+	--line: #e5dfd3;
+	--line-2: #d6cdbc;
+	--line-3: #c4b9a4;
+	/* brand: saffron for النور */
+	--brand: #b9741f;
+	--brand-2: #8f5713;
+	--brand-soft: #f7e9d2;
+	/* structural primary: ink navy */
+	--primary: #16324b;
+	--primary-2: #1f4767;
+	--primary-soft: #e4ecf3;
+	--on-primary: #ffffff;
+	/* status: only ever used for shipment / job state, always with a glyph */
+	--ok: #2c6a48;
+	--ok-soft: #e2efe7;
+	--info: #1d5da6;
+	--info-soft: #e3ecf7;
+	--warn: #a96212;
+	--warn-soft: #fbebd5;
+	--danger: #a32e2e;
+	--danger-soft: #f8e2e0;
+	--neutral: #7a6a52;
+	--neutral-soft: #f0eadd;
+	/* states: derived, never written by a screen */
+	--state-hover: color-mix(in oklab, var(--ink-900) 6%, transparent);
+	--state-active: color-mix(in oklab, var(--ink-900) 12%, transparent);
+	--state-selected: color-mix(in oklab, var(--primary) 10%, transparent);
+	--state-disabled: color-mix(in oklab, var(--ink-900) 38%, transparent);
+	--focus-ring: color-mix(in oklab, var(--primary) 55%, transparent);
+
+	/* ---- radius ---- */
+	--r-xs: 6px;
+	--r-sm: 8px;
+	--r-md: 10px;
+	--r-lg: 14px;
+	--r-xl: 20px;
+	--r-full: 999px;
+
+	/* ---- elevation: warm, low, never black ---- */
+	--sh-1: 0 1px 2px rgba(20, 17, 15, 0.05);
+	--sh-2: 0 1px 2px rgba(20, 17, 15, 0.05), 0 10px 24px -18px rgba(20, 17, 15, 0.45);
+	--sh-pop: 0 16px 40px -16px rgba(20, 17, 15, 0.3);
+
+	/* ---- type: Arabic first, so line heights are set for Arabic ---- */
+	--f-ar: 'Plex Arabic', 'Segoe UI', Tahoma, sans-serif;
+	--f-mono: 'Plex Mono', ui-monospace, monospace;
+	--t-display: 40px;
+	--t-h1: 26px;
+	--t-h2: 19px;
+	--t-h3: 15px;
+	--t-body: 14px;
+	--t-sm: 13px;
+	--t-cap: 12px;
+	--t-micro: 11px;
+	--lh-tight: 1.25;
+	--lh-body: 1.65;
+	--lh-num: 1.1;
+
+	/* ---- space ---- */
+	--s1: 4px;
+	--s2: 8px;
+	--s3: 12px;
+	--s4: 16px;
+	--s5: 20px;
+	--s6: 24px;
+	--s7: 32px;
+	--s8: 40px;
+
+	/* ---- motion: short, and off when the person asks for less ---- */
+	--dur-1: 110ms;
+	--dur-2: 170ms;
+	--dur-3: 240ms;
+	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* ---- dark: designed, not inverted ---- */
+[data-theme='dark'] {
+	--ink-900: #f5f0e6;
+	--ink-800: #e9e2d5;
+	--ink-700: #d2c9b9;
+	--ink-600: #b6ab99;
+	--ink-500: #988c7b;
+	--ink-400: #7d7263;
+	--ink-300: #655c4f;
+
+	--canvas: #12100e;
+	--surface: #1a1613;
+	--surface-2: #211c17;
+	--surface-3: #2a241d;
+	--line: #302a22;
+	--line-2: #3d352b;
+	--line-3: #4c4235;
+
+	--brand: #d99a45;
+	--brand-2: #eab263;
+	--brand-soft: #35271523;
+
+	--primary: #9dc0dc;
+	--primary-2: #b8d3e9;
+	--primary-soft: #1b2836;
+	--on-primary: #10161c;
+
+	--ok: #74c095;
+	--ok-soft: #16301f;
+	--info: #6fa9e2;
+	--info-soft: #15263a;
+	--warn: #e0a35c;
+	--warn-soft: #33240f;
+	--danger: #e2908a;
+	--danger-soft: #351a1a;
+	--neutral: #a89a83;
+	--neutral-soft: #262019;
+
+	--state-hover: color-mix(in oklab, #ffffff 7%, transparent);
+	--state-active: color-mix(in oklab, #ffffff 13%, transparent);
+	--state-selected: color-mix(in oklab, var(--primary) 16%, transparent);
+	--state-disabled: color-mix(in oklab, #ffffff 32%, transparent);
+	--focus-ring: color-mix(in oklab, var(--primary) 65%, transparent);
+
+	--sh-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+	--sh-2: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 26px -20px rgba(0, 0, 0, 0.9);
+	--sh-pop: 0 18px 44px -18px rgba(0, 0, 0, 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--dur-1: 0ms;
+		--dur-2: 0ms;
+		--dur-3: 0ms;
+	}
+}
