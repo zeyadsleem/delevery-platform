@@ -168,7 +168,7 @@
 
 		<div class="g4 grid" style="margin-bottom:12px">
 			{#each data.board.couriers.slice(0, 4) as c, i (c.id)}
-				<div class="card" style="padding:11px 12px">
+				<div class="card strip" style="padding:11px 12px">
 					<div style="display:flex;align-items:center;gap:8px">
 						<div class="avatar {avatarClass[i % avatarClass.length]}">{c.name.slice(0, 1)}</div>
 						<div style="min-width:0">
