@@ -67,13 +67,6 @@
 	// A plain (not-yet-hydrated) POST returns the action result as `form`; honour it so the
 	// code step survives the round trip instead of falling back to the credentials form.
 	$effect(() => {
-		if (step === 'otp' && !password) {
-			try {
-				password = sessionStorage.getItem('login:password') ?? '';
-			} catch {
-				password = '';
-			}
-		}
 		const d = form as Record<string, unknown> | null | undefined;
 		if (d && typeof d.error === 'string' && d.error) error = d.error;
 		if (d && d.step === 'otp' && step !== 'otp') {
@@ -114,14 +107,6 @@
 		}
 	}
 
-	function rememberPassword(): void {
-		try {
-			sessionStorage.setItem('login:password', password);
-		} catch {
-			/* private mode: the code step will ask for the password again */
-		}
-	}
-
 	const enhanceCredentials: SubmitFunction = ({ cancel }) => {
 		if (!email.trim() || !password) {
 			error = 'أدخل البريد الإلكتروني وكلمة المرور.';
@@ -130,7 +115,6 @@
 		}
 		submitting = true;
 		error = '';
-		rememberPassword();
 		return async ({ result }) => {
 			submitting = false;
 			await handleResult(result);
@@ -303,7 +287,6 @@
 			{:else}
 				<form method="POST" action="?/verify" use:enhance={enhanceVerify}>
 					<input type="hidden" name="email" value={email} />
-					<input type="hidden" name="password" value={password} />
 					<input type="hidden" name="next" value={next} />
 					<input type="hidden" name="code" value={code} />
 					<div class="field">

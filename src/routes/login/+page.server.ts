@@ -264,6 +264,33 @@ export const actions: Actions = {
 		// a correct password clears the password counter immediately
 		await resetGuard(db, pwKey);
 		const userId = check.userId!;
+
+		const [profileRow] = await db
+			.select()
+			.from(profiles)
+			.where(eq(profiles.userId, userId))
+			.limit(1);
+		if (!profileRow?.isActive) {
+			return fail(403, {
+				step: 'credentials' as const,
+				email,
+				error: 'هذا الحساب غير مفعّل. راجع مسؤول التشغيل.'
+			});
+		}
+
+		// The session is created here, once, from the password. The code step then completes it:
+		// until the challenge is verified, hooks treats this session as signed out, so the
+		// password never has to be kept by the browser for a second call.
+		try {
+			await signInWithBetterAuth(request, email, password);
+		} catch (error) {
+			console.error('login: session creation failed', error);
+			return fail(401, {
+				step: 'credentials' as const,
+				email,
+				error: 'تعذّر إنشاء الجلسة. تحقق من البيانات وأعد المحاولة.'
+			});
+		}
 		const now = Date.now();
 		await db.delete(loginChallenges).where(eq(loginChallenges.userId, userId));
 		const challengeId = randomId('ch', 16);
@@ -295,7 +322,6 @@ export const actions: Actions = {
 	verify: async ({ request, cookies, getClientAddress }) => {
 		const form = await request.formData();
 		const email = cleanEmail(form.get('email'));
-		const password = formString(form.get('password'));
 		const next = safeNext(form.get('next'));
 		const code = formString(form.get('code')).replace(/\D/g, '');
 
@@ -370,27 +396,6 @@ export const actions: Actions = {
 			});
 		}
 
-		const [found] = await db.select().from(user).where(eq(user.email, email)).limit(1);
-		if (!found || found.id !== challenge.userId) {
-			return fail(400, {
-				step: 'credentials' as const,
-				email,
-				error: 'تعذّر إكمال الدخول. أعد المحاولة.'
-			});
-		}
-
-		try {
-			await signInWithBetterAuth(request, email, password);
-		} catch (error) {
-			// a swallowed exception here looks like a wrong password to the person signing in
-			console.error('login: session creation failed', error);
-			return fail(401, {
-				step: 'credentials' as const,
-				email,
-				error: 'تعذّر إنشاء الجلسة. تحقق من البيانات وأعد المحاولة.'
-			});
-		}
-
 		await db
 			.update(loginChallenges)
 			.set({ verifiedAt: Date.now() })
@@ -402,7 +407,7 @@ export const actions: Actions = {
 		const [profile] = await db
 			.select()
 			.from(profiles)
-			.where(eq(profiles.userId, found.id))
+			.where(eq(profiles.userId, challenge.userId))
 			.limit(1);
 		if (!profile?.isActive) {
 			return fail(403, {

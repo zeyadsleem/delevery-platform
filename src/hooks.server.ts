@@ -7,7 +7,7 @@ import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { createAuth } from '#lib/server/auth.ts';
 import { ensureBootstrapped } from '#lib/server/db/bootstrap.ts';
 import { getDb } from '#lib/server/db/index.ts';
-import { profiles } from '#lib/server/db/schema.ts';
+import { loginChallenges, profiles } from '#lib/server/db/schema.ts';
 import { roleHome } from '#lib/server/domain/roles.ts';
 
 const STAFF_ROLES = new Set(['admin', 'dispatcher', 'branch']);
@@ -23,10 +23,31 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	const session = await auth.api.getSession({ headers: event.request.headers });
 
 	if (session) {
+		const db = getDb(env.DB);
+
+		// A session created at the password step is not usable until the code step completes it.
+		const pendingId = event.cookies.get('login_challenge');
+		try {
+			if (pendingId) {
+				const [pending] = await db
+					.select({
+						verifiedAt: loginChallenges.verifiedAt,
+						expiresAt: loginChallenges.expiresAt
+					})
+					.from(loginChallenges)
+					.where(eq(loginChallenges.sessionId, pendingId))
+					.limit(1);
+				if (pending && !pending.verifiedAt && pending.expiresAt > Date.now()) {
+					return resolve(event);
+				}
+			}
+		} catch (error) {
+			console.error('hooks: pending-challenge check failed', error);
+		}
+
 		event.locals.session = session.session;
 		event.locals.user = session.user;
 
-		const db = getDb(env.DB);
 		const [profile] = await db
 			.select()
 			.from(profiles)

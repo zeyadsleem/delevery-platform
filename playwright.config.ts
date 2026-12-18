@@ -3,8 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
 	webServer: {
 		command: 'pnpm dev --port 5173 --bypass-lock',
-		port: 5173,
-		reuseExistingServer: !process.env.CI,
+		url: 'http://localhost:5173/login',
+		reuseExistingServer: false,
 		timeout: 120_000
 	},
 	use: { baseURL: 'http://localhost:5173', channel: 'chrome', trace: 'retain-on-failure' },
