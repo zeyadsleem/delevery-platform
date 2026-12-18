@@ -25,7 +25,10 @@ const MAX_ATTEMPTS = 3;
 const LOCK_MS = 15 * 60_000;
 const CHALLENGE_COOKIE = 'login_challenge';
 /** Local development only: never set in a deployment. */
-const DEV_OTP_VISIBLE = (env as Record<string, unknown>).SHOW_DEV_OTP === 'true';
+function devOtpVisible(): boolean {
+	// read lazily: touching the worker env at module scope breaks prerendering
+	return (env as Record<string, unknown>).SHOW_DEV_OTP === 'true';
+}
 
 function formString(raw: FormDataEntryValue | null | undefined): string {
 	return typeof raw === 'string' ? raw : '';
@@ -154,7 +157,7 @@ export const load: PageServerLoad = async ({ cookies }) => {
 			challenge = {
 				email: row.email,
 				expiresAt: row.expiresAt,
-				code: DEV_OTP_VISIBLE ? row.code : ''
+				code: devOtpVisible() ? row.code : ''
 			};
 		}
 	}
@@ -255,7 +258,7 @@ export const actions: Actions = {
 		return {
 			step: 'otp' as const,
 			email,
-			devCode: DEV_OTP_VISIBLE ? code : undefined,
+			devCode: devOtpVisible() ? code : undefined,
 			expiresAt: now + OTP_TTL_MS,
 			next
 		};
@@ -432,7 +435,7 @@ export const actions: Actions = {
 		return {
 			step: 'otp' as const,
 			email,
-			devCode: DEV_OTP_VISIBLE ? code : undefined,
+			devCode: devOtpVisible() ? code : undefined,
 			expiresAt,
 			next
 		};
