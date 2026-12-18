@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { applyAction, type ActionResult, type SubmitFunction } from '$app/forms';
 	import { page } from '$app/state';
@@ -6,14 +7,16 @@
 
 	let { data, form }: PageProps = $props();
 
-	let step = $state<'credentials' | 'otp'>('credentials');
-	let email = $state('');
+	// snapshot of the server state at mount: the step is rebuilt from it on every load
+	const challenge = untrack(() => data.challenge ?? null);
+	let step = $state<'credentials' | 'otp'>(challenge ? 'otp' : 'credentials');
+	let email = $state(challenge?.email ?? '');
 	let password = $state('');
 	let showPassword = $state(false);
 	let next = $state(page.url.searchParams.get('next') ?? '');
 	let digits = $state(['', '', '', '', '', '']);
-	let devCode = $state('');
-	let expiresAt = $state(0);
+	let devCode = $state(challenge?.code ?? '');
+	let expiresAt = $state(challenge?.expiresAt ?? 0);
 	let error = $state('');
 	let submitting = $state(false);
 	let resending = $state(false);
@@ -65,6 +68,7 @@
 	// code step survives the round trip instead of falling back to the credentials form.
 	$effect(() => {
 		const d = form as Record<string, unknown> | null | undefined;
+		if (d && typeof d.error === 'string' && d.error) error = d.error;
 		if (d && d.step === 'otp' && step !== 'otp') {
 			step = 'otp';
 			email = asString(d.email) || email;
@@ -279,15 +283,6 @@
 					>
 						نسيت كلمة المرور
 					</a><a href="mailto:support@alnour.iq" style="color:var(--ink-500)">تحتاج مساعدة؟</a>
-				</div>
-				<div
-					style="margin-top:18px;padding:10px 12px;border-radius:10px;background:var(--surface-2, #f7f8fa);border:1px solid var(--line);font-size:11px;color:var(--ink-500);line-height:1.8"
-				>
-					<div><b>حسابات تجريبية</b> (كلمة المرور: <span class="mono ltr">Alnour2026!</span>)</div>
-					<div class="ltr" style="text-align:right">
-						zeyad@alnour.iq · dispatcher@alnour.iq · mariam@alnour.iq · ahmed@alnour.iq ·
-						rahma@alnour.iq
-					</div>
 				</div>
 			{:else}
 				<form method="POST" action="?/verify" use:enhance={enhanceVerify}>

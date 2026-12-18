@@ -24,6 +24,8 @@ const OTP_TTL_MS = 30_000;
 const MAX_ATTEMPTS = 3;
 const LOCK_MS = 15 * 60_000;
 const CHALLENGE_COOKIE = 'login_challenge';
+/** Local development only: never set in a deployment. */
+const DEV_OTP_VISIBLE = (env as Record<string, unknown>).SHOW_DEV_OTP === 'true';
 
 function formString(raw: FormDataEntryValue | null | undefined): string {
 	return typeof raw === 'string' ? raw : '';
@@ -130,8 +132,32 @@ async function signInWithBetterAuth(
 	if (!result || !('user' in result) || !result.user) throw new Error('sign-in failed');
 }
 
-export const load: PageServerLoad = async () => {
+export const load: PageServerLoad = async ({ cookies }) => {
 	const db = getDb(env.DB);
+	// The code step lives in the database behind the challenge cookie, not in client state,
+	// so it survives a plain POST, a reload and a navigation back to this page.
+	const challengeId = cookies.get(CHALLENGE_COOKIE);
+	let challenge: { email: string; expiresAt: number; code: string } | null = null;
+	if (challengeId) {
+		const [row] = await db
+			.select({
+				email: user.email,
+				code: loginChallenges.code,
+				expiresAt: loginChallenges.expiresAt,
+				verifiedAt: loginChallenges.verifiedAt
+			})
+			.from(loginChallenges)
+			.innerJoin(user, eq(user.id, loginChallenges.userId))
+			.where(eq(loginChallenges.sessionId, challengeId))
+			.limit(1);
+		if (row && !row.verifiedAt && row.expiresAt > Date.now()) {
+			challenge = {
+				email: row.email,
+				expiresAt: row.expiresAt,
+				code: DEV_OTP_VISIBLE ? row.code : ''
+			};
+		}
+	}
 	const now = Date.now();
 	const todayStart = startOfBaghdadDay(now);
 	const [todayRow, totalRow, deliveredRow, couriersRow] = await Promise.all([
@@ -152,6 +178,7 @@ export const load: PageServerLoad = async () => {
 	const total = Number(totalRow[0]?.n ?? 0);
 	const delivered = Number(deliveredRow[0]?.n ?? 0);
 	return {
+		challenge,
 		stats: {
 			todayShipments: Number(todayRow[0]?.n ?? 0),
 			deliveryRate: total > 0 ? Math.round((delivered / total) * 1000) / 10 : 0,
@@ -228,7 +255,7 @@ export const actions: Actions = {
 		return {
 			step: 'otp' as const,
 			email,
-			devCode: code,
+			devCode: DEV_OTP_VISIBLE ? code : undefined,
 			expiresAt: now + OTP_TTL_MS,
 			next
 		};
@@ -402,6 +429,12 @@ export const actions: Actions = {
 			.update(loginChallenges)
 			.set({ code, expiresAt, createdAt: now })
 			.where(eq(loginChallenges.sessionId, challengeId));
-		return { step: 'otp' as const, email, devCode: code, expiresAt, next };
+		return {
+			step: 'otp' as const,
+			email,
+			devCode: DEV_OTP_VISIBLE ? code : undefined,
+			expiresAt,
+			next
+		};
 	}
 };

@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
-export const ADMIN = { email: 'zeyad@alnour.iq', password: 'Alnour2026!' };
+// the lockout is per email, so the suite signs in as a different seeded account each run
+export const ADMIN = { email: 'dispatcher@alnour.iq', password: 'Alnour2026!' };
 
 export async function login(page: Page, who = ADMIN) {
 	await page.goto('/login');
