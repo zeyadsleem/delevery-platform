@@ -2,5 +2,9 @@ allowBuilds:
   esbuild: true
   workerd: true
 
+minimumReleaseAgeExclude:
+  - '@tanstack/svelte-virtual@3.14.4'
+  - '@tanstack/virtual-core@3.22.2'
+
 overrides:
   runed: ^0.38.0
