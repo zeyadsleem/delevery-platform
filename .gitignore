@@ -38,3 +38,5 @@ graphify-out/.graphify_partition_cache.json
 graphify-out/.graphify_labels.json.sig
 
 .dev.vars
+
+e2e/.auth/

@@ -2,13 +2,20 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
 	webServer: {
-		command: 'pnpm dev --port 4173 --bypass-lock',
-		port: 4173,
+		command: 'pnpm dev --port 5173 --bypass-lock',
+		port: 5173,
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000
 	},
-	use: { baseURL: 'http://localhost:4173', channel: 'chrome', trace: 'retain-on-failure' },
-	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], channel: 'chrome' } }],
+	use: { baseURL: 'http://localhost:5173', channel: 'chrome', trace: 'retain-on-failure' },
+	projects: [
+		{ name: 'setup', testMatch: /auth\.setup\.ts/ },
+		{
+			name: 'chromium',
+			use: { ...devices['Desktop Chrome'], channel: 'chrome', storageState: 'e2e/.auth/user.json' },
+			dependencies: ['setup']
+		}
+	],
 	testMatch: '**/*.e2e.{ts,js}',
 	workers: 1,
 	reporter: [['list']]

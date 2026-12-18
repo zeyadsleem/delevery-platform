@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { login } from './helpers';
 
+// the login page is the thing under test here, so this file starts signed out
+test.use({ storageState: { cookies: [], origins: [] } });
+
 test('admin signs in through password and code, and reaches the console', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

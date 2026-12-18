@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { login } from './helpers';
 
 test('the dispatch board lists live shipments with status glyph and word', async ({ page }) => {
-	await login(page);
 	await page.goto('/admin/dispatch');
 	const body = page.locator('body');
 	await expect(body).toContainText('التوزيع');

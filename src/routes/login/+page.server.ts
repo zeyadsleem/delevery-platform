@@ -381,7 +381,9 @@ export const actions: Actions = {
 
 		try {
 			await signInWithBetterAuth(request, email, password);
-		} catch {
+		} catch (error) {
+			// a swallowed exception here looks like a wrong password to the person signing in
+			console.error('login: session creation failed', error);
 			return fail(401, {
 				step: 'credentials' as const,
 				email,
