@@ -2,7 +2,13 @@ import { sql } from 'drizzle-orm';
 import { hashPassword } from 'better-auth/crypto';
 import type { Db } from './index';
 import * as t from './schema';
-import { DAY_MS, HOUR_MS, MINUTE_MS, formatDateTime, startOfBaghdadDay } from '#lib/domain/clock.ts';
+import {
+	DAY_MS,
+	HOUR_MS,
+	MINUTE_MS,
+	formatDateTime,
+	startOfBaghdadDay
+} from '#lib/domain/clock.ts';
 import { calculateQuote } from '../domain/pricing';
 import { buildReturnLines, postJournal, CHART_OF_ACCOUNTS } from '../domain/ledger';
 import { buildDeliveryLines, buildHandoverLines, buildSettlementLines } from '../domain/ledger';

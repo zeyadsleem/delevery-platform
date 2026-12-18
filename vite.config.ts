@@ -62,6 +62,7 @@ export default defineConfig({
 				},
 				generateSW: {
 					globPatterns: ['client/**/*.{js,css,html,ico,png,svg,webp,woff,woff2,webmanifest}'],
+					globIgnores: ['prerendered/**'],
 					globStrict: false,
 					navigateFallback: undefined
 				},
