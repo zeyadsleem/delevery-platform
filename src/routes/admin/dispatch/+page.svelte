@@ -1,349 +1,854 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
+	import { DropdownMenu, Select, ToggleGroup } from 'bits-ui';
+	import { toast } from 'svelte-sonner';
+	import {
+		createTable,
+		createSortedRowModel,
+		FlexRender,
+		rowSortingFeature,
+		sortFn_alphanumeric,
+		sortFn_basic,
+		sortFn_text,
+		tableFeatures,
+		renderSnippet,
+		type ColumnDef,
+		type SortingState
+	} from '@tanstack/svelte-table';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
+	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
+	import SearchIcon from '@lucide/svelte/icons/search';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import {
 		allowedTransitions,
 		statusLabel,
 		type ShipmentStatus
 	} from '#lib/domain/state-machine.ts';
-	import { relativeAge, formatNumber } from '#lib/format.ts';
+	import { formatNumber } from '#lib/format.ts';
+	import { countTo, enter, press } from '#lib/motion.ts';
 
 	type FormState = { error?: string; ok?: boolean; assigned?: number } | null;
 	let { data, form }: Omit<PageProps, 'form'> & { form: FormState } = $props();
-	const f = $derived(form);
 
-	let dragId = $state('');
-	let dragColumn = $state('');
-	let dragOver = $state('');
-	let moveForm: HTMLFormElement | undefined = $state();
-	let busy = $state(false);
+	type Kind = 'wait' | 'move' | 'late' | 'fail';
+	type Row = {
+		id: string;
+		code: string;
+		status: ShipmentStatus;
+		kind: Kind;
+		kindLabel: string;
+		courierId: string | null;
+		courier: string;
+		area: string;
+		merchant: string;
+		cod: number;
+		ageMin: number;
+	};
+	const KIND_LABEL: Record<Kind, string> = {
+		wait: 'بلا مندوب',
+		move: 'قيد النقل',
+		late: 'متأخرة',
+		fail: 'تعذر التسليم'
+	};
+	const LATE_AFTER_MIN = 24 * 60;
 
-	const courierStatusLabel: Record<string, string> = {
-		available: 'متاح',
-		busy: 'مشغول',
-		offline: 'غير متصل'
-	};
-	const courierPill: Record<string, string> = {
-		available: 'ok',
-		busy: 'info',
-		offline: 'neutral'
-	};
-	const colTone: Record<string, string> = {
-		new: 'neutral',
-		branch: 'info',
-		courier: 'warn',
-		failed: 'danger'
-	};
-	const avatarClass = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'];
+	function kindOf(s: ShipmentStatus, courierId: string | null, ageMin: number): Kind {
+		if (s === 'failed_delivery' || s === 'returned_to_branch') return 'fail';
+		if (ageMin >= LATE_AFTER_MIN) return 'late';
+		if (s === 'out_for_delivery' || s === 'in_transit' || s === 'out_for_return') return 'move';
+		return courierId ? 'move' : 'wait';
+	}
 
-	function onDragStart(event: DragEvent, id: string) {
-		dragId = id;
-		if (event.dataTransfer) {
-			event.dataTransfer.effectAllowed = 'move';
-			event.dataTransfer.setData('text/plain', id);
+	const rows = $derived<Row[]>(
+		data.board.columns.flatMap((c) =>
+			c.cards.map((k) => {
+				const ageMin = Math.floor(k.ageMs / 60000);
+				const kind = kindOf(k.status, k.courierId, ageMin);
+				return {
+					id: k.id,
+					code: k.code,
+					status: k.status,
+					kind,
+					kindLabel: KIND_LABEL[kind],
+					courierId: k.courierId,
+					courier: k.courierName,
+					area: k.areaName,
+					merchant: k.merchantName,
+					cod: k.codAmount,
+					ageMin
+				};
+			})
+		)
+	);
+
+	let filter = $state('all');
+	let q = $state('');
+	const counts = $derived({
+		all: rows.length,
+		wait: rows.filter((r) => r.kind === 'wait').length,
+		move: rows.filter((r) => r.kind === 'move').length,
+		late: rows.filter((r) => r.kind === 'late').length,
+		fail: rows.filter((r) => r.kind === 'fail').length
+	});
+	const cod = $derived(rows.reduce((s, r) => s + r.cod, 0));
+	const shown = $derived(
+		rows.filter(
+			(r) =>
+				(filter === 'all' || r.kind === filter) &&
+				(!q.trim() ||
+					[r.code, r.area, r.merchant, r.courier]
+						.join(' ')
+						.toLowerCase()
+						.includes(q.trim().toLowerCase()))
+		)
+	);
+
+	const kpis = $derived([
+		{ k: 'شحنات مفتوحة', v: counts.all, alert: false },
+		{ k: 'بلا مندوب', v: counts.wait, alert: counts.wait > 0 },
+		{ k: 'قيد النقل', v: counts.move, alert: false },
+		{ k: 'متأخرة أكثر من 24 ساعة', v: counts.late, alert: counts.late > 0 },
+		{ k: 'تعذر التسليم', v: counts.fail, alert: counts.fail > 0 },
+		{ k: 'تحصيل معلّق عند التسليم (ج.م)', v: cod, alert: false }
+	]);
+
+	const features = tableFeatures({
+		rowSortingFeature,
+		sortedRowModel: createSortedRowModel(),
+		sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic, text: sortFn_text }
+	});
+	let sorting = $state<SortingState>([{ id: 'ageMin', desc: true }]);
+	const columns: ColumnDef<typeof features, Row>[] = [
+		{ accessorKey: 'code', header: 'رقم الشحنة' },
+		{ accessorKey: 'kind', header: 'الحالة' },
+		{ accessorKey: 'courier', header: 'المندوب' },
+		{ accessorKey: 'area', header: 'المنطقة' },
+		{ accessorKey: 'merchant', header: 'التاجر' },
+		{ accessorKey: 'cod', header: 'عند التسليم' },
+		{ accessorKey: 'ageMin', header: 'العمر' },
+		{ id: 'act', header: 'الإجراء', enableSorting: false }
+	];
+	const table = createTable({
+		features,
+		columns,
+		get data() {
+			return shown;
+		},
+		state: {
+			get sorting() {
+				return sorting;
+			}
+		},
+		onSortingChange: (u) => {
+			sorting = typeof u === 'function' ? u(sorting) : u;
 		}
+	});
+	void renderSnippet;
+
+	const END = new Set(['cod', 'ageMin']);
+
+	function age(m: number) {
+		const h = Math.floor(m / 60);
+		return `${h < 10 ? '0' : ''}${h}:${('0' + (m % 60)).slice(-2)}`;
+	}
+	function money(n: number) {
+		return n > 0 ? n.toLocaleString('en-US') : '—';
 	}
 
-	function onDragEnd() {
-		dragId = '';
-		dragOver = '';
-	}
+	let busy = $state(false);
+	let tForm: HTMLFormElement | undefined = $state();
+	let tShipment = $state('');
+	let tTo = $state('');
+	let tCourier = $state('');
+	let tReason = $state('');
 
-	function onDragOver(event: DragEvent, key: string) {
-		event.preventDefault();
-		dragOver = key;
-		if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-	}
-
-	async function onDrop(event: DragEvent, key: string) {
-		event.preventDefault();
-		const id = event.dataTransfer?.getData('text/plain') || dragId;
-		dragOver = '';
-		if (!id) return;
-		dragId = id;
-		dragColumn = key;
+	async function submitTransition(id: string, to: string, courierId = '', reason = '') {
+		tShipment = id;
+		tTo = to;
+		tCourier = courierId;
+		tReason = reason;
 		await tick();
-		moveForm?.requestSubmit();
+		tForm?.requestSubmit();
 	}
 
-	const enhanceMove = () => {
+	const onResult = () => {
 		busy = true;
-		return async ({ update }: { update: (opts?: { reset?: boolean }) => Promise<void> }) => {
+		return async ({
+			result,
+			update
+		}: {
+			result: { type: string; data?: { error?: string; assigned?: number } };
+			update: () => Promise<void>;
+		}) => {
 			busy = false;
-			dragId = '';
-			dragColumn = '';
+			if (result.type === 'failure') toast.error(result.data?.error ?? 'تعذّر تنفيذ العملية');
+			else if (result.type === 'success')
+				toast.success(
+					result.data?.assigned
+						? `تم توزيع ${formatNumber(result.data.assigned)} شحنة على المناديب`
+						: 'تم تحديث حالة الشحنة'
+				);
 			await update();
 		};
 	};
 
-	function transitionOptions(status: ShipmentStatus): ShipmentStatus[] {
-		return allowedTransitions(status).filter((s) => s !== 'out_for_delivery' || true);
+	function nextForFail(s: ShipmentStatus) {
+		return allowedTransitions(s).includes('out_for_delivery' as ShipmentStatus)
+			? ('out_for_delivery' as ShipmentStatus)
+			: allowedTransitions(s)[0];
+	}
+
+	const branchItems = $derived([
+		{ value: '', label: 'كل الفروع' },
+		...data.board.branches.map((b) => ({ value: b.id, label: `${b.city} · ${b.name}` }))
+	]);
+	function pickBranch(v: string) {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(v ? `${resolve('/admin/dispatch')}?branch=${v}` : resolve('/admin/dispatch'));
 	}
 </script>
 
-<svelte:head>
-	<title>لوحة التوزيع · شركة النور للتوصيل</title>
-</svelte:head>
-
 <AppShell title="لوحة التوزيع" crumb="التشغيل · التوزيع" active="dispatch">
-	<div class="page">
-		<div class="phead">
-			<div>
-				<h2>لوحة التوزيع</h2>
-				<div class="sub">
-					{formatNumber(data.board.pendingCount)} شحنة على اللوحة · {data.board.branchName} · السحب بين
-					الأعمدة يغير الحالة ويكتب سطراً في سجل العمليات
-				</div>
-			</div>
-			<div class="act">
-				<div class="seg">
-					<a href={resolve('/admin/dispatch')}>
-						<button class={!data.board.branchId ? 'on' : ''}>الكل</button>
-					</a>
-					{#each data.board.branches.slice(0, 3) as b (b.id)}
-						<a href={resolve(`/admin/dispatch?branch=${b.id}`)}>
-							<button class={data.board.branchId === b.id ? 'on' : ''}>{b.city}</button>
-						</a>
-					{/each}
-				</div>
-				<a
-					class="btn"
-					href={resolve(`/admin/dispatch?branch=${data.board.branchId ?? ''}`)}
-					aria-label="تحديث اللوحة"
-				>
-					<svg
-						width="14"
-						height="14"
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="M13 8a5 5 0 11-1.5-3.5M13 2.8v2.7h-2.7" />
-					</svg>
-					تحديث
-				</a>
-				<form method="POST" action="?/auto" use:enhance>
-					<button class="btn pri" type="submit" disabled={busy}>
-						<svg
-							width="13"
-							height="13"
-							viewBox="0 0 16 16"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M2.5 8h11M9.5 4l4 4-4 4" />
-						</svg>
-						وزّع آلياً
-					</button>
+	<div class="d-page">
+		<div class="d-head">
+			<h2>لوحة التوزيع</h2>
+			<span class="d-sub">
+				{data.board.branchName} · {formatNumber(data.board.pendingCount)} شحنة مفتوحة، الأقدم أولاً
+			</span>
+			<div class="d-acts">
+				<form method="POST" action="?/auto" use:enhance={onResult}>
+					<button class="d-btn d-a" type="submit" disabled={busy} use:press>وزّع آلياً</button>
 				</form>
+				<a class="d-btn" href={resolve('/admin/search')} use:press>كل الشحنات</a>
 			</div>
 		</div>
 
-		{#if f?.error}
-			<div class="banner danger" role="alert" style="margin-bottom:12px">
-				<div>{f.error}</div>
-			</div>
-		{:else if f?.ok}
-			<div class="banner ok" role="status" style="margin-bottom:12px">
-				<div>
-					{#if f.assigned}
-						تم توزيع {formatNumber(f.assigned)} شحنة على المناديب.
-					{:else}
-						تم تحديث حالة الشحنة.
-					{/if}
-				</div>
-			</div>
-		{/if}
-
-		<div class="g4 grid" style="margin-bottom:12px">
-			{#each data.board.couriers.slice(0, 4) as c, i (c.id)}
-				<div class="card strip" style="padding:11px 12px">
-					<div style="display:flex;align-items:center;gap:8px">
-						<div class="avatar {avatarClass[i % avatarClass.length]}">{c.name.slice(0, 1)}</div>
-						<div style="min-width:0">
-							<div class="nm b" style="font-size:12.5px">{c.name}</div>
-							<div class="tiny muted">
-								<span class="code">{c.code}</span> · {courierStatusLabel[c.status] ?? c.status}
-							</div>
-						</div>
-						<div style="margin-inline-start:auto">
-							<span class="pill {courierPill[c.status] ?? 'neutral'}">
-								{courierStatusLabel[c.status] ?? c.status}
-							</span>
-						</div>
-					</div>
-					<div class="bar thin" style="margin-top:9px">
-						<i
-							style={`width:${Math.min(100, Math.round((c.load / Math.max(1, c.capacity)) * 100))}%`}
-						></i>
-					</div>
-					<div
-						style="display:flex;justify-content:space-between;margin-top:5px;font-size:10.5px;color:var(--ink-500)"
-					>
-						<span>الحمل {c.load} من {c.capacity}</span>
-						<span>
-							عهدة <span class="amount">
-								<bdi>{formatNumber(c.custody)}</bdi><span class="cur">ج.م</span>
-							</span>
-						</span>
-					</div>
-				</div>
-			{:else}
-				<div class="card" style="padding:11px 12px;grid-column:1/-1">
-					<div class="empty">لا يوجد مناديب في هذا الفرع.</div>
+		<section class="d-kpis" aria-label="مؤشرات اللوحة">
+			{#each kpis as k (k.k)}
+				<div class="d-kpi" class:alert={k.alert}>
+					<span class="d-k">{k.k}</span>
+					<span class="d-v" use:countTo={k.v}>{k.v.toLocaleString('en-US')}</span>
 				</div>
 			{/each}
-		</div>
+		</section>
 
-		<form method="POST" action="?/move" use:enhance={enhanceMove} bind:this={moveForm} hidden>
-			<input type="hidden" name="shipmentId" bind:value={dragId} />
-			<input type="hidden" name="column" bind:value={dragColumn} />
+		<section class="d-filters">
+			<ToggleGroup.Root
+				type="single"
+				bind:value={filter}
+				class="d-chips"
+				aria-label="تصفية الحالة"
+				onValueChange={(v) => {
+					if (!v) filter = 'all';
+				}}
+			>
+				{#each [['all', 'الكل'], ['wait', 'بلا مندوب'], ['move', 'قيد النقل'], ['late', 'متأخرة'], ['fail', 'تعذر التسليم']] as [key, label] (key)}
+					<ToggleGroup.Item value={key} class={`d-chip ${key === 'late' ? 'warn' : ''}`}>
+						{label}
+						<span class="d-c">{counts[key as keyof typeof counts]}</span>
+					</ToggleGroup.Item>
+				{/each}
+			</ToggleGroup.Root>
+
+			<Select.Root
+				type="single"
+				value={data.board.branchId ?? ''}
+				onValueChange={pickBranch}
+				items={branchItems}
+			>
+				<Select.Trigger class="d-select" aria-label="الفرع">
+					<span>{branchItems.find((b) => b.value === (data.board.branchId ?? ''))?.label}</span>
+					<ChevronDownIcon size={12} aria-hidden="true" />
+				</Select.Trigger>
+				<Select.Portal>
+					<Select.Content class="d-menu" sideOffset={2}>
+						<Select.Viewport>
+							{#each branchItems as b (b.value)}
+								<Select.Item value={b.value} label={b.label} class="d-mi">{b.label}</Select.Item>
+							{/each}
+						</Select.Viewport>
+					</Select.Content>
+				</Select.Portal>
+			</Select.Root>
+
+			<label class="d-search">
+				<SearchIcon size={12} aria-hidden="true" />
+				<span class="d-sr">بحث في الجدول</span>
+				<input bind:value={q} placeholder="رقم، منطقة، تاجر، مندوب…" autocomplete="off" />
+			</label>
+			<div class="d-count">عرض <b>{shown.length}</b> من {rows.length}</div>
+		</section>
+
+		<form method="POST" action="?/transition" use:enhance={onResult} bind:this={tForm} hidden>
+			<input type="hidden" name="shipmentId" value={tShipment} />
+			<input type="hidden" name="to" value={tTo} />
+			<input type="hidden" name="courierId" value={tCourier} />
+			<input type="hidden" name="failureReason" value={tReason} />
 		</form>
 
-		<div class="board">
-			{#each data.board.columns as col (col.key)}
-				<div class="col">
-					<div class="col-hd">
-						<span class="pill plain {colTone[col.key]}"> </span>
-						<span class="t">{col.title}</span>
-						<span class="n">{formatNumber(col.count)}</span>
-						<span class="sum">{formatNumber(col.totalCod)} ج.م</span>
-					</div>
-					<div
-						class="col-bd"
-						class:drag-over={dragOver === col.key}
-						role="list"
-						ondragover={(e) => onDragOver(e, col.key)}
-						ondragleave={() => (dragOver = dragOver === col.key ? '' : dragOver)}
-						ondrop={(e) => onDrop(e, col.key)}
-					>
-						{#each col.cards as card (card.id)}
-							<div
-								class="ticket"
-								class:pick={card.status === 'out_for_delivery'}
-								draggable="true"
-								role="listitem"
-								ondragstart={(e) => onDragStart(e, card.id)}
-								ondragend={onDragEnd}
-							>
-								<div class="r1">
-									<a
-										class="code"
-										href={resolve('/shipment/[code]', { code: card.code })}
-										title="تفاصيل الشحنة"
+		<section class="d-board" aria-label="الشحنات المفتوحة">
+			<div class="d-scroll">
+				<table class="d-table">
+					<colgroup>
+						<col style="width: 132px" />
+						<col style="width: 128px" />
+						<col style="width: 150px" />
+						<col style="width: 110px" />
+						<col />
+						<col style="width: 100px" />
+						<col style="width: 78px" />
+						<col style="width: 190px" />
+					</colgroup>
+					<thead>
+						{#each table.getHeaderGroups() as hg (hg.id)}
+							<tr>
+								{#each hg.headers as h (h.id)}
+									{@const sorted = h.column.getIsSorted()}
+									<th
+										class:e={END.has(h.column.id)}
+										aria-sort={sorted === 'asc'
+											? 'ascending'
+											: sorted === 'desc'
+												? 'descending'
+												: 'none'}
 									>
-										{card.code}
-									</a>
-									<span class="amt">
-										{#if card.codAmount > 0}
-											<span class="amount">
-												<bdi>{formatNumber(card.codAmount)}</bdi><span class="cur">ج.م</span>
-											</span>
+										{#if h.column.getCanSort()}
+											<button
+												type="button"
+												class:sorted={!!sorted}
+												onclick={h.column.getToggleSortingHandler()}
+											>
+												<FlexRender header={h} />
+												{#if sorted === 'asc'}<ArrowUpIcon
+														size={10}
+														aria-hidden="true"
+													/>{:else if sorted === 'desc'}<ArrowDownIcon
+														size={10}
+														aria-hidden="true"
+													/>{/if}
+											</button>
 										{:else}
-											<span class="muted">—</span>
+											<span><FlexRender header={h} /></span>
 										{/if}
-									</span>
-								</div>
-								<div class="where">
-									<svg
-										width="12"
-										height="12"
-										viewBox="0 0 16 16"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="1.5"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										aria-hidden="true"
-									>
-										<path
-											d="M8 14.5s4.5-4 4.5-7a4.5 4.5 0 10-9 0c0 3 4.5 7 4.5 7z M8 7.6a1.6 1.6 0 100-3.2 1.6 1.6 0 000 3.2z"
-										/>
-									</svg>
-									<span>{card.areaName || '—'}</span>
-									{#if card.status !== 'registered' && card.status !== 'out_for_delivery'}
-										<span class="pill plain neutral" style="margin-inline-start:auto">
-											{card.statusLabel}
-										</span>
-									{/if}
-								</div>
-								<div class="ft">
-									<span class="tag">{card.courierName || card.merchantName || '—'}</span>
-									<span class="age">
-										{card.status === 'failed_delivery' && card.failureReason
-											? card.failureReason
-											: relativeAge(card.createdAt, data.board.now)}
-									</span>
-									<details class="tmenu">
-										<summary aria-label={`نقل الشحنة ${card.code}`}>⋯</summary>
-										<div class="tmenu-pop">
-											{#if transitionOptions(card.status).length === 0}
-												<div class="tiny muted" style="padding:6px 8px">لا توجد خطوة تالية.</div>
-											{/if}
-											{#each transitionOptions(card.status) as to (to)}
-												<form method="POST" action="?/transition" use:enhance>
-													<input type="hidden" name="shipmentId" value={card.id} />
-													<input type="hidden" name="to" value={to} />
-													{#if to === 'out_for_delivery'}
-														<label class="tiny muted" for={`cr-${card.id}`}>المندوب</label>
-														<select
-															id={`cr-${card.id}`}
-															name="courierId"
-															class="input"
-															style="height:28px;font-size:11px"
-														>
-															{#each data.board.couriers as c (c.id)}
-																<option value={c.id} selected={c.id === card.courierId}>
-																	{c.name} ({c.load}/{c.capacity})
-																</option>
-															{/each}
-														</select>
-													{/if}
-													{#if to === 'failed_delivery'}
-														<input
-															class="input"
-															name="failureReason"
-															placeholder="سبب تعذر التسليم"
-															style="height:28px;font-size:11px"
-														/>
-													{/if}
-													<button
-														class="btn sm"
-														type="submit"
-														style="width:100%;justify-content:center"
-													>
-														{to === 'out_for_delivery' ? 'توزيع على المندوب' : statusLabel(to)}
-													</button>
-												</form>
-											{/each}
-										</div>
-									</details>
-								</div>
-							</div>
-						{:else}
-							<div class="empty">لا توجد شحنات.</div>
+									</th>
+								{/each}
+							</tr>
 						{/each}
-						<div class="drop">أفلت شحنة هنا</div>
-					</div>
-				</div>
-			{/each}
-		</div>
-	</div>
-	<div
-		class="foot-note"
-		style="padding:0 22px 18px;font-size:11px;color:var(--ink-400);text-align:center"
-	>
-		كل الأوقات بتوقيت بغداد (UTC+3) · البيانات المعروضة من قاعدة بيانات التشغيل
+					</thead>
+					<tbody>
+						{#each table.getRowModel().rows as row, i (row.id)}
+							{@const r = row.original}
+							<tr use:enter={{ delay: Math.min(i, 12) * 0.012, y: 3 }}>
+								<td class="d-id">
+									<a href={resolve('/shipment/[code]', { code: r.code })}>{r.code}</a>
+								</td>
+								<td>
+									<span class="d-st d-{r.kind}"><i aria-hidden="true"></i>{r.kindLabel}</span>
+								</td>
+								<td class="d-who" class:none={!r.courier}>{r.courier || '— غير مسند'}</td>
+								<td class="d-area">{r.area || '—'}</td>
+								<td class="d-merch">{r.merchant || '—'}</td>
+								<td class="d-amt"><bdi>{money(r.cod)}</bdi></td>
+								<td class="d-age" class:hot={r.kind === 'late'}><bdi>{age(r.ageMin)}</bdi></td>
+								<td class="d-act">
+									{#if r.kind === 'wait' || (r.kind === 'late' && !r.courierId)}
+										<DropdownMenu.Root>
+											<DropdownMenu.Trigger class="d-btn d-sm d-a" disabled={busy}>
+												تعيين
+											</DropdownMenu.Trigger>
+											<DropdownMenu.Portal>
+												<DropdownMenu.Content class="d-menu" sideOffset={2} align="start">
+													<DropdownMenu.Group>
+														<DropdownMenu.GroupHeading class="d-mh">
+															اختر المندوب
+														</DropdownMenu.GroupHeading>
+														{#each data.board.couriers.filter((c) => c.status !== 'offline') as c (c.id)}
+															<DropdownMenu.Item
+																class="d-mi"
+																disabled={c.load >= c.capacity}
+																onSelect={() => submitTransition(r.id, 'out_for_delivery', c.id)}
+															>
+																<span>{c.name}</span>
+																<span class="d-mm"><bdi>{c.load}/{c.capacity}</bdi></span>
+															</DropdownMenu.Item>
+														{/each}
+													</DropdownMenu.Group>
+												</DropdownMenu.Content>
+											</DropdownMenu.Portal>
+										</DropdownMenu.Root>
+									{:else if r.kind === 'fail'}
+										<button
+											class="d-btn d-sm d-f"
+											type="button"
+											disabled={busy}
+											onclick={() => submitTransition(r.id, nextForFail(r.status))}
+											use:press
+										>
+											{nextForFail(r.status) === 'out_for_delivery'
+												? 'إعادة المحاولة'
+												: statusLabel(nextForFail(r.status))}
+										</button>
+									{:else}
+										<a
+											class="d-btn d-sm"
+											href={resolve('/shipment/[code]', { code: r.code })}
+											use:press
+										>
+											تتبّع
+										</a>
+									{/if}
+									<a
+										class="d-btn d-sm"
+										href={resolve('/shipment/[code]', { code: r.code })}
+										use:press
+									>
+										تفاصيل
+									</a>
+								</td>
+							</tr>
+						{:else}
+							<tr class="d-empty"><td colspan="8">لا توجد شحنات مطابقة.</td></tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		</section>
 	</div>
 </AppShell>
+
+<style>
+	.d-page {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+	.d-head {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		padding: 14px 20px 12px;
+		border-bottom: 1px solid var(--line-1);
+		flex: none;
+	}
+	.d-head h2 {
+		font-size: var(--fs-h1);
+		font-weight: 500;
+		margin: 0;
+	}
+	.d-sub {
+		font-size: var(--fs-meta);
+		color: var(--tx-3);
+	}
+	.d-acts {
+		margin-inline-start: auto;
+		display: flex;
+		gap: 6px;
+	}
+	.d-acts form {
+		margin: 0;
+	}
+	:global(.d-btn) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font: inherit;
+		font-size: var(--fs-meta);
+		padding: 6px 11px;
+		border: 1px solid var(--line-2);
+		background: none;
+		color: var(--tx-2);
+		white-space: nowrap;
+		text-decoration: none;
+		cursor: pointer;
+		transition:
+			color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out),
+			background var(--dur-2) var(--ease-out);
+	}
+	:global(.d-btn:hover:not(:disabled)) {
+		color: var(--tx-1);
+		border-color: var(--line-3);
+	}
+	:global(.d-btn:disabled) {
+		color: var(--state-disabled);
+		cursor: not-allowed;
+	}
+	:global(.d-btn.d-a) {
+		color: var(--accent);
+		border-color: var(--accent);
+	}
+	:global(.d-btn.d-f) {
+		color: var(--st-fail-tx);
+		border-color: var(--st-fail);
+	}
+	:global(.d-btn.d-sm) {
+		font-size: 10.5px;
+		padding: 5px 9px;
+	}
+
+	.d-kpis {
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		border-bottom: 1px solid var(--line-2);
+		flex: none;
+	}
+	.d-kpi {
+		padding: 12px 18px 11px;
+		border-inline-start: 1px solid var(--line-1);
+	}
+	.d-kpi:first-child {
+		border-inline-start: 0;
+	}
+	.d-k {
+		display: block;
+		font-size: var(--fs-label);
+		color: var(--tx-3);
+		margin-bottom: 6px;
+		line-height: 1.35;
+		min-height: 26px;
+	}
+	.d-v {
+		display: block;
+		font-family: var(--f-mono);
+		font-weight: 500;
+		font-size: var(--fs-kpi);
+		line-height: 1;
+		direction: ltr;
+		text-align: end;
+	}
+	.d-kpi.alert .d-v {
+		color: var(--accent);
+	}
+
+	.d-filters {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 0 20px;
+		height: 44px;
+		border-bottom: 1px solid var(--line-1);
+		flex: none;
+	}
+	:global(.d-chips) {
+		display: flex;
+		gap: 2px;
+	}
+	:global(.d-chip) {
+		font: inherit;
+		font-size: var(--fs-meta);
+		color: var(--tx-2);
+		padding: 5px 10px;
+		border: 1px solid transparent;
+		background: none;
+		cursor: pointer;
+		transition:
+			color var(--dur-2) var(--ease-out),
+			background var(--dur-2) var(--ease-out);
+	}
+	:global(.d-chip:hover) {
+		color: var(--tx-1);
+		background: var(--state-hover);
+	}
+	:global(.d-chip[data-state='on']) {
+		color: var(--tx-1);
+		border-color: var(--line-3);
+		background: var(--bg-3);
+	}
+	:global(.d-chip.warn) {
+		color: var(--accent);
+	}
+	:global(.d-chip .d-c) {
+		font-family: var(--f-mono);
+		font-size: 10px;
+		color: var(--tx-3);
+		margin-inline-start: 4px;
+	}
+	:global(.d-select) {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font: inherit;
+		font-size: 10.5px;
+		height: 26px;
+		padding: 0 8px;
+		background: var(--zebra);
+		border: 1px solid var(--line-2);
+		color: var(--tx-2);
+		cursor: pointer;
+	}
+	:global(.d-select:hover) {
+		border-color: var(--line-3);
+	}
+	:global(.d-menu) {
+		z-index: 70;
+		min-width: 180px;
+		background: var(--bg-2);
+		border: 1px solid var(--line-3);
+		box-shadow: var(--shadow-pop);
+		padding: 3px 0;
+		font-size: 11.5px;
+		color: var(--tx-1);
+	}
+	:global(.d-mi) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 14px;
+		padding: 7px 12px;
+		cursor: pointer;
+		color: var(--tx-2);
+	}
+	:global(.d-mi[data-highlighted]) {
+		background: var(--bg-3);
+		color: var(--tx-1);
+		box-shadow: inset -2px 0 0 var(--accent);
+	}
+	:global(.d-mi[data-disabled]) {
+		color: var(--tx-3);
+		cursor: not-allowed;
+	}
+	:global(.d-mh) {
+		font-size: 9.5px;
+		color: var(--tx-3);
+		padding: 6px 12px 3px;
+	}
+	:global(.d-mm) {
+		font-family: var(--f-mono);
+		font-size: 10px;
+		color: var(--tx-3);
+	}
+	.d-search {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		height: 26px;
+		padding: 0 10px;
+		min-width: 230px;
+		border: 1px solid var(--line-2);
+		background: var(--zebra);
+		color: var(--tx-3);
+	}
+	.d-search:focus-within {
+		border-color: var(--accent);
+	}
+	.d-search input {
+		flex: 1;
+		min-width: 0;
+		background: none;
+		border: 0;
+		outline: none;
+		font: inherit;
+		font-size: 11.5px;
+		color: var(--tx-1);
+	}
+	.d-count {
+		margin-inline-start: auto;
+		font-size: var(--fs-label);
+		color: var(--tx-3);
+	}
+	.d-count b {
+		font-family: var(--f-mono);
+		font-weight: 500;
+		font-size: var(--fs-meta);
+		color: var(--tx-2);
+	}
+	.d-sr {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+	}
+
+	.d-board {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.d-scroll {
+		flex: 1;
+		min-height: 0;
+		overflow: auto;
+	}
+	.d-table {
+		width: 100%;
+		border-collapse: collapse;
+		table-layout: fixed;
+	}
+	thead th {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		height: 30px;
+		padding: 0;
+		background: var(--bg-2);
+		border-bottom: 1px solid var(--line-2);
+		font-weight: var(--label-weight);
+		font-size: var(--fs-label);
+		color: var(--tx-2);
+		text-align: start;
+	}
+	thead th > button,
+	thead th > span {
+		display: flex;
+		align-items: center;
+		gap: 5px;
+		width: 100%;
+		height: 30px;
+		padding: 0 var(--pad);
+		font: inherit;
+		color: inherit;
+		background: none;
+		border: 0;
+		text-align: start;
+	}
+	thead th > button {
+		cursor: pointer;
+	}
+	thead th > button:hover,
+	thead th > button.sorted {
+		color: var(--tx-1);
+	}
+	thead th.e > button,
+	thead th.e > span {
+		justify-content: flex-end;
+	}
+	tbody tr {
+		height: var(--rh);
+		border-bottom: 1px solid var(--line-1);
+		position: relative;
+		transition: background var(--dur-1) var(--ease-out);
+	}
+	tbody tr:nth-child(even) {
+		background: var(--zebra);
+	}
+	tbody tr:hover {
+		background: var(--bg-3);
+	}
+	tbody tr:focus-within {
+		background: var(--bg-sel);
+	}
+	td {
+		padding: 0 var(--pad);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: var(--fs-body);
+	}
+	.d-id a {
+		font-family: var(--f-mono);
+		font-weight: var(--mono-weight);
+		font-size: 11.5px;
+		color: var(--tx-2);
+		text-decoration: none;
+		direction: ltr;
+		unicode-bidi: isolate;
+	}
+	.d-id a:hover {
+		color: var(--tx-1);
+		text-decoration: underline;
+	}
+	.d-who {
+		color: var(--tx-1);
+	}
+	.d-who.none {
+		color: var(--tx-3);
+	}
+	.d-area,
+	.d-merch {
+		color: var(--tx-2);
+	}
+	.d-amt,
+	.d-age {
+		font-family: var(--f-mono);
+		font-weight: var(--mono-weight);
+		text-align: end;
+	}
+	.d-amt {
+		font-size: 12px;
+	}
+	.d-age {
+		font-size: 11.5px;
+		color: var(--tx-2);
+	}
+	.d-age.hot {
+		color: var(--accent);
+	}
+	.d-act {
+		overflow: visible;
+	}
+	.d-act :global(.d-btn) {
+		margin-inline-end: 6px;
+	}
+	.d-act {
+		text-align: end;
+	}
+	.d-empty td {
+		text-align: center;
+		color: var(--tx-3);
+		padding: 40px;
+	}
+
+	/* status: glyph + word, never colour alone */
+	.d-st {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		font-size: 12px;
+	}
+	.d-st i {
+		width: 9px;
+		height: 9px;
+		flex: none;
+		display: block;
+	}
+	.d-wait i {
+		border: 1px solid var(--tx-2);
+	}
+	.d-move {
+		color: var(--st-move-tx);
+	}
+	.d-move i {
+		background: var(--st-move);
+	}
+	.d-late {
+		color: var(--st-late-tx);
+	}
+	.d-late i {
+		background: var(--accent);
+		clip-path: polygon(50% 0, 100% 100%, 0 100%);
+	}
+	.d-fail {
+		color: var(--st-fail-tx);
+	}
+	.d-fail i {
+		background: var(--st-fail);
+		clip-path: polygon(
+			45% 0,
+			55% 0,
+			55% 45%,
+			100% 45%,
+			100% 55%,
+			55% 55%,
+			55% 100%,
+			45% 100%,
+			45% 55%,
+			0 55%,
+			0 45%,
+			45% 45%
+		);
+	}
+	@media (max-width: 1100px) {
+		.d-kpis {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+</style>

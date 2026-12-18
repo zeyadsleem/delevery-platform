@@ -39,7 +39,7 @@
 								type="search"
 								name="q"
 								value={q}
-								placeholder="مثال: BGD-000214 أو 0770 659 7087"
+								placeholder="مثال: EG-000214 أو 0100 659 7087"
 								autocomplete="off"
 							/>
 						</div>

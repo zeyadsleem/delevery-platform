@@ -14,7 +14,7 @@ export async function login(page: Page, who = ADMIN) {
 	expect(match, 'the local development code should be rendered on the code step').not.toBeNull();
 	const code = match![1];
 	await page.locator('#otp-0').click();
-	await page.keyboard.type(code, { delay: 40 });
+	await page.keyboard.type(code, { delay: 0 });
 	await page.getByRole('button', { name: /تأكيد الدخول/ }).click();
 	await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20000 });
 }

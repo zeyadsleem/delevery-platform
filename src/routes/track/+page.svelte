@@ -67,7 +67,7 @@
 								type="text"
 								name="q"
 								value={data.q}
-								placeholder="مثال: 2YH3U-ZVAY أو BGD-000214"
+								placeholder="مثال: 2YH3U-ZVAY أو EG-000214"
 								autocomplete="off"
 								autocapitalize="characters"
 								spellcheck="false"

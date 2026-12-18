@@ -1,6 +1,7 @@
 <script lang="ts">
 	import './layout.css';
 	import { onMount } from 'svelte';
+	import { Toaster } from 'svelte-sonner';
 	import type { LayoutProps } from './$types';
 
 	// the head script avoids the flash; this makes the stored choice authoritative after
@@ -32,3 +33,11 @@
 </svelte:head>
 
 {@render children()}
+<Toaster
+	position="bottom-center"
+	dir="rtl"
+	toastOptions={{
+		unstyled: true,
+		classes: { toast: 'k-toast', error: 'k-toast-err', success: 'k-toast-ok' }
+	}}
+/>
