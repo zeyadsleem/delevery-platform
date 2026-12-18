@@ -77,7 +77,7 @@
 	<div class="g5 grid" style="margin-bottom:12px">
 		<div class="kpi hero">
 			<div class="lab">إيراد توصيل الفترة</div>
-			<div class="val">{formatNumber(data.kpis.revenueInRange)}<span class="u">د.ع</span></div>
+			<div class="val">{formatNumber(data.kpis.revenueInRange)}<span class="u">ج.م</span></div>
 			<div class="foot">
 				<span class="delta {data.kpis.revenueDeltaPct >= 0 ? 'up' : 'down'}" dir="ltr">
 					{deltaLabel(data.kpis.revenueDeltaPct)}
@@ -86,17 +86,17 @@
 		</div>
 		<div class="kpi">
 			<div class="lab"><span>مجموع المدين</span></div>
-			<div class="val">{formatNumber(data.kpis.totalDebit)}<span class="u">د.ع</span></div>
+			<div class="val">{formatNumber(data.kpis.totalDebit)}<span class="u">ج.م</span></div>
 			<div class="foot"></div>
 		</div>
 		<div class="kpi">
 			<div class="lab"><span>مجموع الدائن</span></div>
-			<div class="val">{formatNumber(data.kpis.totalCredit)}<span class="u">د.ع</span></div>
+			<div class="val">{formatNumber(data.kpis.totalCredit)}<span class="u">ج.م</span></div>
 			<div class="foot"></div>
 		</div>
 		<div class="kpi">
 			<div class="lab"><span>نقدية مع المناديب</span></div>
-			<div class="val">{formatNumber(data.kpis.custodyTotal)}<span class="u">د.ع</span></div>
+			<div class="val">{formatNumber(data.kpis.custodyTotal)}<span class="u">ج.م</span></div>
 			<div class="foot">
 				<span class="delta {data.kpis.custodyDeltaPct >= 0 ? 'up' : 'down'}" dir="ltr">
 					{deltaLabel(data.kpis.custodyDeltaPct)}
@@ -106,7 +106,7 @@
 		<div class="kpi">
 			<div class="lab"><span>مستحق للتجار</span></div>
 			<div class="val">
-				{formatNumber(data.kpis.merchantPayableTotal)}<span class="u">د.ع</span>
+				{formatNumber(data.kpis.merchantPayableTotal)}<span class="u">ج.م</span>
 			</div>
 			<div class="foot"></div>
 		</div>
@@ -151,12 +151,12 @@
 									</td>
 									<td class="ta-end">
 										<span class="amount">
-											<bdi>{formatNumber(entry.total)}</bdi><span class="cur">د.ع</span>
+											<bdi>{formatNumber(entry.total)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</td>
 									<td class="ta-end">
 										<span class="amount">
-											<bdi>{formatNumber(entry.total)}</bdi><span class="cur">د.ع</span>
+											<bdi>{formatNumber(entry.total)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</td>
 									<td class="ta-end muted">{formatTime(entry.postedAt)}</td>
@@ -219,7 +219,7 @@
 									<td class="ta-end">
 										{#if acc.debit}
 											<span class="amount">
-												<bdi>{formatNumber(acc.debit)}</bdi><span class="cur">د.ع</span>
+												<bdi>{formatNumber(acc.debit)}</bdi><span class="cur">ج.م</span>
 											</span>
 										{:else}
 											<span class="muted">—</span>
@@ -228,7 +228,7 @@
 									<td class="ta-end">
 										{#if acc.credit}
 											<span class="amount">
-												<bdi>{formatNumber(acc.credit)}</bdi><span class="cur">د.ع</span>
+												<bdi>{formatNumber(acc.credit)}</bdi><span class="cur">ج.م</span>
 											</span>
 										{:else}
 											<span class="muted">—</span>
@@ -236,7 +236,7 @@
 									</td>
 									<td class="ta-end b">
 										<span class="amount">
-											<bdi>{formatNumber(Math.abs(acc.balance))}</bdi><span class="cur">د.ع</span>
+											<bdi>{formatNumber(Math.abs(acc.balance))}</bdi><span class="cur">ج.م</span>
 										</span>
 									</td>
 								</tr>
@@ -246,12 +246,12 @@
 								<td class="b">الإجماليات</td>
 								<td class="ta-end b">
 									<span class="amount">
-										<bdi>{formatNumber(data.trialTotals.debit)}</bdi><span class="cur">د.ع</span>
+										<bdi>{formatNumber(data.trialTotals.debit)}</bdi><span class="cur">ج.م</span>
 									</span>
 								</td>
 								<td class="ta-end b">
 									<span class="amount">
-										<bdi>{formatNumber(data.trialTotals.credit)}</bdi><span class="cur">د.ع</span>
+										<bdi>{formatNumber(data.trialTotals.credit)}</bdi><span class="cur">ج.م</span>
 									</span>
 								</td>
 								<td></td>
@@ -289,11 +289,11 @@
 									<span style="margin-inline-start:auto" class="b">
 										{#if line.debit}
 											<span class="amount">
-												<bdi>{formatNumber(line.debit)}</bdi><span class="cur">د.ع</span>
+												<bdi>{formatNumber(line.debit)}</bdi><span class="cur">ج.م</span>
 											</span>
 										{:else}
 											<span class="amount">
-												<bdi>{formatNumber(line.credit)}</bdi><span class="cur">د.ع</span>
+												<bdi>{formatNumber(line.credit)}</bdi><span class="cur">ج.م</span>
 											</span>
 										{/if}
 									</span>
@@ -335,7 +335,7 @@
 							<dt>{c.name} <span class="tiny muted">· {c.branchName}</span></dt>
 							<dd style="margin-inline-start:auto" class="b">
 								<span class="amount">
-									<bdi>{formatNumber(c.amount)}</bdi><span class="cur">د.ع</span>
+									<bdi>{formatNumber(c.amount)}</bdi><span class="cur">ج.م</span>
 								</span>
 							</dd>
 						</div>
@@ -347,7 +347,7 @@
 						<dt class="b">الإجمالي</dt>
 						<dd style="margin-inline-start:auto" class="b">
 							<span class="amount">
-								<bdi>{formatNumber(data.kpis.custodyTotal)}</bdi><span class="cur">د.ع</span>
+								<bdi>{formatNumber(data.kpis.custodyTotal)}</bdi><span class="cur">ج.م</span>
 							</span>
 						</dd>
 					</div>

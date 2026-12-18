@@ -152,9 +152,9 @@ export function formatNumber(n: number): string {
 	return new Intl.NumberFormat('en-US').format(Math.round(n));
 }
 
-/** Currency amount with thousands separators, e.g. `892,000 د.ع`. */
-export function formatMoney(n: number): string {
-	return `${formatNumber(n)} د.ع`;
+/** Currency amount with thousands separators, e.g. `892,000 ج.م`. */
+export function formatMoney(n: number, currency: string = 'ج.م'): string {
+	return `${formatNumber(n)} ${currency}`;
 }
 
 /** Time-of-day label for a pickup window, e.g. `اليوم، 16:00 · 18:00`. */

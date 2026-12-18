@@ -292,7 +292,7 @@
 									</div>
 									<span style="margin-inline-start:auto">
 										<span class="amount">
-											<bdi>{formatNumber(s.codAmount)}</bdi><span class="cur">د.ع</span>
+											<bdi>{formatNumber(s.codAmount)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</span>
 								</div>

@@ -57,12 +57,12 @@ describe('calculateQuote', () => {
 describe('assertTransition', () => {
 	it('allows valid forward transitions', () => {
 		expect(canTransition('registered', 'picked_up')).toBe(true);
-		expect(() => assertTransition('BGD-1', 'out_for_delivery', 'delivered')).not.toThrow();
+		expect(() => assertTransition('EG-1', 'out_for_delivery', 'delivered')).not.toThrow();
 	});
 
 	it('throws a 409 TransitionError with allowed targets', () => {
 		try {
-			assertTransition('BGD-000101', 'registered', 'delivered');
+			assertTransition('EG-000101', 'registered', 'delivered');
 			expect.unreachable('should throw');
 		} catch (err) {
 			expect(err).toBeInstanceOf(TransitionError);
@@ -72,7 +72,7 @@ describe('assertTransition', () => {
 			expect(e.from).toBe('registered');
 			expect(e.to).toBe('delivered');
 			expect(e.allowed).toEqual(allowedTransitions('registered'));
-			expect(e.message).toContain('BGD-000101');
+			expect(e.message).toContain('EG-000101');
 		}
 	});
 

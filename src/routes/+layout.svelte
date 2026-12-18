@@ -1,6 +1,18 @@
 <script lang="ts">
 	import './layout.css';
+	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
+
+	// the head script avoids the flash; this makes the stored choice authoritative after
+	// hydration too, including on a client-side navigation
+	onMount(() => {
+		try {
+			const saved = localStorage.getItem('theme');
+			if (saved) document.documentElement.dataset.theme = saved;
+		} catch {
+			/* private mode */
+		}
+	});
 
 	let { children }: LayoutProps = $props();
 </script>

@@ -61,7 +61,7 @@ export const actions: Actions = {
 			return {
 				ok: true,
 				createdId: row.id,
-				message: `أنشئت التسوية ${row.code} — ${formatNumber(row.shipmentCount)} شحنة بصافي ${formatNumber(row.netPayable)} د.ع.`
+				message: `أنشئت التسوية ${row.code} — ${formatNumber(row.shipmentCount)} شحنة بصافي ${formatNumber(row.netPayable)} ج.م.`
 			};
 		} catch (err) {
 			return failFromError(err);
@@ -90,7 +90,7 @@ export const actions: Actions = {
 			const row = await paySettlement(appDb(), id, actorFrom(guard.profile, request));
 			return {
 				ok: true,
-				message: `دفعت التسوية ${row.code} — صافي ${formatNumber(row.netPayable)} د.ع.`
+				message: `دفعت التسوية ${row.code} — صافي ${formatNumber(row.netPayable)} ج.م.`
 			};
 		} catch (err) {
 			return failFromError(err);

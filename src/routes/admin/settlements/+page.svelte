@@ -119,12 +119,12 @@
 			</div>
 			<div class="kpi">
 				<div class="lab">التحصيل والرسوم</div>
-				<div class="val">{formatNumber(totals.cod)}<span class="u">د.ع</span></div>
-				<div class="foot">رسوم {formatNumber(totals.fees)} د.ع</div>
+				<div class="val">{formatNumber(totals.cod)}<span class="u">ج.م</span></div>
+				<div class="foot">رسوم {formatNumber(totals.fees)} ج.م</div>
 			</div>
 			<div class="kpi brand">
 				<div class="lab">صافي المستحق للتجار</div>
-				<div class="val">{formatNumber(totals.net)}<span class="u">د.ع</span></div>
+				<div class="val">{formatNumber(totals.net)}<span class="u">ج.م</span></div>
 			</div>
 		</div>
 

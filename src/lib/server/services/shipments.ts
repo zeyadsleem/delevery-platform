@@ -48,13 +48,13 @@ export async function nextShipmentCode(db: Db): Promise<string> {
 	const rows = await db
 		.select({ code: shipments.code })
 		.from(shipments)
-		.where(sql`${shipments.code} like 'BGD-%'`);
+		.where(sql`${shipments.code} like 'EG-%'`);
 	let max = 0;
 	for (const r of rows) {
-		const m = /^BGD-(\d+)$/.exec(r.code);
+		const m = /^EG-(\d+)$/.exec(r.code);
 		if (m) max = Math.max(max, Number(m[1]));
 	}
-	return `BGD-${String(max + 1).padStart(6, '0')}`;
+	return `EG-${String(max + 1).padStart(6, '0')}`;
 }
 
 async function uniqueTrackingToken(db: Db): Promise<string> {
@@ -544,7 +544,7 @@ export async function courierHandover(
 	const held = custody.get(courier.id) ?? 0;
 	if (amount > held) {
 		throw new ServiceError(
-			`المبلغ أكبر من العهدة الحالية (${held} د.ع)`,
+			`المبلغ أكبر من العهدة الحالية (${held} ج.م)`,
 			'insufficient_custody',
 			422
 		);
@@ -566,7 +566,7 @@ export async function courierHandover(
 		title: `توريد عهدة من المندوب ${courier.name}`,
 		pill: 'sensitive',
 		actor,
-		note: `مبلغ ${amount} د.ع — قيد ${entry.entryNo}`,
+		note: `مبلغ ${amount} ج.م — قيد ${entry.entryNo}`,
 		meta: { courierId: courier.id, amount, entryNo: entry.entryNo }
 	});
 	return { entryNo: entry.entryNo, amount };

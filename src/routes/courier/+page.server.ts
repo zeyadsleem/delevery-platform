@@ -86,7 +86,7 @@ export const actions: Actions = {
 				actor,
 				note
 			);
-			const amount = shipment.codAmount > 0 ? ` وتحصيل ${shipment.codAmount} د.ع` : '';
+			const amount = shipment.codAmount > 0 ? ` وتحصيل ${shipment.codAmount} ج.م` : '';
 			return { ok: true, message: `تم تسجيل تسليم الشحنة ${shipment.code}${amount}.` };
 		} catch (err) {
 			return failFromError(err, 422);
@@ -128,7 +128,7 @@ export const actions: Actions = {
 			const res = await courierHandover(appDb(), { courierId: profile.courierId, amount }, actor);
 			return {
 				ok: true,
-				message: `تم تسجيل توريد ${res.amount} د.ع بموجب القيد ${res.entryNo}.`,
+				message: `تم تسجيل توريد ${res.amount} ج.م بموجب القيد ${res.entryNo}.`,
 				entryNo: res.entryNo
 			};
 		} catch (err) {

@@ -242,7 +242,7 @@ export async function generateSettlement(
 		title: `إنشاء تسوية ${row.code} — ${merchant.name}`,
 		pill: 'change',
 		actor,
-		note: `${eligible.length} شحنة · صافي ${netPayable} د.ع`,
+		note: `${eligible.length} شحنة · صافي ${netPayable} ج.م`,
 		meta: { settlementId: row.id, merchantId: merchant.id, netPayable }
 	});
 	return row;
@@ -264,7 +264,7 @@ export async function approveSettlement(
 		title: `اعتماد تسوية ${row.code}`,
 		pill: 'change',
 		actor,
-		note: `صافي ${row.netPayable} د.ع`
+		note: `صافي ${row.netPayable} ج.م`
 	});
 	return { ...row, status: 'approved' };
 }
@@ -328,7 +328,7 @@ export async function paySettlement(db: Db, idOrCode: string, actor: Actor): Pro
 		title: `دفع تسوية ${row.code} — ${merchant.name}`,
 		pill: 'sensitive',
 		actor,
-		note: `صافي ${row.netPayable} د.ع`,
+		note: `صافي ${row.netPayable} ج.م`,
 		meta: { settlementId: row.id, journalEntryId, net: row.netPayable }
 	});
 	return { ...row, status: 'paid', paidAt: now, journalEntryId };

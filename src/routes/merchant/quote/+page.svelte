@@ -80,7 +80,7 @@
 								{#if selectedArea}
 									<div class="hint">
 										{#if selectedArea.hasCard}
-											الأجرة الأساسية لهذه المنطقة {formatNumber(selectedArea.baseFee)} د.ع.
+											الأجرة الأساسية لهذه المنطقة {formatNumber(selectedArea.baseFee)} ج.م.
 										{:else}
 											لم تُحدَّد تعريفة لهذه المنطقة بعد — اختر منطقة أخرى.
 										{/if}
@@ -88,7 +88,7 @@
 								{/if}
 							</div>
 							<div class="field">
-								<label class="lb" for="q-cod">مبلغ التحصيل عند الاستلام (د.ع)</label>
+								<label class="lb" for="q-cod">مبلغ التحصيل عند الاستلام (ج.م)</label>
 								<div class="input">
 									<input
 										id="q-cod"
@@ -141,7 +141,7 @@
 					{#if success}
 						<div class="kv" style="border-bottom:0">
 							<dt>التعريفة</dt>
-							<dd>أساسية {formatNumber(success.rate.baseFee)} د.ع</dd>
+							<dd>أساسية {formatNumber(success.rate.baseFee)} ج.م</dd>
 						</div>
 						<div class="kv">
 							<dt>الوزن المشمول</dt>
@@ -149,7 +149,7 @@
 						</div>
 						<div class="kv">
 							<dt>الكيلو الإضافي</dt>
-							<dd>{formatNumber(success.rate.extraKgFee)} د.ع</dd>
+							<dd>{formatNumber(success.rate.extraKgFee)} ج.م</dd>
 						</div>
 						<div class="kv">
 							<dt>عمولة التحصيل</dt>
@@ -157,7 +157,7 @@
 						</div>
 						<div class="kv">
 							<dt>مبلغ التحصيل</dt>
-							<dd>{formatNumber(success.codAmount)} د.ع</dd>
+							<dd>{formatNumber(success.codAmount)} ج.م</dd>
 						</div>
 						<div class="kv" style="border-bottom:0">
 							<dt>الوزن المُدخل</dt>
@@ -169,7 +169,7 @@
 								{#each success.quote.lines as line (line.key)}
 									<tr>
 										<td>{line.label}</td>
-										<td class="ta-end">{formatNumber(line.amount)} د.ع</td>
+										<td class="ta-end">{formatNumber(line.amount)} ج.م</td>
 									</tr>
 								{/each}
 							</tbody>
@@ -182,11 +182,11 @@
 							<div class="b">إجمالي أجرة التوصيل</div>
 							<div class="b">
 								{formatNumber(success.quote.totalFee)}
-								<span style="font-size:11px;font-weight:400">د.ع</span>
+								<span style="font-size:11px;font-weight:400">ج.م</span>
 							</div>
 						</div>
 						<div class="hint" style="margin-top:10px">
-							أجرة الإرجاع عند تعذر التسليم: {formatNumber(success.quote.returnFee)} د.ع (لا تدخل ضمن
+							أجرة الإرجاع عند تعذر التسليم: {formatNumber(success.quote.returnFee)} ج.م (لا تدخل ضمن
 							الأجرة الأساسية). تُحفظ هذه القيم كلقطة سعر عند إنشاء الشحنة.
 						</div>
 					{:else}

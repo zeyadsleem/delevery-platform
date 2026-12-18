@@ -62,86 +62,86 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 	const branchRows: (typeof t.branches.$inferInsert)[] = [
 		{
 			id: 'br_krd',
-			code: 'BGD-KRD',
-			name: 'فرع الكرادة',
-			city: 'بغداد',
+			code: 'CAI-NSR',
+			name: 'فرع مدينة نصر',
+			city: 'القاهرة',
 			managerName: 'مريم عبد الرزاق',
-			phone: '0770 123 4567',
-			address: 'شارع الكرادة الداخل، بغداد',
-			lat: 33.3009,
-			lng: 44.4217,
+			phone: '0100 123 4567',
+			address: 'شارع عباس العقاد، مدينة نصر، القاهرة',
+			lat: 30.0511,
+			lng: 31.3656,
 			createdAt: now - 300 * DAY_MS
 		},
 		{
 			id: 'br_mns',
-			code: 'BGD-MNS',
-			name: 'فرع المنصور',
-			city: 'بغداد',
+			code: 'GIZ-DQY',
+			name: 'فرع الدقي',
+			city: 'الجيزة',
 			managerName: 'عمر خالد',
-			phone: '0770 123 4568',
-			address: 'شارع 14 رمضان، المنصور، بغداد',
-			lat: 33.3184,
-			lng: 44.3392,
+			phone: '0100 123 4568',
+			address: 'شارع التحرير، الدقي، الجيزة',
+			lat: 30.091,
+			lng: 31.34,
 			createdAt: now - 300 * DAY_MS
 		},
 		{
 			id: 'br_adm',
-			code: 'BGD-ADM',
-			name: 'فرع الأعظمية',
-			city: 'بغداد',
+			code: 'CAI-DTN',
+			name: 'فرع وسط البلد',
+			city: 'القاهرة',
 			managerName: 'سيف الدين هادي',
-			phone: '0770 123 4569',
-			address: 'شارع الإمام الأعظم، الأعظمية، بغداد',
-			lat: 33.383,
-			lng: 44.365,
+			phone: '0100 123 4569',
+			address: 'شارع طلعت حرب، وسط البلد، القاهرة',
+			lat: 30.038,
+			lng: 31.211,
 			createdAt: now - 300 * DAY_MS
 		},
 		{
 			id: 'br_dor',
-			code: 'BGD-DOR',
-			name: 'فرع الدورة',
-			city: 'بغداد',
+			code: 'ALX-SMH',
+			name: 'فرع سموحة',
+			city: 'الإسكندرية',
 			managerName: 'أحمد فاضل',
-			phone: '0770 123 4570',
-			address: 'شارع 60، الدورة، بغداد',
-			lat: 33.2744,
-			lng: 44.4155,
+			phone: '0100 123 4570',
+			address: 'شارع فوزي معاذ، سموحة، الإسكندرية',
+			lat: 30.056,
+			lng: 31.2,
 			createdAt: now - 300 * DAY_MS
 		},
 		{
 			id: 'br_kdh',
-			code: 'BGD-KDH',
-			name: 'فرع الكاظمية',
-			city: 'بغداد',
+			code: 'GHR-MHL',
+			name: 'فرع المحلة الكبرى',
+			city: 'الغربية',
 			managerName: 'حسام الدين جبار',
-			phone: '0770 123 4571',
-			address: 'شارع الكاظمية، بغداد',
-			lat: 33.3795,
-			lng: 44.3432,
+			phone: '0100 123 4571',
+			address: 'شارع البحر، المحلة الكبرى، الغربية',
+			lat: 30.0444,
+			lng: 31.2357,
 			createdAt: now - 300 * DAY_MS
 		},
 		{
 			id: 'br_bsr',
-			code: 'BSR-CEN',
-			name: 'فرع البصرة',
-			city: 'البصرة',
+			code: 'GIZ-HRM',
+			name: 'فرع الهرم',
+			city: 'الجيزة',
 			managerName: 'علي جاسم',
-			phone: '0770 123 4572',
-			address: 'شارع الجزائر، البصرة',
-			lat: 30.5085,
-			lng: 47.7804,
+			phone: '0100 123 4572',
+			address: 'شارع الهرم، الجيزة',
+			lat: 30.098,
+			lng: 31.244,
 			createdAt: now - 300 * DAY_MS
 		},
 		{
 			id: 'br_njf',
-			code: 'NJF-CEN',
-			name: 'فرع النجف',
-			city: 'النجف',
+			code: 'ALX-AJM',
+			name: 'فرع العجمي',
+			city: 'الإسكندرية',
 			managerName: 'حيدر عباس',
-			phone: '0770 123 4573',
-			address: 'شارع الرسول، النجف',
-			lat: 32.0259,
-			lng: 44.3466,
+			phone: '0100 123 4573',
+			address: 'شارع البيطاش، العجمي، الإسكندرية',
+			lat: 31.216,
+			lng: 29.945,
 			createdAt: now - 300 * DAY_MS
 		}
 	];
@@ -165,128 +165,128 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 	const areaSeeds: AreaSeed[] = [
 		{
 			id: 'ar_krd',
-			name: 'الكرادة',
-			city: 'بغداد',
+			name: 'مدينة نصر',
+			city: 'القاهرة',
 			branchId: 'br_krd',
-			lat: 33.3009,
-			lng: 44.4217,
-			baseFee: 5000,
+			lat: 31.22,
+			lng: 29.94,
+			baseFee: 45,
 			codFeeBps: 100,
-			returnFee: 3000,
-			extraKgFee: 1000
+			returnFee: 25,
+			extraKgFee: 5
 		},
 		{
 			id: 'ar_jad',
-			name: 'الجادرية',
-			city: 'بغداد',
+			name: 'مصر الجديدة',
+			city: 'القاهرة',
 			branchId: 'br_krd',
-			lat: 33.2738,
-			lng: 44.3862,
-			baseFee: 5500,
+			lat: 30.97,
+			lng: 31.166,
+			baseFee: 50,
 			codFeeBps: 100,
-			returnFee: 3000,
-			extraKgFee: 1000
+			returnFee: 25,
+			extraKgFee: 5
 		},
 		{
 			id: 'ar_mns',
-			name: 'المنصور',
-			city: 'بغداد',
+			name: 'الدقي',
+			city: 'القاهرة',
 			branchId: 'br_mns',
-			lat: 33.3184,
-			lng: 44.3392,
-			baseFee: 5000,
+			lat: 30.786,
+			lng: 31.0,
+			baseFee: 45,
 			codFeeBps: 100,
-			returnFee: 3000,
-			extraKgFee: 1000
+			returnFee: 25,
+			extraKgFee: 5
 		},
 		{
 			id: 'ar_yrm',
-			name: 'اليرموك',
-			city: 'بغداد',
+			name: 'المهندسين',
+			city: 'القاهرة',
 			branchId: 'br_mns',
-			lat: 33.2954,
-			lng: 44.3491,
+			lat: 29.976,
+			lng: 31.169,
 			baseFee: 6000,
 			codFeeBps: 100,
-			returnFee: 3000,
-			extraKgFee: 1000
+			returnFee: 25,
+			extraKgFee: 5
 		},
 		{
 			id: 'ar_adm',
-			name: 'الأعظمية',
-			city: 'بغداد',
+			name: 'وسط البلد',
+			city: 'القاهرة',
 			branchId: 'br_adm',
-			lat: 33.383,
-			lng: 44.365,
-			baseFee: 5000,
+			lat: 31.13,
+			lng: 29.79,
+			baseFee: 45,
 			codFeeBps: 100,
-			returnFee: 3000,
-			extraKgFee: 1000
+			returnFee: 25,
+			extraKgFee: 5
 		},
 		{
 			id: 'ar_slk',
-			name: 'الصليخ',
-			city: 'بغداد',
+			name: 'شبرا',
+			city: 'القاهرة',
 			branchId: 'br_adm',
 			lat: 33.3942,
 			lng: 44.3861,
 			baseFee: 6000,
 			codFeeBps: 100,
-			returnFee: 3000,
-			extraKgFee: 1000
+			returnFee: 25,
+			extraKgFee: 5
 		},
 		{
 			id: 'ar_dor',
-			name: 'الدورة',
-			city: 'بغداد',
+			name: 'سموحة',
+			city: 'القاهرة',
 			branchId: 'br_dor',
 			lat: 33.2744,
 			lng: 44.4155,
-			baseFee: 5500,
+			baseFee: 50,
 			codFeeBps: 100,
-			returnFee: 3000,
-			extraKgFee: 1000
+			returnFee: 25,
+			extraKgFee: 5
 		},
 		{
 			id: 'ar_rsh',
-			name: 'الرشيد',
-			city: 'بغداد',
+			name: 'سيدي جابر',
+			city: 'القاهرة',
 			branchId: 'br_dor',
 			lat: 33.2641,
 			lng: 44.3921,
 			baseFee: 6000,
 			codFeeBps: 100,
-			returnFee: 3000,
-			extraKgFee: 1000
+			returnFee: 25,
+			extraKgFee: 5
 		},
 		{
 			id: 'ar_kdh',
-			name: 'الكاظمية',
-			city: 'بغداد',
+			name: 'المحلة الكبرى',
+			city: 'القاهرة',
 			branchId: 'br_kdh',
 			lat: 33.3795,
 			lng: 44.3432,
-			baseFee: 5000,
+			baseFee: 45,
 			codFeeBps: 100,
-			returnFee: 3000,
-			extraKgFee: 1000
+			returnFee: 25,
+			extraKgFee: 5
 		},
 		{
 			id: 'ar_shl',
-			name: 'الشعلة',
-			city: 'بغداد',
+			name: 'طنطا',
+			city: 'القاهرة',
 			branchId: 'br_kdh',
 			lat: 33.3611,
 			lng: 44.3212,
 			baseFee: 6000,
 			codFeeBps: 100,
-			returnFee: 3000,
-			extraKgFee: 1000
+			returnFee: 25,
+			extraKgFee: 5
 		},
 		{
 			id: 'ar_bsr',
-			name: 'البصرة',
-			city: 'البصرة',
+			name: 'الهرم',
+			city: 'الجيزة',
 			branchId: 'br_bsr',
 			lat: 30.5085,
 			lng: 47.7804,
@@ -297,8 +297,8 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		},
 		{
 			id: 'ar_njf',
-			name: 'النجف',
-			city: 'النجف',
+			name: 'العجمي',
+			city: 'الإسكندرية',
 			branchId: 'br_njf',
 			lat: 32.0259,
 			lng: 44.3466,
@@ -343,8 +343,8 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		{
 			id: 'cr_ahmed',
 			code: 'CR-01',
-			name: 'أحمد الموسوي',
-			phone: '0780 111 2201',
+			name: 'أحمد المصري',
+			phone: '0111 111 2201',
 			branchId: 'br_krd',
 			vehicle: 'دراجة نارية',
 			capacity: 40,
@@ -359,7 +359,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			id: 'cr_hasan',
 			code: 'CR-02',
 			name: 'حسن عبد الله',
-			phone: '0780 111 2202',
+			phone: '0111 111 2202',
 			branchId: 'br_krd',
 			vehicle: 'دراجة نارية',
 			capacity: 40,
@@ -373,8 +373,8 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		{
 			id: 'cr_laith',
 			code: 'CR-03',
-			name: 'ليث كاظم',
-			phone: '0780 111 2203',
+			name: 'كريم مصطفى',
+			phone: '0111 111 2203',
 			branchId: 'br_mns',
 			vehicle: 'دراجة نارية',
 			capacity: 30,
@@ -389,7 +389,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			id: 'cr_saif',
 			code: 'CR-04',
 			name: 'سيف الدين',
-			phone: '0780 111 2204',
+			phone: '0111 111 2204',
 			branchId: 'br_adm',
 			vehicle: 'سيارة',
 			capacity: 35,
@@ -404,7 +404,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			id: 'cr_ali',
 			code: 'CR-05',
 			name: 'علي حسن',
-			phone: '0780 111 2205',
+			phone: '0111 111 2205',
 			branchId: 'br_dor',
 			vehicle: 'دراجة نارية',
 			capacity: 30,
@@ -419,7 +419,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			id: 'cr_hussam',
 			code: 'CR-06',
 			name: 'حسام كريم',
-			phone: '0780 111 2206',
+			phone: '0111 111 2206',
 			branchId: 'br_kdh',
 			vehicle: 'دراجة نارية',
 			capacity: 30,
@@ -433,30 +433,30 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		{
 			id: 'cr_jasim',
 			code: 'CR-07',
-			name: 'جاسم محمد',
-			phone: '0780 111 2207',
+			name: 'محمد سعيد',
+			phone: '0111 111 2207',
 			branchId: 'br_bsr',
 			vehicle: 'سيارة',
 			capacity: 40,
 			status: 'available',
 			lat: 30.51,
 			lng: 47.78,
-			zone: 'البصرة',
+			zone: 'الجيزة',
 			lastPingAt: now - 4 * MINUTE_MS,
 			createdAt: now - 140 * DAY_MS
 		},
 		{
 			id: 'cr_haider',
 			code: 'CR-08',
-			name: 'حيدر عباس',
-			phone: '0780 111 2208',
+			name: 'هيثم عباس',
+			phone: '0111 111 2208',
 			branchId: 'br_njf',
 			vehicle: 'سيارة',
 			capacity: 35,
 			status: 'available',
 			lat: 32.028,
 			lng: 44.344,
-			zone: 'النجف',
+			zone: 'الإسكندرية',
 			lastPingAt: now - 3 * MINUTE_MS,
 			createdAt: now - 130 * DAY_MS
 		}
@@ -476,7 +476,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			code: 'RHM',
 			name: 'صيدلية الرحمة',
 			contactName: 'فراس الجبوري',
-			phone: '0770 555 0101',
+			phone: '0100 555 0101',
 			email: 'orders@rhma.iq',
 			branchId: 'br_krd',
 			creditLimit: 5000000,
@@ -487,7 +487,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			code: 'ASL',
 			name: 'متجر الأصيل',
 			contactName: 'أحمد الأصيل',
-			phone: '0770 555 0102',
+			phone: '0100 555 0102',
 			email: 'asl@asl-store.iq',
 			branchId: 'br_krd',
 			creditLimit: 3000000,
@@ -498,7 +498,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			code: 'MKT',
 			name: 'مكتبة المعرفة',
 			contactName: 'سامر سعيد',
-			phone: '0770 555 0103',
+			phone: '0100 555 0103',
 			email: 'mkt@mkt-lib.iq',
 			branchId: 'br_mns',
 			creditLimit: 2000000,
@@ -509,7 +509,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			code: 'ZYN',
 			name: 'أزياء زينب',
 			contactName: 'زينب كريم',
-			phone: '0770 555 0104',
+			phone: '0100 555 0104',
 			email: 'zyn@zainab-fashion.iq',
 			branchId: 'br_adm',
 			creditLimit: 1500000,
@@ -536,21 +536,21 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 	const users: UserSeed[] = [
 		{
 			id: 'u_zeyad',
-			name: 'زيد سليم',
+			name: 'زياد سليم',
 			email: 'zeyad@alnour.iq',
 			role: 'admin',
 			title: 'مدير التشغيل',
 			branchId: 'br_krd',
-			phone: '0770 000 1101'
+			phone: '0100 000 1101'
 		},
 		{
 			id: 'u_karrar',
-			name: 'كرار جبار',
+			name: 'كريم جبار',
 			email: 'dispatcher@alnour.iq',
 			role: 'dispatcher',
 			title: 'مسؤول التوزيع',
 			branchId: 'br_krd',
-			phone: '0770 000 1102'
+			phone: '0100 000 1102'
 		},
 		{
 			id: 'u_mariam',
@@ -559,17 +559,17 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			role: 'branch',
 			title: 'مديرة فرع الكرادة',
 			branchId: 'br_krd',
-			phone: '0770 000 1103'
+			phone: '0100 000 1103'
 		},
 		{
 			id: 'u_ahmed',
-			name: 'أحمد الموسوي',
+			name: 'أحمد المصري',
 			email: 'ahmed@alnour.iq',
 			role: 'courier',
 			title: 'مندوب توصيل',
 			branchId: 'br_krd',
 			courierId: 'cr_ahmed',
-			phone: '0780 111 2201'
+			phone: '0111 111 2201'
 		},
 		{
 			id: 'u_rahma',
@@ -579,7 +579,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			title: 'تاجر',
 			branchId: 'br_krd',
 			merchantId: 'm_rahma',
-			phone: '0770 555 0101'
+			phone: '0100 555 0101'
 		}
 	];
 	const userDate = new Date(now - 100 * DAY_MS);
@@ -679,7 +679,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		'التميمي',
 		'الشمري',
 		'الخفاجي',
-		'البغدادي',
+		'الالقاهرةي',
 		'العزاوي',
 		'الربيعي',
 		'الطائي'
@@ -687,7 +687,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 	const streets = [
 		'شارع 62',
 		'شارع الربيع',
-		'شارع بغداد',
+		'شارع القاهرة',
 		'شارع 14 رمضان',
 		'شارع المتنبي',
 		'شارع فلسطين',
@@ -776,7 +776,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		token: shipment.trackingToken,
 		time: formatDateTime(shipment.createdAt),
 		area: areaById.get(shipment.areaId)!.name,
-		phone: '0770 000 1000'
+		phone: '0100 000 1000'
 	});
 
 	const inTransitLinehaulIdx: number[] = [];
@@ -814,7 +814,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 				: pick(destAreas);
 
 		const weightGrams = pick([500, 750, 1000, 1000, 1200, 1500, 2000, 2500, 3000]);
-		const codAmount = rand() < 0.28 ? 0 : int(1, 18) * 10000;
+		const codAmount = rand() < 0.28 ? 0 : int(1, 18) * 500;
 		const quote = calculateQuote({
 			rate: { ...area, weightIncludedG: 1000 },
 			codAmount,
@@ -871,7 +871,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		while (usedTokens.has(token)) token = tokenFrom();
 		usedTokens.add(token);
 
-		const codePrefix = 'BGD';
+		const codePrefix = 'EG';
 		codeCounter += 1;
 		const code = `${codePrefix}-${pad(codeCounter, 6)}`;
 		const recipientName = `${pick(firstNames)} ${pick(lastNames)}`;
@@ -1129,7 +1129,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		sh.codFee = quote.codFee;
 		sh.returnFee = quote.returnFee;
 		sh.totalFee = sh.deliveryFee + sh.codFee;
-		sh.recipientAddress = `البصرة، ${pick(streets)}، ${pick(landmarks)}`;
+		sh.recipientAddress = `الجيزة، ${pick(streets)}، ${pick(landmarks)}`;
 		sh.linehaulId = lh0412Id;
 		sh.assignedCourierId = null;
 		// adjust events: initial registered actor merchant stayed m_rahma? fix merchant name
@@ -1162,7 +1162,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		sh.codFee = quote.codFee;
 		sh.returnFee = quote.returnFee;
 		sh.totalFee = sh.deliveryFee + sh.codFee;
-		sh.recipientAddress = `النجف، ${pick(streets)}، ${pick(landmarks)}`;
+		sh.recipientAddress = `الإسكندرية، ${pick(streets)}، ${pick(landmarks)}`;
 		sh.linehaulId = 'lh_0413';
 		sh.assignedCourierId = null;
 	}
@@ -1387,7 +1387,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			linehaulId: lh0412Id,
 			kind: 'done',
 			title: 'إنشاء النقلة',
-			note: 'من فرع الكرادة إلى فرع البصرة',
+			note: 'من فرع الكرادة إلى فرع الجيزة',
 			actorName: 'كرار جبار',
 			occurredAt: now - 8 * HOUR_MS
 		},
@@ -1413,7 +1413,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			id: 'lhe_4',
 			linehaulId: lh0412Id,
 			kind: 'now',
-			title: 'في الطريق إلى البصرة',
+			title: 'في الطريق إلى الجيزة',
 			note: 'المسافة المتبقية نحو 380 كم',
 			actorName: 'علي كاظم',
 			occurredAt: now - 6 * HOUR_MS
@@ -1423,7 +1423,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			linehaulId: lh0412Id,
 			kind: 'pending',
 			title: 'الوصول المتوقع',
-			note: 'فرع البصرة — تفريغ الشحنة ومطابقة المانيفست',
+			note: 'فرع الجيزة — تفريغ الشحنة ومطابقة المانيفست',
 			actorName: '',
 			occurredAt: now + 4 * HOUR_MS
 		},
@@ -1432,7 +1432,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			linehaulId: 'lh_0413',
 			kind: 'done',
 			title: 'إنشاء النقلة',
-			note: 'من فرع الكرادة إلى فرع النجف',
+			note: 'من فرع الكرادة إلى فرع الإسكندرية',
 			actorName: 'كرار جبار',
 			occurredAt: now - 2 * HOUR_MS
 		},
@@ -1835,7 +1835,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 				actorName: u.name,
 				actorRole: u.title,
 				actorId: u.id,
-				note: `دخول من ${devices[i % 4]} · بغداد`,
+				note: `دخول من ${devices[i % 4]} · القاهرة`,
 				device: devices[i % 4],
 				ip: ips[i % 4]
 			});
@@ -1884,7 +1884,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			actorName: 'زيد سليم',
 			actorRole: 'مدير التشغيل',
 			actorId: 'u_zeyad',
-			note: 'تثبيت أجرة التوصيل الأساسية 5,000 د.ع وعمولة التحصيل 1%',
+			note: 'تثبيت أجرة التوصيل الأساسية 45 ج.م وعمولة التحصيل 1%',
 			device: 'Chrome · Windows',
 			ip: ips[0]
 		},

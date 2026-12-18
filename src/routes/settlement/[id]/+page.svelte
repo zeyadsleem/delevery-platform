@@ -120,15 +120,15 @@
 			</div>
 			<div class="kpi">
 				<div class="lab">التحصيل (COD)</div>
-				<div class="val">{formatNumber(settlement.codCollected)}<span class="u">د.ع</span></div>
+				<div class="val">{formatNumber(settlement.codCollected)}<span class="u">ج.م</span></div>
 			</div>
 			<div class="kpi">
 				<div class="lab">الرسوم</div>
-				<div class="val">{formatNumber(settlement.fees)}<span class="u">د.ع</span></div>
+				<div class="val">{formatNumber(settlement.fees)}<span class="u">ج.م</span></div>
 			</div>
 			<div class="kpi brand">
 				<div class="lab">الصافي المستحق للتاجر</div>
-				<div class="val">{formatNumber(settlement.netPayable)}<span class="u">د.ع</span></div>
+				<div class="val">{formatNumber(settlement.netPayable)}<span class="u">ج.م</span></div>
 			</div>
 		</div>
 

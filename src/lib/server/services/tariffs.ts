@@ -126,7 +126,7 @@ export async function updateRateCard(
 		await db.insert(rateCards).values({ id: cardId, areaId: area.area.id, ...next });
 	}
 
-	const rateText = `أساسي ${input.baseFee} د.ع · عمولة تحصيل ${(input.codFeeBps / 100).toFixed(2)}% · إرجاع ${input.returnFee} د.ع · وزن مشمول ${input.weightIncludedG} غ · إضافي ${input.extraKgFee} د.ع/كجم`;
+	const rateText = `أساسي ${input.baseFee} ج.م · عمولة تحصيل ${(input.codFeeBps / 100).toFixed(2)}% · إرجاع ${input.returnFee} ج.م · وزن مشمول ${input.weightIncludedG} غ · إضافي ${input.extraKgFee} ج.م/كجم`;
 	await recordAudit(db, {
 		category: 'system',
 		title: `تعديل تعريفة منطقة ${area.area.name}`,

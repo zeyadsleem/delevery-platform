@@ -124,7 +124,7 @@
 						<path d="M2.2 4.6h11.6v6.8H2.2zM8 9.6a1.6 1.6 0 100-3.2 1.6 1.6 0 000 3.2z" />
 					</svg><span>متوسط التحصيل</span>
 				</div>
-				<div class="val">{formatNumber(r.kpis.avgCod)}<span class="u">د.ع</span></div>
+				<div class="val">{formatNumber(r.kpis.avgCod)}<span class="u">ج.م</span></div>
 				<div class="foot">
 					<span>
 						{formatNumber(r.kpis.totalShipments)} شحنة · {formatNumber(r.kpis.deliveredCount)} مسلمة
@@ -221,7 +221,7 @@
 										<td class="ta-end">{b.rate.toFixed(1)}%</td>
 										<td class="ta-end b">
 											<span class="amount">
-												<bdi>{formatNumber(b.cod)}</bdi><span class="cur">د.ع</span>
+												<bdi>{formatNumber(b.cod)}</bdi><span class="cur">ج.م</span>
 											</span>
 										</td>
 									</tr>
@@ -285,7 +285,7 @@
 										<td class="ta-end">{formatNumber(m.shipments)}</td>
 										<td class="ta-end">
 											<span class="amount">
-												<bdi>{formatNumber(m.payable)}</bdi><span class="cur">د.ع</span>
+												<bdi>{formatNumber(m.payable)}</bdi><span class="cur">ج.م</span>
 											</span>
 										</td>
 										<td class="ta-end">{m.deliveryRate.toFixed(1)}%</td>

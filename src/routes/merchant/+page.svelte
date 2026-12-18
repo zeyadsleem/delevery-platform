@@ -87,7 +87,7 @@
 				</h2>
 				<div class="sub">
 					كود التاجر <span class="code">{merchant.code}</span> · الفرع المرتبط: {board.branchName}
-					· حد الائتمان {formatNumber(merchant.creditLimit)} د.ع
+					· حد الائتمان {formatNumber(merchant.creditLimit)} ج.م
 				</div>
 			</div>
 			<div class="act">
@@ -131,7 +131,7 @@
 			<div class="g4 grid" style="margin-bottom:12px">
 				<div class="kpi hero">
 					<div class="lab">مستحق لك</div>
-					<div class="val">{formatNumber(kpis.payable)}<span class="u">د.ع</span></div>
+					<div class="val">{formatNumber(kpis.payable)}<span class="u">ج.م</span></div>
 					<div class="foot"></div>
 				</div>
 				<div class="kpi">
@@ -192,12 +192,12 @@
 											<td>{s.areaName}</td>
 											<td class="ta-end">
 												<span class="amount">
-													<bdi>{formatNumber(s.codAmount)}</bdi><span class="cur">د.ع</span>
+													<bdi>{formatNumber(s.codAmount)}</bdi><span class="cur">ج.م</span>
 												</span>
 											</td>
 											<td class="ta-end">
 												<span class="amount">
-													<bdi>{formatNumber(s.totalFee)}</bdi><span class="cur">د.ع</span>
+													<bdi>{formatNumber(s.totalFee)}</bdi><span class="cur">ج.م</span>
 												</span>
 											</td>
 											<td><span class="pill {tonePill(s.tone)}">{s.statusLabel}</span></td>
@@ -339,7 +339,7 @@
 									<dt>إجمالي التحصيل</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
-											<bdi>{formatNumber(wallet.totalCollected)}</bdi><span class="cur">د.ع</span>
+											<bdi>{formatNumber(wallet.totalCollected)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</dd>
 								</div>
@@ -347,7 +347,7 @@
 									<dt>رسوم التوصيل</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
-											<bdi>{formatNumber(wallet.deliveryFees)}</bdi><span class="cur">د.ع</span>
+											<bdi>{formatNumber(wallet.deliveryFees)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</dd>
 								</div>
@@ -355,7 +355,7 @@
 									<dt>تسويات مدفوعة</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
-											<bdi>{formatNumber(wallet.settlementsPaid)}</bdi><span class="cur">د.ع</span>
+											<bdi>{formatNumber(wallet.settlementsPaid)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</dd>
 								</div>
@@ -363,7 +363,7 @@
 									<dt>المستحق</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
-											<bdi>{formatNumber(wallet.payable)}</bdi><span class="cur">د.ع</span>
+											<bdi>{formatNumber(wallet.payable)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</dd>
 								</div>
@@ -549,25 +549,25 @@
 								<div class="kv">
 									<dt>إجمالي التحصيل</dt>
 									<dd style="margin-inline-start:auto" class="b">
-										{formatNumber(wallet.totalCollected)} د.ع
+										{formatNumber(wallet.totalCollected)} ج.م
 									</dd>
 								</div>
 								<div class="kv">
 									<dt>رسوم التوصيل</dt>
 									<dd style="margin-inline-start:auto" class="b">
-										{formatNumber(wallet.deliveryFees)} د.ع
+										{formatNumber(wallet.deliveryFees)} ج.م
 									</dd>
 								</div>
 								<div class="kv">
 									<dt>تسويات مدفوعة</dt>
 									<dd style="margin-inline-start:auto" class="b">
-										{formatNumber(wallet.settlementsPaid)} د.ع
+										{formatNumber(wallet.settlementsPaid)} ج.م
 									</dd>
 								</div>
 								<div class="kv" style="border-bottom:0">
 									<dt>المستحق</dt>
 									<dd style="margin-inline-start:auto" class="b">
-										{formatNumber(wallet.payable)} د.ع
+										{formatNumber(wallet.payable)} ج.م
 									</dd>
 								</div>
 							</div>
@@ -589,12 +589,12 @@
 				</div>
 				<div class="kpi">
 					<div class="lab">تحصيل الشحنات المسلّمة</div>
-					<div class="val">{formatNumber(page.reports.totalCod)}<span class="u">د.ع</span></div>
+					<div class="val">{formatNumber(page.reports.totalCod)}<span class="u">ج.م</span></div>
 					<div class="foot"></div>
 				</div>
 				<div class="kpi">
 					<div class="lab">إجمالي الرسوم</div>
-					<div class="val">{formatNumber(page.reports.totalFees)}<span class="u">د.ع</span></div>
+					<div class="val">{formatNumber(page.reports.totalFees)}<span class="u">ج.م</span></div>
 					<div class="foot"></div>
 				</div>
 			</div>
@@ -622,8 +622,8 @@
 										<tr>
 											<td>{a.name}</td>
 											<td>{formatNumber(a.count)}</td>
-											<td class="ta-end">{formatNumber(a.cod)} د.ع</td>
-											<td class="ta-end">{formatNumber(a.fees)} د.ع</td>
+											<td class="ta-end">{formatNumber(a.cod)} ج.م</td>
+											<td class="ta-end">{formatNumber(a.fees)} ج.م</td>
 										</tr>
 									{:else}
 										<tr>
@@ -746,7 +746,7 @@
 							</div>
 						</label>
 						<label class="field">
-							<span class="lb">مبلغ التحصيل (د.ع)</span>
+							<span class="lb">مبلغ التحصيل (ج.م)</span>
 							<div class="input">
 								<input
 									type="number"

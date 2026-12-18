@@ -25,31 +25,31 @@ export const NOTIFICATION_TEMPLATES: NotificationTemplateDef[] = [
 		key: 'shipment_registered',
 		name: 'تسجيل شحنة',
 		channel: 'sms',
-		body: 'تم تسجيل شحنتك {code} لدى {merchant}. مبلغ التحصيل {amount} دينار. تابعها من {token}'
+		body: 'تم تسجيل شحنتك {code} لدى {merchant}. مبلغ التحصيل {amount} جنيه. تابعها من {token}'
 	},
 	{
 		key: 'shipment_picked_up',
 		name: 'تم الاستلام من التاجر',
 		channel: 'whatsapp',
-		body: 'شحنتك {code} تم استلامها من {merchant}. مبلغ التحصيل {amount} دينار. للاستفسار {phone}.'
+		body: 'شحنتك {code} تم استلامها من {merchant}. مبلغ التحصيل {amount} جنيه. للاستفسار {phone}.'
 	},
 	{
 		key: 'shipment_in_transit',
 		name: 'في الطريق',
 		channel: 'sms',
-		body: 'شحنتك {code} في الطريق إلى {area}. مبلغ التحصيل {amount} دينار. للاستفسار {phone}.'
+		body: 'شحنتك {code} في الطريق إلى {area}. مبلغ التحصيل {amount} جنيه. للاستفسار {phone}.'
 	},
 	{
 		key: 'shipment_arrived_branch',
 		name: 'وصل فرع الوجهة',
 		channel: 'whatsapp',
-		body: 'شحنتك {code} وصلت فرع {area}. سنتواصل معك للتسليم. مبلغ التحصيل {amount} دينار.'
+		body: 'شحنتك {code} وصلت فرع {area}. سنتواصل معك للتسليم. مبلغ التحصيل {amount} جنيه.'
 	},
 	{
 		key: 'shipment_out_for_delivery',
 		name: 'مع المندوب',
 		channel: 'sms',
-		body: 'شحنتك {code} وصلت مع المندوب. مبلغ التحصيل {amount} دينار. للاستفسار {phone}.'
+		body: 'شحنتك {code} وصلت مع المندوب. مبلغ التحصيل {amount} جنيه. للاستفسار {phone}.'
 	},
 	{
 		key: 'shipment_delivered',
@@ -79,7 +79,7 @@ export const NOTIFICATION_TEMPLATES: NotificationTemplateDef[] = [
 		key: 'settlement_paid',
 		name: 'تسوية جاهزة',
 		channel: 'webhook',
-		body: 'تسوية {merchant} جاهزة: صافي {amount} دينار بعد رسوم {fee} دينار.'
+		body: 'تسوية {merchant} جاهزة: صافي {amount} جنيه بعد رسوم {fee} جنيه.'
 	}
 ];
 

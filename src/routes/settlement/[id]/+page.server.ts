@@ -53,7 +53,7 @@ export const actions: Actions = {
 			const row = await paySettlement(appDb(), params.id, actorFrom(profile, request));
 			return {
 				ok: true,
-				message: `دفعت التسوية ${row.code} — صافي ${formatNumber(row.netPayable)} د.ع.`
+				message: `دفعت التسوية ${row.code} — صافي ${formatNumber(row.netPayable)} ج.م.`
 			};
 		} catch (err) {
 			return failFromError(err);

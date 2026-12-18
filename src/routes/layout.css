@@ -2155,3 +2155,50 @@ body,
 	color: var(--ink-600);
 	font-size: 10.5px;
 }
+
+/* ==========================================================================
+   Controls inside a ruled console: corners tighten, nothing looks imported
+   from a softer product.
+   ========================================================================== */
+.search,
+.search input,
+.seg,
+.seg button,
+.btn,
+.tag,
+.card-hd,
+.col-hd {
+	border-radius: var(--r-xs);
+}
+/* the selected nav row is a rule on the edge, not a filled pill */
+.nav a {
+	border-radius: 0;
+	border-inline-start: 2px solid transparent;
+	padding-inline-start: 7px;
+}
+.nav a:hover {
+	background: var(--state-hover);
+}
+.nav a.on {
+	background: var(--state-selected);
+	color: var(--ink-900);
+	border-inline-start-color: var(--primary);
+	font-weight: 600;
+}
+.nav a.on .ico {
+	color: var(--primary);
+}
+/* a header tighter than the board under it, so the board reads as the page */
+.phead {
+	margin-bottom: 10px;
+	align-items: center;
+	gap: 12px;
+}
+.phead h2 {
+	font-size: var(--t-h2);
+	letter-spacing: 0;
+}
+.phead .sub {
+	font-size: 12px;
+	margin-top: 2px;
+}

@@ -85,11 +85,11 @@
 		<div class="g4 grid" style="margin-bottom:12px">
 			<div class="kpi">
 				<div class="lab">الدفع عند الاستلام</div>
-				<div class="val">{formatNumber(s.codAmount)}<span class="u">د.ع</span></div>
+				<div class="val">{formatNumber(s.codAmount)}<span class="u">ج.م</span></div>
 			</div>
 			<div class="kpi">
 				<div class="lab">إجمالي الرسوم المحتسبة</div>
-				<div class="val">{formatNumber(s.totalFee)}<span class="u">د.ع</span></div>
+				<div class="val">{formatNumber(s.totalFee)}<span class="u">ج.م</span></div>
 			</div>
 			<div class="kpi">
 				<div class="lab">الوزن</div>
@@ -210,7 +210,7 @@
 			<div class="banner warn" role="status" style="margin-bottom:12px">
 				<div>
 					لقطة السعر تختلف عن التعريفة الحالية لمنطقة {detail.area?.name ?? ''} بفارق
-					{formatNumber(diff)} د.ع في إجمالي الرسوم. الشحنة تحتفظ بالسعر المحتسب وقت الإنشاء.
+					{formatNumber(diff)} ج.م في إجمالي الرسوم. الشحنة تحتفظ بالسعر المحتسب وقت الإنشاء.
 				</div>
 			</div>
 		{/if}
@@ -226,8 +226,8 @@
 						<thead>
 							<tr>
 								<th>البند</th>
-								<th class="ta-end">وقت الإنشاء (د.ع)</th>
-								<th class="ta-end">التعريفة الحالية (د.ع)</th>
+								<th class="ta-end">وقت الإنشاء (ج.م)</th>
+								<th class="ta-end">التعريفة الحالية (ج.م)</th>
 								<th class="ta-end">الفرق</th>
 							</tr>
 						</thead>
@@ -254,7 +254,7 @@
 									عمولة تحصيل COD
 									<span class="muted" style="font-size:11px;display:block">
 										{recomputed
-											? `${formatNumber(recomputed.codFee)} د.ع من ${formatNumber(s.codAmount)} د.ع`
+											? `${formatNumber(recomputed.codFee)} ج.م من ${formatNumber(s.codAmount)} ج.م`
 											: ''}
 									</span>
 								</td>

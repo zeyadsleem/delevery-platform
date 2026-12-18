@@ -182,7 +182,7 @@
 			<div class="g4 grid" style="margin-bottom:12px">
 				<div class="kpi hero">
 					<div class="lab">نقدية الصندوق</div>
-					<div class="val">{formatNumber(board.kpis.cash)}<span class="u">د.ع</span></div>
+					<div class="val">{formatNumber(board.kpis.cash)}<span class="u">ج.م</span></div>
 					<div class="foot"></div>
 				</div>
 				<div class="kpi">
@@ -291,7 +291,7 @@
 											<td>{row.areaName}</td>
 											<td class="ta-end">
 												<span class="amount">
-													<bdi>{formatNumber(row.codAmount)}</bdi><span class="cur">د.ع</span>
+													<bdi>{formatNumber(row.codAmount)}</bdi><span class="cur">ج.م</span>
 												</span>
 											</td>
 											<td><span class="pill {tonePill(row.tone)}">{row.statusLabel}</span></td>
@@ -388,7 +388,7 @@
 												c.status} ·
 											{formatNumber(c.shipmentsOut)} شحنة · عهدة
 											<span class="amount">
-												<bdi>{formatNumber(c.custody)}</bdi><span class="cur">د.ع</span>
+												<bdi>{formatNumber(c.custody)}</bdi><span class="cur">ج.م</span>
 											</span>
 										</div>
 									</div>
@@ -419,7 +419,7 @@
 									<dt>رصيد افتتاحي</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
-											<bdi>{formatNumber(board.reconcile.opening)}</bdi><span class="cur">د.ع</span>
+											<bdi>{formatNumber(board.reconcile.opening)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</dd>
 								</div>
@@ -427,7 +427,7 @@
 									<dt>تحصيل نقدي</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
-											<bdi>{formatNumber(board.reconcile.inflow)}</bdi><span class="cur">د.ع</span>
+											<bdi>{formatNumber(board.reconcile.inflow)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</dd>
 								</div>
@@ -435,7 +435,7 @@
 									<dt>مسلم للمناديب / مصروفات</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
-											<bdi>{formatNumber(board.reconcile.outflow)}</bdi><span class="cur">د.ع</span>
+											<bdi>{formatNumber(board.reconcile.outflow)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</dd>
 								</div>
@@ -444,7 +444,7 @@
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
 											<bdi>{formatNumber(board.reconcile.expected)}</bdi><span class="cur">
-												د.ع
+												ج.م
 											</span>
 										</span>
 									</dd>
@@ -470,7 +470,7 @@
 								<div>
 									<b>{board.reconcile.difference === 0 ? 'مطابق' : 'فرق في الصندوق'}</b>
 									<div class="tiny" style="opacity:.85">
-										الفرق {formatNumber(board.reconcile.difference)} د.ع · آخر مطابقة {formatTime(
+										الفرق {formatNumber(board.reconcile.difference)} ج.م · آخر مطابقة {formatTime(
 											board.reconcile.computedAt
 										)}
 									</div>
@@ -516,14 +516,14 @@
 							>
 								{#each board.couriers as c (c.id)}
 									<option value={c.id}>
-										{c.name} ({c.code}) · عهدة {cashText(c.custody)} د.ع
+										{c.name} ({c.code}) · عهدة {cashText(c.custody)} ج.م
 									</option>
 								{/each}
 							</select>
 						</div>
 					</div>
 					<div class="field" style="margin-top:10px">
-						<label class="lb" for="handover-amount">المبلغ المستلم (د.ع)</label>
+						<label class="lb" for="handover-amount">المبلغ المستلم (ج.م)</label>
 						<div class="input">
 							<input
 								id="handover-amount"

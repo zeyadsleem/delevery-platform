@@ -71,11 +71,11 @@
 								<tr>
 									<td class="b">{c.areaName}</td>
 									<td>{c.branchName || '—'}</td>
-									<td class="ta-end">{formatNumber(c.baseFee)} د.ع</td>
+									<td class="ta-end">{formatNumber(c.baseFee)} ج.م</td>
 									<td class="ta-end">{pct(c.codFeeBps)}</td>
-									<td class="ta-end">{formatNumber(c.returnFee)} د.ع</td>
+									<td class="ta-end">{formatNumber(c.returnFee)} ج.م</td>
 									<td class="ta-end">{formatNumber(c.weightIncludedG)} غ</td>
-									<td class="ta-end">{formatNumber(c.extraKgFee)} د.ع</td>
+									<td class="ta-end">{formatNumber(c.extraKgFee)} ج.م</td>
 									<td>{c.updatedAt ? formatDateTime(c.updatedAt) : '—'}</td>
 								</tr>
 							{/each}

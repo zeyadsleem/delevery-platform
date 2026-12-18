@@ -194,7 +194,7 @@
 						<span>الحمل {c.load} من {c.capacity}</span>
 						<span>
 							عهدة <span class="amount">
-								<bdi>{formatNumber(c.custody)}</bdi><span class="cur">د.ع</span>
+								<bdi>{formatNumber(c.custody)}</bdi><span class="cur">ج.م</span>
 							</span>
 						</span>
 					</div>
@@ -218,7 +218,7 @@
 						<span class="pill plain {colTone[col.key]}"> </span>
 						<span class="t">{col.title}</span>
 						<span class="n">{formatNumber(col.count)}</span>
-						<span class="sum">{formatNumber(col.totalCod)} د.ع</span>
+						<span class="sum">{formatNumber(col.totalCod)} ج.م</span>
 					</div>
 					<div
 						class="col-bd"
@@ -248,7 +248,7 @@
 									<span class="amt">
 										{#if card.codAmount > 0}
 											<span class="amount">
-												<bdi>{formatNumber(card.codAmount)}</bdi><span class="cur">د.ع</span>
+												<bdi>{formatNumber(card.codAmount)}</bdi><span class="cur">ج.م</span>
 											</span>
 										{:else}
 											<span class="muted">—</span>

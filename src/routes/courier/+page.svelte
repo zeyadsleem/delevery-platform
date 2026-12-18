@@ -212,7 +212,7 @@
 								<div style="font-size:10.5px;color:rgba(255,255,255,.6)">مبلغ التحصيل</div>
 								<div style="font-size:16px;font-weight:600;font-variant-numeric:tabular-nums">
 									{formatNumber(nextTask.codAmount)}
-									<span style="font-size:11px;font-weight:400">د.ع</span>
+									<span style="font-size:11px;font-weight:400">ج.م</span>
 								</div>
 							</div>
 							<div>
@@ -370,7 +370,7 @@
 							<div style="margin-inline-start:auto;text-align:end">
 								{#if t.codAmount > 0}
 									<span class="amount">
-										<bdi>{formatNumber(t.codAmount)}</bdi><span class="cur">د.ع</span>
+										<bdi>{formatNumber(t.codAmount)}</bdi><span class="cur">ج.م</span>
 									</span>
 								{:else}
 									<span class="muted">—</span>
@@ -512,7 +512,7 @@
 					>
 						<div class="b" style="font-size:12.5px">توريد عهدة للفرع</div>
 						<label class="field" style="margin:0">
-							<span class="lb">المبلغ (د.ع)</span>
+							<span class="lb">المبلغ (ج.م)</span>
 							<div class="input">
 								<input
 									type="number"
@@ -528,7 +528,7 @@
 						</label>
 						<button type="submit" class="ph-btn ink">تسليم العهدة للفرع</button>
 						<div class="tiny muted" style="text-align:center">
-							الحد الأقصى: {formatNumber(board.custody)} د.ع
+							الحد الأقصى: {formatNumber(board.custody)} ج.م
 						</div>
 					</form>
 				{:else}
@@ -552,7 +552,7 @@
 							<div style="margin-inline-start:auto;text-align:end">
 								{#if d.codAmount > 0}
 									<span class="amount">
-										<bdi>{formatNumber(d.codAmount)}</bdi><span class="cur">د.ع</span>
+										<bdi>{formatNumber(d.codAmount)}</bdi><span class="cur">ج.م</span>
 									</span>
 								{:else}
 									<span class="muted">—</span>

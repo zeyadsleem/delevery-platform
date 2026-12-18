@@ -396,7 +396,7 @@
 											<td class="muted">{item.destLabel}</td>
 											<td class="ta-end">
 												<span class="amount">
-													<bdi>{formatNumber(item.codAmount)}</bdi><span class="cur">د.ع</span>
+													<bdi>{formatNumber(item.codAmount)}</bdi><span class="cur">ج.م</span>
 												</span>
 											</td>
 											<td class="ta-end">{kg(item.weightGrams)} كجم</td>
@@ -484,7 +484,7 @@
 														<td class="ta-end">
 															<span class="amount">
 																<bdi>{formatNumber(item.codAmount)}</bdi><span class="cur">
-																	د.ع
+																	ج.م
 																</span>
 															</span>
 														</td>
@@ -527,7 +527,7 @@
 									<dt>إجمالي التحصيل</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
-											<bdi>{formatNumber(lh.totalCod)}</bdi><span class="cur">د.ع</span>
+											<bdi>{formatNumber(lh.totalCod)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</dd>
 								</div>
@@ -541,7 +541,7 @@
 									<dt>رسوم النقل</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
-											<bdi>{formatNumber(lh.totalFees)}</bdi><span class="cur">د.ع</span>
+											<bdi>{formatNumber(lh.totalFees)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</dd>
 								</div>

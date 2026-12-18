@@ -48,7 +48,7 @@ export const actions: Actions = {
 			const res = await courierHandover(db, { courierId, amount }, actor);
 			return {
 				ok: true,
-				message: `استلمت عهدة ${res.amount.toLocaleString('en-US')} د.ع — قيد ${res.entryNo}.`
+				message: `استلمت عهدة ${res.amount.toLocaleString('en-US')} ج.م — قيد ${res.entryNo}.`
 			};
 		} catch (err) {
 			return failFromError(err);

@@ -88,7 +88,7 @@
 			</div>
 			<div class="kpi">
 				<div class="lab">متوسط أجرة الأساس</div>
-				<div class="val">{formatNumber(summary.avgBase)}<span class="u">د.ع</span></div>
+				<div class="val">{formatNumber(summary.avgBase)}<span class="u">ج.م</span></div>
 			</div>
 			<div class="kpi">
 				<div class="lab">متوسط عمولة التحصيل</div>
@@ -123,11 +123,11 @@
 									<tr class={f?.ok && f?.updatedAreaId === c.areaId ? 'selected' : ''}>
 										<td class="b">{c.areaName}</td>
 										<td>{c.branchName || '—'}</td>
-										<td class="ta-end">{formatNumber(c.baseFee)} د.ع</td>
+										<td class="ta-end">{formatNumber(c.baseFee)} ج.م</td>
 										<td class="ta-end">{pct(c.codFeeBps)}</td>
-										<td class="ta-end">{formatNumber(c.returnFee)} د.ع</td>
+										<td class="ta-end">{formatNumber(c.returnFee)} ج.م</td>
 										<td class="ta-end">{formatNumber(c.weightIncludedG)} غ</td>
-										<td class="ta-end">{formatNumber(c.extraKgFee)} د.ع</td>
+										<td class="ta-end">{formatNumber(c.extraKgFee)} ج.م</td>
 										<td>{c.updatedAt ? formatDateTime(c.updatedAt) : '—'}</td>
 										<td>
 											<button class="btn sm" type="button" onclick={() => (editCard = c)}>
@@ -169,7 +169,7 @@
 						{/if}
 						<div class="form-grid">
 							<div class="field">
-								<label class="lb" for="tf-base">أجرة التوصيل الأساسية (د.ع)</label>
+								<label class="lb" for="tf-base">أجرة التوصيل الأساسية (ج.م)</label>
 								<div class="input">
 									<input
 										id="tf-base"
@@ -202,7 +202,7 @@
 								<div class="hint">تُحتسب كنسبة من مبلغ التحصيل عند الاستلام.</div>
 							</div>
 							<div class="field">
-								<label class="lb" for="tf-return">أجرة الإرجاع (د.ع)</label>
+								<label class="lb" for="tf-return">أجرة الإرجاع (ج.م)</label>
 								<div class="input">
 									<input
 										id="tf-return"
@@ -234,7 +234,7 @@
 								</div>
 							</div>
 							<div class="field full">
-								<label class="lb" for="tf-extra">أجرة الكيلو الإضافي (د.ع)</label>
+								<label class="lb" for="tf-extra">أجرة الكيلو الإضافي (ج.م)</label>
 								<div class="input">
 									<input
 										id="tf-extra"

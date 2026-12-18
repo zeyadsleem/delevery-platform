@@ -40,7 +40,7 @@ export const actions: Actions = {
 		}
 		if (!Number.isFinite(codAmount) || codAmount < 0 || codAmount > 100_000_000) {
 			return fail(422, {
-				error: 'مبلغ التحصيل يجب أن يكون رقماً بين 0 و 100,000,000 د.ع.',
+				error: 'مبلغ التحصيل يجب أن يكون رقماً بين 0 و 100,000,000 ج.م.',
 				code: 'validation_error'
 			});
 		}

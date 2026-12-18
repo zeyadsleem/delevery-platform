@@ -41,7 +41,7 @@
 			{#if payable !== undefined}
 				<div class="tag" style="height:26px">
 					المستحق <span class="amount">
-						<bdi>{formatNumber(payable)}</bdi><span class="cur">د.ع</span>
+						<bdi>{formatNumber(payable)}</bdi><span class="cur">ج.م</span>
 					</span>
 				</div>
 			{/if}
