@@ -1,7 +1,11 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
+	import SunIcon from '@lucide/svelte/icons/sun';
+	import MoonIcon from '@lucide/svelte/icons/moon';
+	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import { formatNumber } from '#lib/format.ts';
+	import { press } from '#lib/motion.ts';
 
 	type MerchantTab = 'shipments' | 'requests' | 'wallet' | 'reports' | 'rates' | 'quote';
 
@@ -13,7 +17,7 @@
 		children: Snippet;
 	};
 
-	let { merchantName, active, initials = 'ت', payable, children }: Props = $props();
+	let { merchantName, active, payable, children }: Props = $props();
 
 	const tabs: { key: MerchantTab; label: string; href: string }[] = [
 		{ key: 'shipments', label: 'شحناتي', href: resolve('/merchant?tab=shipments') },
@@ -23,68 +27,205 @@
 		{ key: 'rates', label: 'التعريفة', href: resolve('/merchant/rates') },
 		{ key: 'quote', label: 'حاسبة السعر', href: resolve('/merchant/quote') }
 	];
+
+	let theme = $state<'light' | 'dark'>('dark');
+	onMount(() => {
+		theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+	});
+	function toggleTheme() {
+		const next = theme === 'dark' ? 'light' : 'dark';
+		theme = next;
+		document.documentElement.dataset.theme = next;
+		try {
+			localStorage.setItem('theme', next);
+		} catch {
+			/* private mode */
+		}
+	}
 </script>
 
-<div class="shell">
-	<div class="main">
-		<header class="top">
-			<div style="display:flex;align-items:center;gap:9px">
-				<div class="mark" style="width:30px;height:30px;border-radius:9px;font-size:14px">ن</div>
-				<div>
-					<div class="nm b" style="font-size:13px;line-height:1.2">{merchantName}</div>
-					<div class="rl" style="font-size:10.5px;color:var(--ink-500)">
-						بوابة التجار · شركة النور للتوصيل
-					</div>
-				</div>
-			</div>
-			<div class="spacer"></div>
-			{#if payable !== undefined}
-				<div class="tag" style="height:26px">
-					المستحق <span class="amount">
-						<bdi>{formatNumber(payable)}</bdi><span class="cur">ج.م</span>
-					</span>
-				</div>
-			{/if}
-			<a class="iconbtn" href={resolve('/merchant?tab=reports')} aria-label="التقارير">
-				<svg
-					width="15"
-					height="15"
-					viewBox="0 0 16 16"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.5"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path
-						d="M8 2.2a4 4 0 00-4 4v2.9L2.8 11.4h10.4L12 9.1V6.2a4 4 0 00-4-4zM6.4 11.4a1.6 1.6 0 003.2 0"
-					/>
-				</svg>
-			</a>
-			<div class="who-chip">
-				<div class="avatar a3">{initials}</div>
-				<div>
-					<div class="nm">{merchantName}</div>
-					<div class="rl">حساب تاجر</div>
-				</div>
-			</div>
-		</header>
-		<div
-			style="display:flex;gap:4px;padding:0 22px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap"
-		>
+<div class="m-app">
+	<header class="m-top">
+		<div class="m-brand">
+			<span class="m-mark" aria-hidden="true">◈</span>
+			<span>
+				<b>{merchantName}</b>
+				<small>بوابة التجار · شركة النور للتوصيل</small>
+			</span>
+		</div>
+		<nav class="m-tabs" aria-label="أقسام البوابة">
 			{#each tabs as t (t.key)}
-				<a
-					href={t.href}
-					aria-current={active === t.key ? 'page' : undefined}
-					style={active === t.key
-						? 'padding:11px 12px;font-size:12.5px;font-weight:600;color:var(--primary);border-bottom:2px solid var(--primary);margin-bottom:-1px'
-						: 'padding:11px 12px;font-size:12.5px;color:var(--ink-600)'}
-				>
+				<a href={t.href} aria-current={active === t.key ? 'page' : undefined} use:press>
 					{t.label}
 				</a>
 			{/each}
+		</nav>
+		<div class="m-right">
+			{#if payable !== undefined}
+				<span class="m-pay">
+					المستحق <bdi class="m-mono">{formatNumber(payable)}</bdi> ج.م
+				</span>
+			{/if}
+			<button
+				class="m-btn"
+				type="button"
+				onclick={toggleTheme}
+				aria-pressed={theme === 'dark'}
+				aria-label={theme === 'dark' ? 'التبديل إلى المظهر النهاري' : 'التبديل إلى المظهر الليلي'}
+				use:press
+			>
+				{#if theme === 'dark'}<SunIcon size={14} aria-hidden="true" />{:else}<MoonIcon
+						size={14}
+						aria-hidden="true"
+					/>{/if}
+				<span>{theme === 'dark' ? 'نهاري' : 'ليلي'}</span>
+			</button>
+			<form method="POST" action="/logout">
+				<button class="m-btn" type="submit" aria-label="تسجيل الخروج" use:press>
+					<LogOutIcon size={14} aria-hidden="true" />
+				</button>
+			</form>
 		</div>
+	</header>
+	<main class="m-main">
 		{@render children()}
-	</div>
+	</main>
 </div>
+
+<style>
+	.m-app {
+		display: flex;
+		flex-direction: column;
+		height: 100dvh;
+		background: var(--bg);
+		color: var(--tx-1);
+		font-size: var(--fs-body);
+	}
+	.m-top {
+		display: flex;
+		align-items: center;
+		gap: 24px;
+		height: var(--bar-h);
+		padding: 0 18px;
+		border-bottom: 1px solid var(--line-1);
+		background: var(--bg-2);
+		flex: none;
+		min-width: 0;
+	}
+	.m-brand {
+		display: flex;
+		align-items: center;
+		gap: 9px;
+	}
+	.m-mark {
+		color: var(--accent);
+		font-size: 15px;
+	}
+	.m-brand b {
+		font-size: var(--fs-title);
+		font-weight: 600;
+		white-space: nowrap;
+	}
+	.m-brand small {
+		display: block;
+		font-size: var(--fs-label);
+		color: var(--tx-3);
+		white-space: nowrap;
+	}
+	.m-tabs {
+		display: flex;
+		height: var(--bar-h);
+		align-items: stretch;
+		min-width: 0;
+		overflow-x: auto;
+	}
+	.m-tabs a {
+		display: flex;
+		align-items: center;
+		padding: 0 11px;
+		font-size: 12px;
+		color: var(--tx-2);
+		text-decoration: none;
+		border-bottom: 1px solid transparent;
+		white-space: nowrap;
+		transition:
+			color var(--dur-2) var(--ease-out),
+			background var(--dur-2) var(--ease-out);
+	}
+	.m-tabs a:hover {
+		color: var(--tx-1);
+		background: var(--state-hover);
+	}
+	.m-tabs a[aria-current='page'] {
+		color: var(--tx-1);
+		border-bottom-color: var(--accent);
+		background: var(--bg-3);
+	}
+	.m-right {
+		margin-inline-start: auto;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		font-size: var(--fs-meta);
+		color: var(--tx-2);
+	}
+	.m-right form {
+		margin: 0;
+	}
+	.m-pay {
+		border: 1px solid var(--line-2);
+		padding: 4px 9px;
+		color: var(--tx-1);
+	}
+	.m-mono {
+		font-family: var(--f-mono);
+		direction: ltr;
+	}
+	.m-btn {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		height: 28px;
+		padding: 0 9px;
+		border: 1px solid var(--line-2);
+		background: none;
+		color: var(--tx-2);
+		font: inherit;
+		font-size: var(--fs-meta);
+		cursor: pointer;
+		transition:
+			color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out);
+	}
+	.m-btn:hover {
+		color: var(--tx-1);
+		border-color: var(--line-3);
+	}
+	.m-main {
+		flex: 1;
+		min-height: 0;
+		overflow: auto;
+		display: flex;
+		flex-direction: column;
+	}
+	@media (max-width: 820px) {
+		.m-top {
+			flex-wrap: wrap;
+			height: auto;
+			gap: 6px 10px;
+			padding: 8px 12px 0;
+		}
+		.m-brand small,
+		.m-btn span {
+			display: none;
+		}
+		.m-tabs {
+			order: 3;
+			width: 100%;
+			height: 38px;
+		}
+		.m-top {
+			flex: none;
+		}
+	}
+</style>

@@ -1,23 +1,46 @@
-/** Baghdad display clock. Storage is always UTC epoch milliseconds; display is UTC+3 (Iraq has no DST). */
+/**
+ * Display clock for Cairo. Storage is always UTC epoch milliseconds. Egypt observes DST
+ * (UTC+2 in winter, UTC+3 in summer), so the offset is read from the tz database for the
+ * instant in question, never fixed. The function names keep the old "Baghdad" prefix only
+ * so call sites did not all change in one commit.
+ */
+const CAIRO = new Intl.DateTimeFormat('en-US', {
+	timeZone: 'Africa/Cairo',
+	hourCycle: 'h23',
+	year: 'numeric',
+	month: 'numeric',
+	day: 'numeric',
+	hour: 'numeric',
+	minute: 'numeric',
+	second: 'numeric'
+});
 
-export const BAGHDAD_OFFSET_MS = 3 * 60 * 60 * 1000;
+/** Cairo's offset from UTC at a given UTC instant, in milliseconds. */
+export function cairoOffsetMs(utcMs: number): number {
+	const p: Record<string, number> = {};
+	for (const part of CAIRO.formatToParts(new Date(utcMs))) {
+		if (part.type !== 'literal') p[part.type] = Number(part.value);
+	}
+	const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+	return asUtc - Math.floor(utcMs / 1000) * 1000;
+}
 export const MINUTE_MS = 60_000;
 export const HOUR_MS = 60 * MINUTE_MS;
 export const DAY_MS = 24 * HOUR_MS;
 
 export const AR_MONTHS = [
-	'كانون الثاني',
-	'شباط',
-	'آذار',
-	'نيسان',
-	'أيار',
-	'حزيران',
-	'تموز',
-	'آب',
-	'أيلول',
-	'تشرين الأول',
-	'تشرين الثاني',
-	'كانون الأول'
+	'يناير',
+	'فبراير',
+	'مارس',
+	'أبريل',
+	'مايو',
+	'يونيو',
+	'يوليو',
+	'أغسطس',
+	'سبتمبر',
+	'أكتوبر',
+	'نوفمبر',
+	'ديسمبر'
 ];
 
 export const AR_WEEKDAYS = [
@@ -42,7 +65,7 @@ export type BaghdadParts = {
 
 /** Wall-clock parts in Baghdad for a UTC epoch value (month is 0-based). */
 export function baghdadParts(ms: number): BaghdadParts {
-	const d = new Date(ms + BAGHDAD_OFFSET_MS);
+	const d = new Date(ms + cairoOffsetMs(ms));
 	return {
 		year: d.getUTCFullYear(),
 		month: d.getUTCMonth(),
@@ -64,7 +87,10 @@ export function fromBaghdad(
 	second = 0,
 	ms = 0
 ): number {
-	return Date.UTC(year, month, day, hour, minute, second, ms) - BAGHDAD_OFFSET_MS;
+	const wall = Date.UTC(year, month, day, hour, minute, second, ms);
+	// the offset depends on the instant, so settle it in two passes
+	const first = wall - cairoOffsetMs(wall - 2 * HOUR_MS);
+	return wall - cairoOffsetMs(first);
 }
 
 export function startOfBaghdadDay(ms: number): number {

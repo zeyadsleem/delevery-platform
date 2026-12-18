@@ -109,7 +109,7 @@
 			<div
 				style="font-size:10.5px;color:var(--ink-400);text-align:center;line-height:1.7;padding:2px 8px 6px"
 			>
-				شركة النور للتوصيل · بغداد<br />
+				شركة النور للتوصيل · القاهرة<br />
 				للاستفسار: <span class="code" style="color:var(--ink-600)">0780 000 0000</span>
 			</div>
 		</div>

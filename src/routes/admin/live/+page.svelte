@@ -309,6 +309,6 @@
 		class="foot-note"
 		style="padding:0 22px 18px;font-size:11px;color:var(--ink-400);text-align:center"
 	>
-		آخر تحديث {formatTime(data.board.lastUpdatedAt)} بتوقيت بغداد (UTC+3) · البيانات من قاعدة بيانات التشغيل
+		آخر تحديث {formatTime(data.board.lastUpdatedAt)} بتوقيت القاهرة · البيانات من قاعدة بيانات التشغيل
 	</div>
 </AppShell>

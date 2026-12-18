@@ -671,7 +671,7 @@
 		{/if}
 	</div>
 	<div style="padding:0 22px 18px;font-size:11px;color:var(--ink-400)">
-		كل الأوقات بتوقيت بغداد (UTC+3) · للاستفسار 0780 000 0000
+		كل الأوقات بتوقيت القاهرة · للاستفسار 0100 000 0000
 	</div>
 </MerchantShell>
 

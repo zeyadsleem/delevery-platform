@@ -380,7 +380,7 @@
 			<div class="mark" style="background:#fff;color:var(--primary)">ن</div>
 			<div>
 				<div style="font-size:15px;font-weight:600">شركة النور للتوصيل</div>
-				<div style="font-size:11.5px;color:rgba(255,255,255,.6)">شبكة توصيل · 5 فروع · بغداد</div>
+				<div style="font-size:11.5px;color:rgba(255,255,255,.6)">شبكة توصيل · 7 فروع · القاهرة</div>
 			</div>
 		</div>
 		<div style="position:relative">
@@ -414,7 +414,7 @@
 			</div>
 		</div>
 		<div style="position:relative;font-size:11px;color:rgba(255,255,255,.42)">
-			الإصدار 2.4 · بيئة التشغيل · بغداد (UTC+3)
+			الإصدار 2.4 · بيئة التشغيل · القاهرة
 		</div>
 	</div>
 </div>

@@ -2202,3 +2202,364 @@ body,
 	font-size: 12px;
 	margin-top: 2px;
 }
+
+/* ==========================================================================
+   Console skin for the shared component classes that rebuilt screens do not
+   own yet (.card, .kpi, .pill, .btn, .seg, .tbl, .input, .banner, .tag).
+   Everything reads tokens. Hairlines, no radius, no fill, no shadow, status as
+   glyph plus word. Screens move off these classes one at a time.
+   ========================================================================== */
+.page {
+	padding: 0 0 28px;
+	font-size: var(--fs-body);
+}
+.phead {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 14px 20px 12px;
+	margin: 0;
+	border-bottom: 1px solid var(--line-1);
+}
+.phead h2 {
+	font-size: var(--fs-h1);
+	font-weight: 500;
+	margin: 0;
+}
+.phead .sub {
+	font-size: var(--fs-meta);
+	color: var(--tx-3);
+	margin-top: 2px;
+}
+.page > :not(.phead):not(.banner) {
+	margin-inline: 20px;
+}
+.page > .banner {
+	margin: 12px 20px 0;
+}
+.page > .phead + * {
+	margin-top: 14px;
+}
+.card {
+	background: none;
+	border: 0;
+	border-top: 1px solid var(--line-2);
+	border-radius: 0;
+	box-shadow: none;
+}
+.card-hd {
+	padding: 9px 0;
+	border-bottom: 1px solid var(--line-1);
+	background: none;
+}
+.card-hd h3 {
+	font-size: var(--fs-meta);
+	font-weight: var(--label-weight);
+	color: var(--tx-2);
+}
+.card-bd {
+	padding: 12px 0;
+}
+.card-bd.flush {
+	padding: 0;
+}
+.grid {
+	gap: 0;
+}
+.g2 > *,
+.g3 > *,
+.g4 > *,
+.g5 > * {
+	border-inline-start: 1px solid var(--line-1);
+}
+.g2 > :first-child,
+.g3 > :first-child,
+.g4 > :first-child,
+.g5 > :first-child {
+	border-inline-start: 0;
+}
+.g4,
+.g5,
+.g3,
+.g2 {
+	border-block: 1px solid var(--line-2);
+}
+.split,
+.split-l {
+	gap: 20px;
+}
+.kpi {
+	background: none;
+	border: 0;
+	border-radius: 0;
+	min-height: 0;
+	padding: 12px 18px 11px;
+	overflow: visible;
+}
+.kpi.hero,
+.kpi.brand {
+	background: none;
+	color: inherit;
+}
+.kpi .lab {
+	font-size: var(--fs-label);
+	color: var(--tx-3);
+}
+.kpi .val {
+	font-family: var(--f-mono);
+	font-weight: 500;
+	font-size: var(--fs-kpi);
+	line-height: 1.1;
+	color: var(--tx-1);
+}
+.kpi.hero .lab,
+.kpi.hero .val,
+.kpi.hero .foot {
+	color: inherit;
+}
+.kpi.hero .val {
+	color: var(--accent);
+}
+.kpi .val .u {
+	font-family: var(--f-ar);
+	font-size: var(--fs-label);
+	color: var(--tx-3);
+}
+.delta,
+.delta.up,
+.delta.down,
+.delta.flat,
+.kpi.hero .delta.up,
+.kpi.hero .delta.down {
+	background: none;
+	border-radius: 0;
+	padding: 0;
+	font-family: var(--f-mono);
+	color: var(--st-move-tx);
+}
+.delta.down {
+	color: var(--accent);
+}
+/* status: glyph + word, colour is the third signal */
+.pill,
+.pill.ok,
+.pill.info,
+.pill.warn,
+.pill.danger,
+.pill.neutral,
+.pill.ink,
+.pill.ghost {
+	background: none;
+	border: 0;
+	border-radius: 0;
+	padding: 0;
+	font-size: 12px;
+	font-weight: 400;
+	gap: 7px;
+	color: var(--tx-2);
+}
+.pill::before {
+	width: 9px;
+	height: 9px;
+	flex: 0 0 9px;
+	border-radius: 0;
+	background: var(--st-done);
+}
+.pill.plain::before {
+	display: none;
+}
+.pill.ok {
+	color: var(--tx-2);
+}
+.pill.ok::before {
+	background: none;
+	border: 1px solid var(--st-ok);
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 2px var(--bg),
+		inset 0 0 0 5px var(--st-ok);
+}
+.pill.info {
+	color: var(--st-move-tx);
+}
+.pill.info::before {
+	background: var(--st-move);
+}
+.pill.warn {
+	color: var(--st-late-tx);
+}
+.pill.warn::before {
+	background: var(--accent);
+	clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.pill.danger {
+	color: var(--st-fail-tx);
+}
+.pill.danger::before {
+	background: var(--st-fail);
+	clip-path: polygon(
+		45% 0,
+		55% 0,
+		55% 45%,
+		100% 45%,
+		100% 55%,
+		55% 55%,
+		55% 100%,
+		45% 100%,
+		45% 55%,
+		0 55%,
+		0 45%,
+		45% 45%
+	);
+}
+.pill.neutral::before,
+.pill.ink::before,
+.pill.ghost::before {
+	background: none;
+	border: 1px solid var(--tx-2);
+}
+.tag {
+	background: none;
+	border: 1px solid var(--line-2);
+	border-radius: 0;
+	color: var(--tx-2);
+}
+.btn {
+	background: none;
+	border: 1px solid var(--line-2);
+	border-radius: 0;
+	box-shadow: none;
+	color: var(--tx-2);
+	font-size: var(--fs-meta);
+	padding: 6px 11px;
+	transition:
+		color var(--dur-2) var(--ease-out),
+		border-color var(--dur-2) var(--ease-out),
+		background var(--dur-2) var(--ease-out);
+}
+.btn:hover:not(:disabled) {
+	color: var(--tx-1);
+	border-color: var(--line-3);
+	background: var(--state-hover);
+}
+.btn.pri,
+.btn.brand {
+	background: none;
+	color: var(--accent);
+	border-color: var(--accent);
+}
+.btn.pri:hover:not(:disabled),
+.btn.brand:hover:not(:disabled) {
+	background: var(--accent-bg);
+	color: var(--accent);
+}
+.btn.danger {
+	background: none;
+	color: var(--st-fail-tx);
+	border-color: var(--st-fail);
+}
+.btn.ghost {
+	border-color: transparent;
+}
+.btn:disabled {
+	color: var(--state-disabled);
+	cursor: not-allowed;
+}
+.seg {
+	background: none;
+	border: 1px solid var(--line-2);
+	border-radius: 0;
+	padding: 0;
+	gap: 0;
+}
+.seg button {
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--tx-2);
+	font-size: var(--fs-meta);
+}
+.seg button.on {
+	background: var(--bg-3);
+	color: var(--tx-1);
+	box-shadow: inset 0 -1px 0 var(--accent);
+}
+.tbl thead th {
+	background: var(--bg-2);
+	border-bottom: 1px solid var(--line-2);
+	color: var(--tx-2);
+	font-size: var(--fs-label);
+	font-weight: var(--label-weight);
+}
+.tbl tbody td {
+	border-bottom: 1px solid var(--line-1);
+	font-size: var(--fs-body);
+}
+.tbl tbody tr:nth-child(even) td {
+	background: var(--zebra);
+}
+.tbl tbody tr:hover td {
+	background: var(--bg-3);
+}
+.input,
+.input input,
+.input select,
+.input textarea {
+	border-radius: 0;
+	box-shadow: none;
+	background: var(--zebra);
+	border-color: var(--line-2);
+	color: var(--tx-1);
+}
+.input:focus-within {
+	border-color: var(--accent);
+	box-shadow: none;
+}
+.banner,
+.banner.warn,
+.banner.info,
+.banner.ok,
+.banner.danger {
+	background: none;
+	border-radius: 0;
+	border: 1px solid var(--line-2);
+	border-inline-start: 2px solid var(--accent);
+	color: var(--tx-1);
+}
+.banner.danger {
+	border-inline-start-color: var(--st-fail);
+}
+.avatar {
+	border-radius: 0;
+}
+.empty {
+	color: var(--tx-3);
+}
+@media (max-width: 820px) {
+	.split,
+	.split-l {
+		grid-template-columns: 1fr;
+	}
+	.g4,
+	.g5 {
+		grid-template-columns: repeat(2, 1fr);
+	}
+	.phead {
+		flex-wrap: wrap;
+		padding: 11px 12px 10px;
+	}
+	.page > :not(.phead):not(.banner) {
+		margin-inline: 12px;
+	}
+}
+.split > *,
+.split-l > * {
+	min-width: 0;
+}
+.field .row2 {
+	grid-template-columns: minmax(0, 1fr);
+}
+.input input {
+	min-width: 0;
+	width: 100%;
+}

@@ -50,7 +50,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 			title: profile.title,
 			initials: initials(profile.displayName),
 			role: profile.role,
-			branchName: branch?.name ?? 'بغداد',
+			branchName: branch?.name ?? 'القاهرة',
 			counts: {
 				dispatch: Number(dispatchRow[0]?.n ?? 0),
 				linehaul: Number(linehaulRow[0]?.n ?? 0),
