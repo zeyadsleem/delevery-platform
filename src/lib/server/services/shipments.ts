@@ -113,7 +113,7 @@ async function templateVarsFor(db: Db, sh: Shipment): Promise<Record<string, str
 		token: sh.trackingToken,
 		time: formatDateTime(sh.createdAt),
 		area: area?.name ?? '',
-		phone: '0770 000 1000',
+		phone: '0100 000 1000',
 		reason: sh.failureReason ?? 'تعذر التسليم'
 	};
 }

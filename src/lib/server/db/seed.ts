@@ -875,7 +875,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		codeCounter += 1;
 		const code = `${codePrefix}-${pad(codeCounter, 6)}`;
 		const recipientName = `${pick(firstNames)} ${pick(lastNames)}`;
-		const recipientPhone = `0770 ${pad(int(100, 999), 3)} ${pad(int(1000, 9999), 4)}`;
+		const recipientPhone = `010 ${pad(int(1000, 9999), 4)} ${pad(int(1000, 9999), 4)}`;
 		const recipientAddress = `${area.name}، ${pick(streets)}، ${pick(landmarks)}`;
 
 		let courierId: string | null = null;

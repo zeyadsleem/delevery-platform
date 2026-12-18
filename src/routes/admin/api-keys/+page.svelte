@@ -60,7 +60,7 @@
 	const curlExample = `curl -X POST https://api.nour.iq/v1/shipments \\
   -H "Authorization: Bearer bgd_live_…" \\
   -H "Content-Type: application/json" \\
-  -d '{"merchant_id":"mr_rahma","area_id":"ar_krd","recipient_name":"سجي الجبوري","recipient_phone":"07701111100","cod_amount":30000}'`;
+  -d '{"merchant_id":"mr_rahma","area_id":"ar_krd","recipient_name":"سجى الجبوري","recipient_phone":"01001111100","cod_amount":30000}'`;
 </script>
 
 <svelte:head>

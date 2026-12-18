@@ -1,372 +1,658 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { DropdownMenu } from 'bits-ui';
+	import { toast } from 'svelte-sonner';
 	import type { PageProps } from './$types';
 	import AppShell from '#lib/components/AppShell.svelte';
-	import StatusPill from '#lib/components/StatusPill.svelte';
 	import { STATUS_META, statusLabel, type ShipmentStatus } from '#lib/status.ts';
 	import { formatDateTime, formatNumber } from '#lib/format.ts';
+	import { enter, press } from '#lib/motion.ts';
 
 	let { data }: PageProps = $props();
 	const detail = $derived(data.detail);
 	const s = $derived(detail.shipment);
 	const recomputed = $derived(data.recomputed);
 	const events = $derived(detail.events);
-
 	const diff = $derived(recomputed ? recomputed.totalFee - s.totalFee : 0);
 	const weightKg = $derived((s.weightGrams / 1000).toFixed(s.weightGrams % 1000 === 0 ? 0 : 1));
 
-	function eventTitle(toStatus: string): string {
-		if (toStatus in STATUS_META) return statusLabel(toStatus);
-		return toStatus || 'تحديث';
-	}
-
-	function eventNode(toStatus: string): string {
-		if (toStatus === 'delivered') return 'done';
-		if (
-			toStatus === 'failed_delivery' ||
-			toStatus === 'returned_to_branch' ||
-			toStatus === 'out_for_return' ||
-			toStatus === 'cancelled'
-		)
+	type Kind = 'wait' | 'move' | 'done' | 'fail';
+	function kindOf(st: string): Kind {
+		if (st === 'delivered') return 'done';
+		if (['failed_delivery', 'returned_to_branch', 'out_for_return', 'cancelled'].includes(st))
 			return 'fail';
-		return '';
+		if (['out_for_delivery', 'in_transit'].includes(st)) return 'move';
+		return 'wait';
 	}
+	const kind = $derived(kindOf(s.status));
+	const label = $derived(s.status in STATUS_META ? statusLabel(s.status) : s.status);
+
+	let tForm: HTMLFormElement | undefined = $state();
+	let tTo = $state('');
+	let tCourier = $state('');
+	let tReason = $state('');
+	let busy = $state(false);
+	let reason = $state('');
+
+	async function go(to: string, courierId = '', failureReason = '') {
+		tTo = to;
+		tCourier = courierId;
+		tReason = failureReason;
+		await tick();
+		tForm?.requestSubmit();
+	}
+	const onResult = () => {
+		busy = true;
+		return async ({
+			result,
+			update
+		}: {
+			result: { type: string; data?: { error?: string } };
+			update: () => Promise<void>;
+		}) => {
+			busy = false;
+			if (result.type === 'failure') toast.error(result.data?.error ?? 'تعذّر تنفيذ العملية');
+			else if (result.type === 'success') toast.success('تم تحديث حالة الشحنة');
+			await update();
+		};
+	};
+	const fmt = (n: number) => formatNumber(n);
 </script>
 
-<svelte:head>
-	<title>الشحنة {s.code} · شركة النور للتوصيل</title>
-</svelte:head>
-
 <AppShell title={`الشحنة ${s.code}`} crumb="التشغيل · الشحنات" active="dispatch">
-	<div class="page">
-		<div class="phead">
-			<div>
-				<h2>
-					الشحنة <span class="code">{s.code}</span>
-					<StatusPill status={s.status} />
-				</h2>
-				<div class="sub">
-					{#if s.orderRef}مرجع الطلب <span class="code">{s.orderRef}</span> ·
-					{/if}
-					سُجّلت {formatDateTime(s.createdAt)} بواسطة {s.createdBy}
-				</div>
-			</div>
-			<div class="act">
+	<div class="s-page">
+		<div class="s-head">
+			<h2 class="s-code">{s.code}</h2>
+			<span class="s-st s-{kind}"><i aria-hidden="true"></i>{label}</span>
+			<span class="s-sub">
+				{detail.area?.name ?? '—'} · {detail.merchant?.name ?? '—'} · {weightKg} كجم
+			</span>
+			<div class="s-acts">
 				<a
-					class="btn"
+					class="s-btn"
 					href={resolve('/t/[token]', { token: s.trackingToken })}
 					target="_blank"
 					rel="noopener"
+					use:press
 				>
-					<svg
-						width="14"
-						height="14"
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path
-							d="M9.6 2.6h3.8v3.8M13.4 2.6L7.4 8.6M6.6 4.4H3.2a.8.8 0 00-.8.8v7.6a.8.8 0 00.8.8h7.6a.8.8 0 00.8-.8V9.4"
-						/>
-					</svg>
 					صفحة التتبع
 				</a>
 				{#if s.linehaulId}
-					<a class="btn" href={resolve(`/admin/linehaul?id=${s.linehaulId}`)}>رحلة النقل</a>
+					<a class="s-btn" href={resolve(`/admin/linehaul?id=${s.linehaulId}`)} use:press>
+						رحلة النقل
+					</a>
 				{/if}
-				<a class="btn" href={resolve('/admin/dispatch')}>لوحة التوزيع</a>
+				<a class="s-btn" href={resolve('/admin/dispatch')} use:press>إلى اللوحة</a>
 			</div>
 		</div>
 
-		<div class="g4 grid" style="margin-bottom:12px">
-			<div class="kpi">
-				<div class="lab">الدفع عند الاستلام</div>
-				<div class="val">{formatNumber(s.codAmount)}<span class="u">ج.م</span></div>
-			</div>
-			<div class="kpi">
-				<div class="lab">إجمالي الرسوم المحتسبة</div>
-				<div class="val">{formatNumber(s.totalFee)}<span class="u">ج.م</span></div>
-			</div>
-			<div class="kpi">
-				<div class="lab">الوزن</div>
-				<div class="val">{weightKg}<span class="u">كجم</span></div>
-			</div>
-			<div class="kpi">
-				<div class="lab">محاولات التسليم</div>
-				<div class="val">{formatNumber(s.attempts)}<span class="u">محاولة</span></div>
-			</div>
-		</div>
+		<div class="s-cols">
+			<section class="s-pane">
+				<div class="s-h2">القيم المالية</div>
+				<div class="s-kpis">
+					<div><span>الدفع عند الاستلام</span><b class="m"><bdi>{fmt(s.codAmount)}</bdi></b></div>
+					<div><span>إجمالي الرسوم</span><b class="m"><bdi>{fmt(s.totalFee)}</bdi></b></div>
+					<div><span>الوزن (كجم)</span><b class="m"><bdi>{weightKg}</bdi></b></div>
+					<div><span>محاولات التسليم</span><b class="m"><bdi>{fmt(s.attempts)}</bdi></b></div>
+				</div>
 
-		<div class="split" style="margin-bottom:12px">
-			<section class="card">
-				<div class="card-hd">
-					<h3>بيانات الشحنة</h3>
-					<div class="r">
-						<span class="tag">{detail.area?.city ?? ''} · {detail.area?.name ?? '—'}</span>
-					</div>
-				</div>
-				<div class="card-bd">
-					<div class="kv">
-						<dt>التاجر</dt>
-						<dd class="b">{detail.merchant?.name ?? '—'}</dd>
-					</div>
-					<div class="kv">
-						<dt>المستلم</dt>
-						<dd class="b">{s.recipientName}</dd>
-					</div>
-					<div class="kv">
-						<dt>هاتف المستلم</dt>
-						<dd dir="ltr">{s.recipientPhone}</dd>
-					</div>
-					<div class="kv">
-						<dt>العنوان</dt>
-						<dd>{s.recipientAddress || '—'}</dd>
-					</div>
-					<div class="kv">
-						<dt>المنطقة</dt>
-						<dd>{detail.area?.name ?? '—'} — {detail.area?.city ?? '—'}</dd>
-					</div>
-					<div class="kv">
-						<dt>فرع الاستلام</dt>
-						<dd>{detail.originBranch?.name ?? '—'}</dd>
-					</div>
-					<div class="kv">
-						<dt>فرع الوجهة</dt>
-						<dd>{detail.destBranch?.name ?? '—'}</dd>
-					</div>
-					<div class="kv">
-						<dt>المندوب</dt>
-						<dd>
-							{detail.courier ? `${detail.courier.name} · ${detail.courier.phone}` : 'غير مُسند'}
-						</dd>
-					</div>
-					<div class="kv">
-						<dt>سبب التعذر</dt>
-						<dd class="b">{s.failureReason || '—'}</dd>
-					</div>
-				</div>
-			</section>
-
-			<section class="card">
-				<div class="card-hd">
-					<h3>الأوقات</h3>
-					<div class="r">
-						<span class="tag">
-							{s.status in STATUS_META ? STATUS_META[s.status as ShipmentStatus].label : s.status}
-						</span>
-					</div>
-				</div>
-				<div class="card-bd">
-					<div class="kv">
-						<dt>وقت التسجيل</dt>
-						<dd>{formatDateTime(s.createdAt)}</dd>
-					</div>
-					<div class="kv">
-						<dt>آخر تغيير للحالة</dt>
-						<dd>{formatDateTime(s.statusChangedAt)}</dd>
-					</div>
-					<div class="kv">
-						<dt>الاستلام من التاجر</dt>
-						<dd>{s.pickedUpAt ? formatDateTime(s.pickedUpAt) : '—'}</dd>
-					</div>
-					<div class="kv">
-						<dt>التسليم</dt>
-						<dd class="b">{s.deliveredAt ? formatDateTime(s.deliveredAt) : '—'}</dd>
-					</div>
-					<div class="kv">
-						<dt>رمز التتبع</dt>
-						<dd><span class="code">{s.trackingToken}</span></dd>
-					</div>
-					{#if s.linehaulId}
-						<div class="kv">
-							<dt>رحلة النقل</dt>
-							<dd>
-								<a class="code" href={resolve(`/admin/linehaul?id=${s.linehaulId}`)}>
-									{s.linehaulId}
-								</a>
-							</dd>
-						</div>
-					{/if}
-				</div>
-			</section>
-		</div>
-
-		{#if !recomputed}
-			<div class="banner warn" role="status" style="margin-bottom:12px">
-				<div>
-					لا توجد تعريفة مسجلة حالياً لمنطقة {detail.area?.name ?? 'الشحنة'}، لذا تعذّرت إعادة حساب
-					السعر.
-				</div>
-			</div>
-		{:else if diff === 0 && s.codFee === recomputed.codFee && s.returnFee === recomputed.returnFee}
-			<div class="banner ok" role="status" style="margin-bottom:12px">
-				<div>لقطة السعر مطابقة للتعريفة الحالية لمنطقة {detail.area?.name ?? ''}.</div>
-			</div>
-		{:else}
-			<div class="banner warn" role="status" style="margin-bottom:12px">
-				<div>
-					لقطة السعر تختلف عن التعريفة الحالية لمنطقة {detail.area?.name ?? ''} بفارق
-					{formatNumber(diff)} ج.م في إجمالي الرسوم. الشحنة تحتفظ بالسعر المحتسب وقت الإنشاء.
-				</div>
-			</div>
-		{/if}
-
-		<div class="split" style="margin-bottom:12px;align-items:start">
-			<section class="card">
-				<div class="card-hd">
-					<h3>لقطة السعر وقت الإنشاء</h3>
-					<div class="r"><span class="tag">محفوظة مع الشحنة</span></div>
-				</div>
-				<div class="card-bd flush">
-					<table class="tbl">
-						<thead>
-							<tr>
-								<th>البند</th>
-								<th class="ta-end">وقت الإنشاء (ج.م)</th>
-								<th class="ta-end">التعريفة الحالية (ج.م)</th>
-								<th class="ta-end">الفرق</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>
-									أجرة التوصيل
-									<span class="muted" style="font-size:11px;display:block">
-										الأساسية + وزن إضافي {recomputed ? formatNumber(recomputed.extraKg) : '—'} كجم
-									</span>
-								</td>
-								<td class="ta-end">{formatNumber(s.deliveryFee)}</td>
-								<td class="ta-end">
-									{recomputed ? formatNumber(recomputed.baseFee + recomputed.weightFee) : '—'}
-								</td>
-								<td class="ta-end">
-									{recomputed
-										? formatNumber(recomputed.baseFee + recomputed.weightFee - s.deliveryFee)
-										: '—'}
-								</td>
-							</tr>
-							<tr>
-								<td>
-									عمولة تحصيل COD
-									<span class="muted" style="font-size:11px;display:block">
-										{recomputed
-											? `${formatNumber(recomputed.codFee)} ج.م من ${formatNumber(s.codAmount)} ج.م`
-											: ''}
-									</span>
-								</td>
-								<td class="ta-end">{formatNumber(s.codFee)}</td>
-								<td class="ta-end">{recomputed ? formatNumber(recomputed.codFee) : '—'}</td>
-								<td class="ta-end">
-									{recomputed ? formatNumber(recomputed.codFee - s.codFee) : '—'}
-								</td>
-							</tr>
-							<tr>
-								<td>
-									أجرة الإرجاع
-									<span class="muted" style="font-size:11px;display:block">
-										لا تدخل في إجمالي رسوم التوصيل
-									</span>
-								</td>
-								<td class="ta-end">{formatNumber(s.returnFee)}</td>
-								<td class="ta-end">{recomputed ? formatNumber(recomputed.returnFee) : '—'}</td>
-								<td class="ta-end">
-									{recomputed ? formatNumber(recomputed.returnFee - s.returnFee) : '—'}
-								</td>
-							</tr>
-						</tbody>
-						<tfoot>
-							<tr>
-								<td class="b">إجمالي الرسوم المحتسبة</td>
-								<td class="ta-end b">{formatNumber(s.totalFee)}</td>
-								<td class="ta-end b">{recomputed ? formatNumber(recomputed.totalFee) : '—'}</td>
-								<td class="ta-end b">{recomputed ? formatNumber(diff) : '—'}</td>
-							</tr>
-						</tfoot>
-					</table>
-				</div>
-			</section>
-
-			<section class="card">
-				<div class="card-hd">
-					<h3>سجل الأحداث</h3>
-					<div class="r"><span class="tag">{formatNumber(events.length)} حدث</span></div>
-				</div>
-				<div class="card-bd">
-					{#if events.length === 0}
-						<div class="empty">لا توجد أحداث مسجلة لهذه الشحنة.</div>
-					{:else}
-						<ul class="tl">
-							{#each events as ev (ev.id)}
-								<li>
-									<span class="node {eventNode(ev.toStatus ?? '')}">
-										{#if ev.toStatus === 'delivered'}
-											<svg
-												width="12"
-												height="12"
-												viewBox="0 0 16 16"
-												fill="none"
-												stroke="currentColor"
-												stroke-width="1.5"
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												aria-hidden="true"
-											>
-												<path d="M3.4 8.4l3 3 6.2-6.6" />
-											</svg>
-										{:else if eventNode(ev.toStatus ?? '') === 'fail'}
-											<svg
-												width="11"
-												height="11"
-												viewBox="0 0 16 16"
-												fill="none"
-												stroke="currentColor"
-												stroke-width="1.5"
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												aria-hidden="true"
-											>
-												<path d="M4 4l8 8M12 4l-8 8" />
-											</svg>
-										{:else}
-											<svg
-												width="11"
-												height="11"
-												viewBox="0 0 16 16"
-												fill="none"
-												stroke="currentColor"
-												stroke-width="1.5"
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												aria-hidden="true"
-											>
-												<path d="M8 2.6a5.4 5.4 0 100 10.8 5.4 5.4 0 000-10.8zM8 5v3.2l2.2 1.4" />
-											</svg>
-										{/if}
-									</span>
-									<h4>
-										{ev.toStatus ? eventTitle(ev.toStatus) : ev.type}
+				<div class="s-h2">سجل الحركات</div>
+				{#if events.length === 0}
+					<p class="s-none">لا توجد حركات مسجلة.</p>
+				{:else}
+					<ul class="s-tl">
+						{#each events as ev, i (ev.id)}
+							<li class:now={i === events.length - 1} use:enter={{ delay: Math.min(i, 10) * 0.02 }}>
+								<span class="d"></span>
+								<div>
+									<div class="t">{formatDateTime(ev.createdAt)}</div>
+									<div class="h">
+										{ev.toStatus
+											? ev.toStatus in STATUS_META
+												? statusLabel(ev.toStatus)
+												: ev.toStatus
+											: ev.type}
 										{#if ev.fromStatus && ev.fromStatus !== ev.toStatus}
-											<span class="muted" style="font-weight:400">
+											<span class="from">
 												· من {ev.fromStatus in STATUS_META
 													? statusLabel(ev.fromStatus)
 													: ev.fromStatus}
 											</span>
 										{/if}
-									</h4>
-									<div class="when">
-										{ev.actorName} · {formatDateTime(ev.createdAt)}
 									</div>
-									{#if ev.note}<div class="note">{ev.note}</div>{/if}
-								</li>
-							{/each}
-						</ul>
-					{/if}
-				</div>
+									<div class="p">{ev.actorName}{ev.note ? ` · ${ev.note}` : ''}</div>
+								</div>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+
+				<div class="s-h2">لقطة السعر وقت الإنشاء</div>
+				{#if !recomputed}
+					<p class="s-note">
+						لا توجد تعريفة مسجلة حالياً لمنطقة {detail.area?.name ?? 'الشحنة'}، لذا تعذّرت إعادة حساب
+						السعر.
+					</p>
+				{:else if diff !== 0 || s.codFee !== recomputed.codFee || s.returnFee !== recomputed.returnFee}
+					<p class="s-note">
+						لقطة السعر تختلف عن التعريفة الحالية بفارق <bdi class="m">{fmt(diff)}</bdi> ج.م. الشحنة تحتفظ
+						بالسعر المحتسب وقت الإنشاء.
+					</p>
+				{/if}
+				<table class="s-tbl">
+					<thead>
+						<tr>
+							<th>البند</th><th class="e">وقت الإنشاء</th><th class="e">التعريفة الحالية</th><th
+								class="e"
+							>
+								الفرق
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td>أجرة التوصيل</td>
+							<td class="e m"><bdi>{fmt(s.deliveryFee)}</bdi></td>
+							<td class="e m">
+								<bdi>{recomputed ? fmt(recomputed.baseFee + recomputed.weightFee) : '—'}</bdi>
+							</td>
+							<td class="e m">
+								<bdi>
+									{recomputed
+										? fmt(recomputed.baseFee + recomputed.weightFee - s.deliveryFee)
+										: '—'}
+								</bdi>
+							</td>
+						</tr>
+						<tr>
+							<td>عمولة تحصيل COD</td>
+							<td class="e m"><bdi>{fmt(s.codFee)}</bdi></td>
+							<td class="e m"><bdi>{recomputed ? fmt(recomputed.codFee) : '—'}</bdi></td>
+							<td class="e m"><bdi>{recomputed ? fmt(recomputed.codFee - s.codFee) : '—'}</bdi></td>
+						</tr>
+						<tr>
+							<td>أجرة الإرجاع</td>
+							<td class="e m"><bdi>{fmt(s.returnFee)}</bdi></td>
+							<td class="e m"><bdi>{recomputed ? fmt(recomputed.returnFee) : '—'}</bdi></td>
+							<td class="e m">
+								<bdi>{recomputed ? fmt(recomputed.returnFee - s.returnFee) : '—'}</bdi>
+							</td>
+						</tr>
+					</tbody>
+					<tfoot>
+						<tr>
+							<td>إجمالي الرسوم المحتسبة</td>
+							<td class="e m"><bdi>{fmt(s.totalFee)}</bdi></td>
+							<td class="e m"><bdi>{recomputed ? fmt(recomputed.totalFee) : '—'}</bdi></td>
+							<td class="e m"><bdi>{recomputed ? fmt(diff) : '—'}</bdi></td>
+						</tr>
+					</tfoot>
+				</table>
 			</section>
+
+			<aside class="s-pane s-side">
+				<div class="s-h2">بيانات الشحنة</div>
+				<dl class="s-kv">
+					<dt>المستلم</dt>
+					<dd>{s.recipientName}</dd>
+					<dt>الهاتف</dt>
+					<dd class="m"><bdi>{s.recipientPhone}</bdi></dd>
+					<dt>العنوان</dt>
+					<dd>{s.recipientAddress || '—'}</dd>
+					<dt>التاجر</dt>
+					<dd>{detail.merchant?.name ?? '—'}</dd>
+					{#if s.orderRef}<dt>رقم الطلب</dt>
+						<dd class="m"><bdi>{s.orderRef}</bdi></dd>{/if}
+					<dt>فرع الاستلام</dt>
+					<dd>{detail.originBranch?.name ?? '—'}</dd>
+					<dt>فرع الوجهة</dt>
+					<dd>{detail.destBranch?.name ?? '—'}</dd>
+					<dt>سُجّلت</dt>
+					<dd>{formatDateTime(s.createdAt)} · {s.createdBy}</dd>
+					<dt>آخر تغيير</dt>
+					<dd>{formatDateTime(s.statusChangedAt)}</dd>
+					<dt>التسليم</dt>
+					<dd>{s.deliveredAt ? formatDateTime(s.deliveredAt) : '—'}</dd>
+					{#if s.failureReason}<dt>سبب التعذر</dt>
+						<dd class="bad">{s.failureReason}</dd>{/if}
+				</dl>
+
+				<div class="s-h2">المندوب</div>
+				{#if detail.courier}
+					<div class="s-cn">{detail.courier.name}</div>
+					<div class="m s-cp"><bdi>{detail.courier.phone}</bdi></div>
+				{:else}
+					<div class="s-none">لم يُسند بعد</div>
+				{/if}
+
+				<div class="s-h2">الإجراءات</div>
+				<form method="POST" action="?/transition" use:enhance={onResult} bind:this={tForm} hidden>
+					<input type="hidden" name="to" value={tTo} />
+					<input type="hidden" name="courierId" value={tCourier} />
+					<input type="hidden" name="failureReason" value={tReason} />
+				</form>
+				<div class="s-actions">
+					{#if data.next.length === 0}
+						<p class="s-none">لا توجد خطوة تالية لهذه الحالة.</p>
+					{/if}
+					{#each data.next as to (to)}
+						{#if to === 'out_for_delivery'}
+							<DropdownMenu.Root>
+								<DropdownMenu.Trigger class="s-btn s-a" disabled={busy}>
+									تعيين مندوب وإخراج للتسليم
+								</DropdownMenu.Trigger>
+								<DropdownMenu.Portal>
+									<DropdownMenu.Content class="d-menu" sideOffset={2} align="start">
+										<DropdownMenu.Group>
+											<DropdownMenu.GroupHeading class="d-mh">
+												اختر المندوب
+											</DropdownMenu.GroupHeading>
+											{#each data.couriers as c (c.id)}
+												<DropdownMenu.Item
+													class="d-mi"
+													disabled={c.load >= c.capacity}
+													onSelect={() => go('out_for_delivery', c.id)}
+												>
+													<span>{c.name}</span>
+													<span class="d-mm"><bdi>{c.load}/{c.capacity}</bdi></span>
+												</DropdownMenu.Item>
+											{/each}
+										</DropdownMenu.Group>
+									</DropdownMenu.Content>
+								</DropdownMenu.Portal>
+							</DropdownMenu.Root>
+						{:else if to === 'failed_delivery'}
+							<div class="s-failrow">
+								<input
+									bind:value={reason}
+									placeholder="سبب تعذر التسليم"
+									aria-label="سبب تعذر التسليم"
+								/>
+								<button
+									class="s-btn s-f"
+									type="button"
+									disabled={busy || !reason.trim()}
+									onclick={() => go('failed_delivery', '', reason.trim())}
+									use:press
+								>
+									تسجيل تعذر التسليم
+								</button>
+							</div>
+						{:else}
+							<button
+								class="s-btn"
+								class:s-f={kindOf(to) === 'fail'}
+								type="button"
+								disabled={busy}
+								onclick={() => go(to)}
+								use:press
+							>
+								{statusLabel(to as ShipmentStatus)}
+							</button>
+						{/if}
+					{/each}
+				</div>
+
+				<div class="s-h2">الرابط العام</div>
+				<p class="s-help">يُشارك رابط التتبع بالرمز فقط، لا برقم الشحنة المتسلسل.</p>
+				<div class="m s-tok"><bdi>{s.trackingToken}</bdi></div>
+			</aside>
 		</div>
 	</div>
 </AppShell>
+
+<style>
+	.s-page {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.s-head {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 12px;
+		padding: 14px 20px 12px;
+		border-bottom: 1px solid var(--line-1);
+		flex: none;
+	}
+	.s-code {
+		font-family: var(--f-mono);
+		font-weight: var(--mono-weight);
+		font-size: var(--fs-h1);
+		margin: 0;
+		direction: ltr;
+	}
+	.s-sub {
+		font-size: var(--fs-meta);
+		color: var(--tx-3);
+	}
+	.s-acts {
+		margin-inline-start: auto;
+		display: flex;
+		gap: 6px;
+	}
+	.s-st {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		font-size: 12px;
+	}
+	.s-st i {
+		width: 9px;
+		height: 9px;
+		display: block;
+		flex: none;
+	}
+	.s-wait i {
+		border: 1px solid var(--tx-2);
+	}
+	.s-move {
+		color: var(--st-move-tx);
+	}
+	.s-move i {
+		background: var(--st-move);
+	}
+	.s-done {
+		color: var(--tx-2);
+	}
+	.s-done i {
+		border: 1px solid var(--st-ok);
+		border-radius: 50%;
+		box-shadow:
+			inset 0 0 0 2px var(--bg),
+			inset 0 0 0 5px var(--st-ok);
+	}
+	.s-st.s-fail {
+		color: var(--st-fail-tx);
+	}
+	.s-st.s-fail i {
+		background: var(--st-fail);
+		clip-path: polygon(
+			45% 0,
+			55% 0,
+			55% 45%,
+			100% 45%,
+			100% 55%,
+			55% 55%,
+			55% 100%,
+			45% 100%,
+			45% 55%,
+			0 55%,
+			0 45%,
+			45% 45%
+		);
+	}
+	:global(.s-btn) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font: inherit;
+		font-size: var(--fs-meta);
+		padding: 6px 11px;
+		border: 1px solid var(--line-2);
+		background: none;
+		color: var(--tx-2);
+		text-decoration: none;
+		cursor: pointer;
+		white-space: nowrap;
+		transition:
+			color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out),
+			background var(--dur-2) var(--ease-out);
+	}
+	:global(.s-btn:hover:not(:disabled)) {
+		color: var(--tx-1);
+		border-color: var(--line-3);
+		background: var(--state-hover);
+	}
+	:global(.s-btn:disabled) {
+		color: var(--state-disabled);
+		cursor: not-allowed;
+	}
+	:global(.s-btn.s-a) {
+		color: var(--accent);
+		border-color: var(--accent);
+	}
+	:global(.s-btn.s-f) {
+		color: var(--st-fail-tx);
+		border-color: var(--st-fail);
+	}
+	.s-cols {
+		flex: 1;
+		min-height: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 380px;
+	}
+	.s-pane {
+		overflow: auto;
+		padding: 18px 20px;
+	}
+	.s-side {
+		border-inline-start: 1px solid var(--line-2);
+		background: var(--bg-2);
+	}
+	.s-h2 {
+		font-size: var(--fs-meta);
+		color: var(--tx-3);
+		padding-bottom: 8px;
+		border-bottom: 1px solid var(--line-2);
+		margin: 0 0 10px;
+	}
+	.s-pane > .s-h2:not(:first-child) {
+		margin-top: 22px;
+	}
+	.s-kpis {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		border-bottom: 1px solid var(--line-1);
+		margin-bottom: 4px;
+	}
+	.s-kpis > div {
+		padding: 4px 0 12px;
+		border-inline-start: 1px solid var(--line-1);
+		padding-inline-start: 14px;
+	}
+	.s-kpis > div:first-child {
+		border-inline-start: 0;
+		padding-inline-start: 0;
+	}
+	.s-kpis span {
+		display: block;
+		font-size: var(--fs-label);
+		color: var(--tx-3);
+		margin-bottom: 5px;
+	}
+	.s-kpis b {
+		font-weight: 500;
+		font-size: var(--fs-kpi);
+		line-height: 1;
+	}
+	.m {
+		font-family: var(--f-mono);
+		font-weight: var(--mono-weight);
+		direction: ltr;
+		unicode-bidi: isolate;
+	}
+	.s-tl {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.s-tl li {
+		display: grid;
+		grid-template-columns: 16px 1fr;
+		gap: 10px;
+		padding-bottom: 14px;
+		position: relative;
+	}
+	.s-tl li::before {
+		content: '';
+		position: absolute;
+		inset-inline-start: 3px;
+		top: 12px;
+		bottom: 0;
+		width: 1px;
+		background: var(--line-2);
+	}
+	.s-tl li:last-child::before {
+		display: none;
+	}
+	.s-tl .d {
+		width: 7px;
+		height: 7px;
+		background: var(--line-3);
+		margin-top: 5px;
+		z-index: 1;
+	}
+	.s-tl .now .d {
+		background: var(--accent);
+		width: 9px;
+		height: 9px;
+		margin-top: 4px;
+	}
+	.s-tl .t {
+		font-family: var(--f-mono);
+		font-size: 10px;
+		color: var(--tx-3);
+		unicode-bidi: isolate;
+	}
+	.s-tl .h {
+		font-size: 12.5px;
+	}
+	.s-tl .from {
+		color: var(--tx-3);
+		font-size: 11px;
+	}
+	.s-tl .p {
+		font-size: 11px;
+		color: var(--tx-2);
+		margin-top: 2px;
+	}
+	.s-tbl {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 11.5px;
+	}
+	.s-tbl th {
+		text-align: start;
+		font-weight: var(--label-weight);
+		font-size: var(--fs-label);
+		color: var(--tx-3);
+		padding: 4px 0;
+		border-bottom: 1px solid var(--line-2);
+	}
+	.s-tbl td {
+		padding: 7px 0;
+		border-top: 1px solid var(--line-1);
+	}
+	.s-tbl .e {
+		text-align: end;
+	}
+	.s-tbl tfoot td {
+		border-top: 1px solid var(--line-2);
+		font-weight: 500;
+	}
+	.s-kv {
+		display: grid;
+		grid-template-columns: 110px 1fr;
+		gap: 7px 10px;
+		font-size: 12px;
+		margin: 0;
+	}
+	.s-kv dt {
+		color: var(--tx-3);
+		font-size: 10.5px;
+		padding-top: 1px;
+	}
+	.s-kv dd {
+		margin: 0;
+	}
+	.bad {
+		color: var(--st-fail-tx);
+	}
+	.s-cn {
+		font-size: 12.5px;
+	}
+	.s-cp {
+		font-size: 11px;
+		color: var(--tx-2);
+		margin-top: 3px;
+	}
+	.s-none,
+	.s-help {
+		font-size: 11px;
+		color: var(--tx-3);
+		margin: 0;
+	}
+	.s-note {
+		border: 1px solid var(--accent);
+		padding: 8px 10px;
+		font-size: 11px;
+		color: var(--accent);
+		margin: 0 0 10px;
+	}
+	.s-actions {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+	.s-actions :global(.s-btn) {
+		justify-content: flex-start;
+	}
+	.s-failrow {
+		display: flex;
+		gap: 6px;
+	}
+	.s-failrow input {
+		flex: 1;
+		min-width: 0;
+		background: var(--zebra);
+		border: 1px solid var(--line-2);
+		color: var(--tx-1);
+		font: inherit;
+		font-size: 11.5px;
+		padding: 0 8px;
+	}
+	.s-failrow input:focus {
+		outline: none;
+		border-color: var(--accent);
+	}
+	.s-tok {
+		font-size: 10.5px;
+		margin-top: 6px;
+		word-break: break-all;
+	}
+	@media (max-width: 1100px) {
+		.s-cols {
+			grid-template-columns: 1fr;
+			overflow: auto;
+		}
+		.s-side {
+			border-inline-start: 0;
+			border-top: 1px solid var(--line-2);
+		}
+		.s-pane {
+			overflow: visible;
+		}
+	}
+	@media (max-width: 820px) {
+		.s-head {
+			padding: 11px 12px 10px;
+		}
+		.s-acts {
+			width: 100%;
+			margin-inline-start: 0;
+			flex-wrap: wrap;
+		}
+		.s-kpis {
+			grid-template-columns: repeat(2, 1fr);
+		}
+		.s-kv {
+			grid-template-columns: 90px 1fr;
+		}
+	}
+</style>
