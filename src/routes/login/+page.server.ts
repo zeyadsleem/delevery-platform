@@ -1,0 +1,407 @@
+import { fail, redirect } from '@sveltejs/kit';
+import { env } from 'cloudflare:workers';
+import { eq, sql } from 'drizzle-orm';
+import { verifyPassword } from 'better-auth/crypto';
+import { getRequestEvent } from '$app/server';
+import type { Actions, PageServerLoad } from './$types';
+import { getDb } from '#lib/server/db/index.ts';
+import {
+	account,
+	couriers,
+	loginChallenges,
+	loginGuards,
+	profiles,
+	shipments,
+	user
+} from '#lib/server/db/schema.ts';
+import { startOfBaghdadDay } from '#lib/domain/clock.ts';
+import { generateOtp, randomId } from '#lib/server/domain/ids.ts';
+import { roleHome } from '#lib/server/domain/roles.ts';
+import { recordAudit } from '#lib/server/services/audit.ts';
+import type { Actor } from '#lib/server/services/types.ts';
+
+const OTP_TTL_MS = 30_000;
+const MAX_ATTEMPTS = 3;
+const LOCK_MS = 15 * 60_000;
+const CHALLENGE_COOKIE = 'login_challenge';
+
+function formString(raw: FormDataEntryValue | null | undefined): string {
+	return typeof raw === 'string' ? raw : '';
+}
+
+function cleanEmail(raw: FormDataEntryValue | null): string {
+	return formString(raw).trim().toLowerCase();
+}
+
+function safeNext(raw: FormDataEntryValue | null): string | null {
+	const value = formString(raw).trim();
+	if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/login')) return null;
+	return value;
+}
+
+function actorFrom(
+	email: string,
+	request: Request,
+	profile?: { id: string; displayName: string; role: string; branchId: string | null }
+): Actor {
+	return {
+		id: profile?.id ?? null,
+		name: profile?.displayName ?? email,
+		role: profile?.role ?? 'login',
+		branchId: profile?.branchId ?? null,
+		device: request.headers.get('user-agent') ?? '',
+		ip: request.headers.get('cf-connecting-ip') ?? ''
+	};
+}
+
+async function guardState(db: ReturnType<typeof getDb>, email: string) {
+	const now = Date.now();
+	const [guard] = await db.select().from(loginGuards).where(eq(loginGuards.email, email)).limit(1);
+	if (guard?.lockedUntil && guard.lockedUntil > now) {
+		return { lockedUntil: guard.lockedUntil, failedAttempts: guard.failedAttempts };
+	}
+	return {
+		lockedUntil: null,
+		failedAttempts: guard?.lockedUntil ? 0 : (guard?.failedAttempts ?? 0)
+	};
+}
+
+async function registerFailure(
+	db: ReturnType<typeof getDb>,
+	email: string
+): Promise<{ lockedUntil: number | null; attemptsLeft: number }> {
+	const now = Date.now();
+	const state = await guardState(db, email);
+	const nextAttempts = state.failedAttempts + 1;
+	const lockedUntil = nextAttempts >= MAX_ATTEMPTS ? now + LOCK_MS : null;
+	await db
+		.insert(loginGuards)
+		.values({ email, failedAttempts: nextAttempts, lockedUntil, updatedAt: now })
+		.onConflictDoUpdate({
+			target: loginGuards.email,
+			set: { failedAttempts: nextAttempts, lockedUntil, updatedAt: now }
+		});
+	return { lockedUntil, attemptsLeft: Math.max(0, MAX_ATTEMPTS - nextAttempts) };
+}
+
+async function resetGuard(db: ReturnType<typeof getDb>, email: string) {
+	await db
+		.insert(loginGuards)
+		.values({ email, failedAttempts: 0, lockedUntil: null, updatedAt: Date.now() })
+		.onConflictDoUpdate({
+			target: loginGuards.email,
+			set: { failedAttempts: 0, lockedUntil: null, updatedAt: Date.now() }
+		});
+}
+
+async function credentialsValid(
+	db: ReturnType<typeof getDb>,
+	email: string,
+	password: string
+): Promise<{ ok: boolean; userId?: string }> {
+	const [found] = await db.select().from(user).where(eq(user.email, email)).limit(1);
+	if (!found) return { ok: false };
+	const [acc] = await db
+		.select()
+		.from(account)
+		.where(sql`${account.userId} = ${found.id} and ${account.providerId} = 'credential'`)
+		.limit(1);
+	if (!acc?.password) return { ok: false };
+	const ok = await verifyPassword({ hash: acc.password, password });
+	return { ok, userId: found.id };
+}
+
+function lockMessage(lockedUntil: number): string {
+	const minutes = Math.max(1, Math.ceil((lockedUntil - Date.now()) / 60_000));
+	return `الحساب مقفل مؤقتاً بسبب محاولات فاشلة متكررة. أعد المحاولة بعد ${minutes} دقيقة.`;
+}
+
+async function signInWithBetterAuth(
+	request: Request,
+	email: string,
+	password: string
+): Promise<void> {
+	const { locals } = getRequestEvent();
+	if (!locals.auth) throw new Error('auth unavailable');
+	const result = await locals.auth.api.signInEmail({
+		body: { email, password },
+		headers: request.headers
+	});
+	if (!result || !('user' in result) || !result.user) throw new Error('sign-in failed');
+}
+
+export const load: PageServerLoad = async () => {
+	const db = getDb(env.DB);
+	const now = Date.now();
+	const todayStart = startOfBaghdadDay(now);
+	const [todayRow, totalRow, deliveredRow, couriersRow] = await Promise.all([
+		db
+			.select({ n: sql<number>`count(*)` })
+			.from(shipments)
+			.where(sql`${shipments.createdAt} >= ${todayStart}`),
+		db.select({ n: sql<number>`count(*)` }).from(shipments),
+		db
+			.select({ n: sql<number>`count(*)` })
+			.from(shipments)
+			.where(eq(shipments.status, 'delivered')),
+		db
+			.select({ n: sql<number>`count(*)` })
+			.from(couriers)
+			.where(sql`${couriers.status} in ('available', 'busy')`)
+	]);
+	const total = Number(totalRow[0]?.n ?? 0);
+	const delivered = Number(deliveredRow[0]?.n ?? 0);
+	return {
+		stats: {
+			todayShipments: Number(todayRow[0]?.n ?? 0),
+			deliveryRate: total > 0 ? Math.round((delivered / total) * 1000) / 10 : 0,
+			onRoute: Number(couriersRow[0]?.n ?? 0)
+		}
+	};
+};
+
+export const actions: Actions = {
+	credentials: async ({ request, cookies }) => {
+		const form = await request.formData();
+		const email = cleanEmail(form.get('email'));
+		const password = formString(form.get('password'));
+		const next = safeNext(form.get('next'));
+
+		if (!email || !password) {
+			return fail(400, {
+				step: 'credentials' as const,
+				email,
+				error: 'أدخل البريد الإلكتروني وكلمة المرور.'
+			});
+		}
+
+		const db = getDb(env.DB);
+		const guard = await guardState(db, email);
+		if (guard.lockedUntil) {
+			return fail(429, {
+				step: 'credentials' as const,
+				email,
+				error: lockMessage(guard.lockedUntil)
+			});
+		}
+
+		const check = await credentialsValid(db, email, password);
+		if (!check.ok) {
+			const result = await registerFailure(db, email);
+			await recordAudit(db, {
+				category: 'login',
+				title: 'محاولة دخول فاشلة',
+				pill: 'failed',
+				actor: actorFrom(email, request),
+				note: `بريد: ${email}`,
+				meta: { email }
+			});
+			return fail(401, {
+				step: 'credentials' as const,
+				email,
+				error: result.lockedUntil
+					? lockMessage(result.lockedUntil)
+					: `البريد أو كلمة المرور غير صحيحة. بقيت ${result.attemptsLeft} محاولة قبل إقفال الحساب.`
+			});
+		}
+
+		const userId = check.userId!;
+		const now = Date.now();
+		await db.delete(loginChallenges).where(eq(loginChallenges.userId, userId));
+		const challengeId = randomId('ch', 16);
+		const code = generateOtp();
+		await db.insert(loginChallenges).values({
+			sessionId: challengeId,
+			userId,
+			code,
+			expiresAt: now + OTP_TTL_MS,
+			verifiedAt: null,
+			createdAt: now
+		});
+		cookies.set(CHALLENGE_COOKIE, challengeId, {
+			path: '/login',
+			httpOnly: true,
+			sameSite: 'lax',
+			maxAge: 600
+		});
+
+		return {
+			step: 'otp' as const,
+			email,
+			devCode: code,
+			expiresAt: now + OTP_TTL_MS,
+			next
+		};
+	},
+
+	verify: async ({ request, cookies }) => {
+		const form = await request.formData();
+		const email = cleanEmail(form.get('email'));
+		const password = formString(form.get('password'));
+		const next = safeNext(form.get('next'));
+		const code = formString(form.get('code')).replace(/\D/g, '');
+
+		const challengeId = cookies.get(CHALLENGE_COOKIE);
+		const db = getDb(env.DB);
+
+		if (!challengeId) {
+			return fail(400, {
+				step: 'credentials' as const,
+				email,
+				error: 'انتهت جلسة الدخول. أعد إدخال بياناتك.'
+			});
+		}
+		const [challenge] = await db
+			.select()
+			.from(loginChallenges)
+			.where(eq(loginChallenges.sessionId, challengeId))
+			.limit(1);
+		if (!challenge || challenge.verifiedAt) {
+			return fail(400, {
+				step: 'credentials' as const,
+				email,
+				error: 'رمز التحقق غير صالح. أعد المحاولة.'
+			});
+		}
+
+		const guard = await guardState(db, email);
+		if (guard.lockedUntil) {
+			return fail(429, {
+				step: 'otp' as const,
+				email,
+				error: lockMessage(guard.lockedUntil),
+				next
+			});
+		}
+
+		if (Date.now() > challenge.expiresAt) {
+			return fail(400, {
+				step: 'otp' as const,
+				email,
+				expired: true,
+				next,
+				error: 'انتهت صلاحية الرمز (30 ثانية). اطلب رمزاً جديداً.'
+			});
+		}
+
+		if (code.length !== 6 || code !== challenge.code) {
+			const result = await registerFailure(db, email);
+			await recordAudit(db, {
+				category: 'login',
+				title: 'رمز تحقق خاطئ',
+				pill: 'failed',
+				actor: actorFrom(email, request),
+				note: `بريد: ${email}`,
+				meta: { email }
+			});
+			if (result.lockedUntil) {
+				return fail(429, {
+					step: 'otp' as const,
+					email,
+					next,
+					error: lockMessage(result.lockedUntil)
+				});
+			}
+			return fail(401, {
+				step: 'otp' as const,
+				email,
+				next,
+				error: `رمز التحقق غير صحيح. بقيت ${result.attemptsLeft} محاولة قبل إقفال الحساب.`
+			});
+		}
+
+		const [found] = await db.select().from(user).where(eq(user.email, email)).limit(1);
+		if (!found || found.id !== challenge.userId) {
+			return fail(400, {
+				step: 'credentials' as const,
+				email,
+				error: 'تعذّر إكمال الدخول. أعد المحاولة.'
+			});
+		}
+
+		try {
+			await signInWithBetterAuth(request, email, password);
+		} catch {
+			return fail(401, {
+				step: 'credentials' as const,
+				email,
+				error: 'تعذّر إنشاء الجلسة. تحقق من البيانات وأعد المحاولة.'
+			});
+		}
+
+		await db
+			.update(loginChallenges)
+			.set({ verifiedAt: Date.now() })
+			.where(eq(loginChallenges.sessionId, challengeId));
+		cookies.delete(CHALLENGE_COOKIE, { path: '/login' });
+		await resetGuard(db, email);
+
+		const [profile] = await db
+			.select()
+			.from(profiles)
+			.where(eq(profiles.userId, found.id))
+			.limit(1);
+		if (!profile?.isActive) {
+			return fail(403, {
+				step: 'credentials' as const,
+				email,
+				error: 'هذا الحساب غير مفعّل. راجع مسؤول التشغيل.'
+			});
+		}
+
+		await recordAudit(db, {
+			category: 'login',
+			title: 'تسجيل دخول',
+			pill: 'success',
+			actor: actorFrom(email, request, profile),
+			note: `دخول ${profile.displayName} (${email})`,
+			meta: { email }
+		});
+
+		redirect(303, next ?? roleHome(profile.role));
+	},
+
+	resend: async ({ request, cookies }) => {
+		const form = await request.formData();
+		const email = cleanEmail(form.get('email'));
+		const next = safeNext(form.get('next'));
+		const challengeId = cookies.get(CHALLENGE_COOKIE);
+		const db = getDb(env.DB);
+		if (!challengeId) {
+			return fail(400, {
+				step: 'credentials' as const,
+				email,
+				error: 'انتهت جلسة الدخول. أعد إدخال بياناتك.'
+			});
+		}
+		const [challenge] = await db
+			.select()
+			.from(loginChallenges)
+			.where(eq(loginChallenges.sessionId, challengeId))
+			.limit(1);
+		if (!challenge) {
+			return fail(400, {
+				step: 'credentials' as const,
+				email,
+				error: 'انتهت جلسة الدخول. أعد إدخال بياناتك.'
+			});
+		}
+		const guard = await guardState(db, email);
+		if (guard.lockedUntil) {
+			return fail(429, {
+				step: 'otp' as const,
+				email,
+				next,
+				error: lockMessage(guard.lockedUntil)
+			});
+		}
+		const now = Date.now();
+		const code = generateOtp();
+		const expiresAt = now + OTP_TTL_MS;
+		await db
+			.update(loginChallenges)
+			.set({ code, expiresAt, createdAt: now })
+			.where(eq(loginChallenges.sessionId, challengeId));
+		return { step: 'otp' as const, email, devCode: code, expiresAt, next };
+	}
+};

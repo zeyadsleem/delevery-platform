@@ -1,0 +1,327 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import type { PageProps } from './$types';
+	import AppShell from '#lib/components/AppShell.svelte';
+	import { formatNumber } from '#lib/format.ts';
+
+	let { data }: PageProps = $props();
+
+	const r = $derived(data.report);
+	const days = $derived(r.days);
+	const branchCount = $derived(r.branches.filter((b) => b.shipments > 0).length);
+
+	const chartW = 744;
+	const gap = 6;
+	const barW = $derived((chartW - gap * (r.daily.length - 1)) / Math.max(1, r.daily.length));
+	const maxVal = $derived(Math.max(1, ...r.daily.map((d) => d.registered)));
+	const bars = $derived(
+		r.daily.map((d, i) => {
+			const h = (d.registered / maxVal) * 125;
+			return {
+				...d,
+				x: i * (barW + gap),
+				y: 150 - h,
+				h,
+				fill: i === r.daily.length - 1 ? '#B9741F' : '#16324B'
+			};
+		})
+	);
+
+	const areaColors = ['var(--primary)', '#2F5D7C', '#4A6B4F', '#8A5A34', '#6B4A6E', '#7C5A2F'];
+	const topAreas = $derived(r.areas.slice(0, 6));
+
+	function signed(n: number, suffix = ''): string {
+		const v = Math.round(n * 10) / 10;
+		return `${v > 0 ? '▲ ' : v < 0 ? '▼ ' : ''}${Math.abs(v)}${suffix}`;
+	}
+
+	function printReport() {
+		if (typeof window !== 'undefined') window.print();
+	}
+</script>
+
+<svelte:head>
+	<title>التقارير · شركة النور للتوصيل</title>
+</svelte:head>
+
+<AppShell title="التقارير" crumb="المال · التقارير" active="reports">
+	<div class="page">
+		<div class="phead">
+			<div>
+				<h2>التقارير</h2>
+				<div class="sub">
+					آخر {formatNumber(days)} يوم · {formatNumber(branchCount)} فروع · كل الأرقام من القيود والشحنات
+					المسجلة
+				</div>
+			</div>
+			<div class="act no-print">
+				<div class="seg">
+					<a href={resolve(`/admin/reports?days=7${data.branch ? `&branch=${data.branch}` : ''}`)}>
+						<button class={days === 7 ? 'on' : ''}>7 أيام</button>
+					</a>
+					<a href={resolve(`/admin/reports?days=14${data.branch ? `&branch=${data.branch}` : ''}`)}>
+						<button class={days === 14 ? 'on' : ''}>14 يوم</button>
+					</a>
+					<a href={resolve(`/admin/reports?days=30${data.branch ? `&branch=${data.branch}` : ''}`)}>
+						<button class={days === 30 ? 'on' : ''}>30 يوم</button>
+					</a>
+				</div>
+				<button class="btn" type="button" onclick={printReport}>
+					<svg
+						width="14"
+						height="14"
+						viewBox="0 0 16 16"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M8 3v7M5 7.4L8 10.4l3-3M3 12.8h10" />
+					</svg>
+					PDF
+				</button>
+			</div>
+		</div>
+
+		<div class="g4 grid" style="margin-bottom:12px">
+			<div class="kpi">
+				<div class="lab">معدل التسليم</div>
+				<div class="val">{r.kpis.deliveryRate.toFixed(1)}<span class="u">%</span></div>
+				<div class="foot">
+					<span class="delta {r.kpis.deliveryRateDeltaPts >= 0 ? 'up' : 'down'}" dir="ltr">
+						{signed(r.kpis.deliveryRateDeltaPts, '%')}
+					</span><span>عن الفترة السابقة</span>
+				</div>
+			</div>
+			<div class="kpi">
+				<div class="lab">متوسط زمن التسليم</div>
+				<div class="val">
+					{r.kpis.avgDeliveryHours.toFixed(1)}<span class="u">ساعة</span>
+				</div>
+				<div class="foot">
+					<span>
+						{r.kpis.avgDeliveryDeltaHours <= 0
+							? `أسرع بـ ${Math.abs(r.kpis.avgDeliveryDeltaHours).toFixed(1)} ساعة من الفترة السابقة`
+							: `أبطأ بـ ${r.kpis.avgDeliveryDeltaHours.toFixed(1)} ساعة من الفترة السابقة`}
+					</span>
+				</div>
+			</div>
+			<div class="kpi">
+				<div class="lab">
+					<svg
+						width="13"
+						height="13"
+						viewBox="0 0 16 16"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M2.2 4.6h11.6v6.8H2.2zM8 9.6a1.6 1.6 0 100-3.2 1.6 1.6 0 000 3.2z" />
+					</svg><span>متوسط التحصيل</span>
+				</div>
+				<div class="val">{formatNumber(r.kpis.avgCod)}<span class="u">د.ع</span></div>
+				<div class="foot">
+					<span>
+						{formatNumber(r.kpis.totalShipments)} شحنة · {formatNumber(r.kpis.deliveredCount)} مسلمة
+					</span>
+				</div>
+			</div>
+			<div class="kpi">
+				<div class="lab">معدل تعذر التسليم</div>
+				<div class="val">{r.kpis.failureRate.toFixed(1)}<span class="u">%</span></div>
+				<div class="foot">
+					<span>
+						{r.kpis.failureRateDeltaPts <= 0
+							? `أقل بـ ${Math.abs(r.kpis.failureRateDeltaPts).toFixed(1)} نقطة عن الفترة السابقة`
+							: `أعلى بـ ${r.kpis.failureRateDeltaPts.toFixed(1)} نقطة عن الفترة السابقة`}
+					</span>
+				</div>
+			</div>
+		</div>
+
+		<div class="split">
+			<div class="grid" style="gap:12px">
+				<section class="card">
+					<div class="card-hd">
+						<h3>الشحنات اليومية</h3>
+						<span class="sub">{formatNumber(days)} يوم</span>
+						<div class="r"></div>
+					</div>
+					<div class="card-bd">
+						<div dir="ltr" style="margin-top:2px">
+							<svg
+								viewBox="0 0 744 150"
+								width="100%"
+								height="150"
+								style="display:block"
+								role="img"
+								aria-label="الشحنات اليومية"
+							>
+								{#each bars as b (b.key)}
+									<rect
+										x={b.x.toFixed(1)}
+										y={b.y.toFixed(1)}
+										width={barW.toFixed(1)}
+										height={b.h.toFixed(1)}
+										rx="3"
+										fill={b.fill}
+									>
+										<title>{b.label}: {b.registered} شحنة</title>
+									</rect>
+								{/each}
+							</svg>
+						</div>
+						<div
+							dir="ltr"
+							style="display:flex;justify-content:space-between;font-size:10px;color:var(--ink-400);margin-top:6px"
+						>
+							{#each r.daily as d, i (d.key)}
+								<span>{days <= 14 || i % 3 === 0 || i === r.daily.length - 1 ? d.label : ''}</span>
+							{/each}
+						</div>
+						<div class="legend" style="margin-top:10px">
+							<span><i style="background:var(--primary)"></i>شحنات مسجلة</span>
+							<span><i style="background:var(--brand)"></i>اليوم</span>
+							<span>الجمعة والسبت صفر · الفرع مغلق</span>
+						</div>
+					</div>
+				</section>
+
+				<section class="card">
+					<div class="card-hd">
+						<h3>أداء الفروع</h3>
+						<div class="r"></div>
+					</div>
+					<div class="card-bd flush">
+						<table class="tbl compact">
+							<thead>
+								<tr>
+									<th>الفرع</th>
+									<th class="ta-end">شحنات</th>
+									<th class="ta-end">تم التسليم</th>
+									<th class="ta-end">تعذر</th>
+									<th class="ta-end">المعدل</th>
+									<th class="ta-end">تحصيل COD</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each r.branches as b (b.id)}
+									<tr>
+										<td class="b">
+											<a href={resolve(`/admin/branch?branch=${b.id}`)}>{b.name}</a>
+										</td>
+										<td class="ta-end">{formatNumber(b.shipments)}</td>
+										<td class="ta-end">{formatNumber(b.delivered)}</td>
+										<td class="ta-end">{formatNumber(b.failed)}</td>
+										<td class="ta-end">{b.rate.toFixed(1)}%</td>
+										<td class="ta-end b">
+											<span class="amount">
+												<bdi>{formatNumber(b.cod)}</bdi><span class="cur">د.ع</span>
+											</span>
+										</td>
+									</tr>
+								{:else}
+									<tr>
+										<td colspan="6"><div class="empty">لا توجد بيانات فروع في هذه الفترة.</div></td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				</section>
+			</div>
+
+			<div class="grid" style="gap:12px">
+				<section class="card">
+					<div class="card-hd">
+						<h3>توزيع المناطق</h3>
+						<div class="r"><span class="tag">حسب الوجهة</span></div>
+					</div>
+					<div class="card-bd">
+						<div style="display:flex;flex-direction:column;gap:10px">
+							{#each topAreas as a, i (a.name)}
+								<div>
+									<div style="display:flex;font-size:11.5px;margin-bottom:3px">
+										<span>{a.name}</span>
+										<span style="margin-inline-start:auto" class="b">{a.sharePct.toFixed(0)}%</span>
+									</div>
+									<div class="bar thin">
+										<i
+											style={`width:${Math.max(2, a.sharePct)}%;background:${areaColors[i % areaColors.length]}`}
+										></i>
+									</div>
+								</div>
+							{:else}
+								<div class="empty">لا توجد شحنات في هذه الفترة.</div>
+							{/each}
+						</div>
+					</div>
+				</section>
+
+				<section class="card">
+					<div class="card-hd">
+						<h3>أعلى التجار</h3>
+						<div class="r"></div>
+					</div>
+					<div class="card-bd flush">
+						<table class="tbl compact">
+							<thead>
+								<tr>
+									<th>التاجر</th>
+									<th class="ta-end">شحنات</th>
+									<th class="ta-end">مستحق</th>
+									<th class="ta-end">معدل التسليم</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each r.merchants as m (m.id)}
+									<tr>
+										<td class="b">{m.name}</td>
+										<td class="ta-end">{formatNumber(m.shipments)}</td>
+										<td class="ta-end">
+											<span class="amount">
+												<bdi>{formatNumber(m.payable)}</bdi><span class="cur">د.ع</span>
+											</span>
+										</td>
+										<td class="ta-end">{m.deliveryRate.toFixed(1)}%</td>
+									</tr>
+								{:else}
+									<tr>
+										<td colspan="4"><div class="empty">لا توجد بيانات تجار.</div></td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				</section>
+			</div>
+		</div>
+	</div>
+	<div
+		class="foot-note"
+		style="padding:0 22px 18px;font-size:11px;color:var(--ink-400);text-align:center"
+	>
+		كل الأوقات بتوقيت بغداد (UTC+3) · البيانات المعروضة من قاعدة بيانات التشغيل
+	</div>
+</AppShell>
+
+<style>
+	@media print {
+		:global(.side),
+		:global(.top),
+		.no-print {
+			display: none !important;
+		}
+		:global(.main) {
+			margin: 0 !important;
+		}
+		:global(.page) {
+			padding: 0 !important;
+		}
+	}
+</style>

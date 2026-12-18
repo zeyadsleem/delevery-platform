@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import { calculateQuote, type RateCardInput } from './pricing';
+import {
+	assertTransition,
+	allowedTransitions,
+	canTransition,
+	dispatchColumnFor,
+	statusLabel,
+	TransitionError,
+	type ShipmentStatus
+} from '#lib/domain/state-machine.ts';
+import { buildSettlementLines, LedgerError, validateJournalLines, type DraftLine } from './ledger';
+
+const rate: RateCardInput = {
+	baseFee: 5000,
+	codFeeBps: 250,
+	returnFee: 2000,
+	weightIncludedG: 1000,
+	extraKgFee: 1000
+};
+
+describe('calculateQuote', () => {
+	it('charges base fee only within included weight and no COD', () => {
+		const q = calculateQuote({ rate, codAmount: 0, weightGrams: 800 });
+		expect(q.extraKg).toBe(0);
+		expect(q.weightFee).toBe(0);
+		expect(q.codFee).toBe(0);
+		expect(q.totalFee).toBe(5000);
+		expect(q.lines.map((l) => l.key)).toEqual(['base']);
+	});
+
+	it('rounds extra weight up to the next kilogram', () => {
+		const q = calculateQuote({ rate, codAmount: 0, weightGrams: 1001 });
+		expect(q.extraKg).toBe(1);
+		expect(q.weightFee).toBe(1000);
+		expect(q.totalFee).toBe(6000);
+	});
+
+	it('charges weight and 2.5% COD fee and leaves return fee out of total', () => {
+		const q = calculateQuote({ rate, codAmount: 50000, weightGrams: 3200 });
+		expect(q.extraKg).toBe(3);
+		expect(q.weightFee).toBe(3000);
+		expect(q.codFee).toBe(1250);
+		expect(q.totalFee).toBe(9250);
+		expect(q.returnFee).toBe(2000);
+		expect(q.lines.map((l) => l.key)).toEqual(['base', 'weight', 'cod']);
+	});
+
+	it('clamps negative inputs to zero', () => {
+		const q = calculateQuote({ rate, codAmount: -100, weightGrams: -50 });
+		expect(q.codAmount).toBe(0);
+		expect(q.weightGrams).toBe(0);
+		expect(q.totalFee).toBe(5000);
+	});
+});
+
+describe('assertTransition', () => {
+	it('allows valid forward transitions', () => {
+		expect(canTransition('registered', 'picked_up')).toBe(true);
+		expect(() => assertTransition('BGD-1', 'out_for_delivery', 'delivered')).not.toThrow();
+	});
+
+	it('throws a 409 TransitionError with allowed targets', () => {
+		try {
+			assertTransition('BGD-000101', 'registered', 'delivered');
+			expect.unreachable('should throw');
+		} catch (err) {
+			expect(err).toBeInstanceOf(TransitionError);
+			const e = err as TransitionError;
+			expect(e.status).toBe(409);
+			expect(e.code).toBe('invalid_transition');
+			expect(e.from).toBe('registered');
+			expect(e.to).toBe('delivered');
+			expect(e.allowed).toEqual(allowedTransitions('registered'));
+			expect(e.message).toContain('BGD-000101');
+		}
+	});
+
+	it('treats terminal statuses as having no outgoing transitions', () => {
+		for (const terminal of ['delivered', 'returned', 'cancelled'] as ShipmentStatus[]) {
+			expect(allowedTransitions(terminal)).toEqual([]);
+		}
+	});
+
+	it('maps statuses to labels and dispatch columns', () => {
+		expect(statusLabel('out_for_delivery')).toBe('مع المندوب');
+		expect(dispatchColumnFor('picked_up')).toBe('branch');
+		expect(dispatchColumnFor('delivered')).toBeNull();
+	});
+});
+
+describe('validateJournalLines', () => {
+	it('accepts balanced entries and returns the total', () => {
+		const lines: DraftLine[] = [
+			{ accountCode: '1020', debit: 15000, credit: 0 },
+			{ accountCode: '1010', debit: 0, credit: 15000 }
+		];
+		expect(validateJournalLines(lines)).toBe(15000);
+	});
+
+	it('rejects too few lines, unknown accounts, mixed/zero lines and imbalance', () => {
+		expect(() =>
+			validateJournalLines([{ accountCode: '1010', debit: 10, credit: 0 }])
+		).toThrowError(LedgerError);
+		expect(() =>
+			validateJournalLines([
+				{ accountCode: '9999', debit: 10, credit: 0 },
+				{ accountCode: '1010', debit: 0, credit: 10 }
+			])
+		).toThrowError(LedgerError);
+		expect(() =>
+			validateJournalLines([
+				{ accountCode: '1010', debit: 10, credit: 0 },
+				{ accountCode: '1010', debit: 0, credit: 10 }
+			])
+		).not.toThrow();
+		expect(() =>
+			validateJournalLines([
+				{ accountCode: '1010', debit: 10, credit: 10 },
+				{ accountCode: '1010', debit: 0, credit: 0 }
+			])
+		).toThrowError(LedgerError);
+		expect(() =>
+			validateJournalLines([
+				{ accountCode: '1010', debit: -5, credit: 0 },
+				{ accountCode: '1010', debit: 0, credit: -5 }
+			])
+		).toThrowError(LedgerError);
+		expect(() =>
+			validateJournalLines([
+				{ accountCode: '1020', debit: 100, credit: 0 },
+				{ accountCode: '1010', debit: 0, credit: 90 }
+			])
+		).toThrowError(/غير متوازن/);
+	});
+
+	it('builds balanced settlement lines for positive collected COD', () => {
+		const lines = buildSettlementLines({
+			collected: 50000,
+			fees: 3250,
+			net: 46750,
+			merchantId: 'm_rahma',
+			branchId: 'br_krd'
+		});
+		expect(lines.length).toBeGreaterThanOrEqual(2);
+		expect(validateJournalLines(lines)).toBe(50000);
+	});
+});

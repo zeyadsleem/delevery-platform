@@ -1,0 +1,643 @@
+import { and, desc, eq, sql } from 'drizzle-orm';
+import type { Db } from '../db/index';
+import {
+	areas,
+	branches,
+	couriers,
+	merchants,
+	rateCards,
+	shipmentEvents,
+	shipments
+} from '../db/schema';
+import { HOUR_MS, formatDateTime } from '#lib/domain/clock.ts';
+import { generateTrackingToken, randomId } from '../domain/ids';
+import {
+	buildDeliveryLines,
+	buildHandoverLines,
+	buildReturnLines,
+	getCourierCustody,
+	postJournal
+} from '../domain/ledger';
+import { calculateQuote } from '../domain/pricing';
+import { assertTransition, statusLabel, type ShipmentStatus } from '#lib/domain/state-machine.ts';
+import { recordAudit } from './audit';
+import { enqueueNotification } from './notifications';
+import { ServiceError, type Actor } from './types';
+import { dispatchWebhookEvent } from './webhooks';
+
+export type Shipment = typeof shipments.$inferSelect;
+export type ShipmentEvent = typeof shipmentEvents.$inferSelect;
+
+const STATUS_TEMPLATE: Partial<Record<ShipmentStatus, string>> = {
+	registered: 'shipment_registered',
+	picked_up: 'shipment_picked_up',
+	in_transit: 'shipment_in_transit',
+	arrived_branch: 'shipment_arrived_branch',
+	out_for_delivery: 'shipment_out_for_delivery',
+	delivered: 'shipment_delivered',
+	failed_delivery: 'shipment_failed',
+	returned: 'shipment_returned'
+};
+
+/** Courier wage per delivered shipment (long-haul destinations pay more). */
+export function courierFeeForBranch(destBranchId: string): number {
+	return destBranchId === 'br_bsr' || destBranchId === 'br_njf' ? 1500 : 1000;
+}
+
+export async function nextShipmentCode(db: Db): Promise<string> {
+	const rows = await db
+		.select({ code: shipments.code })
+		.from(shipments)
+		.where(sql`${shipments.code} like 'BGD-%'`);
+	let max = 0;
+	for (const r of rows) {
+		const m = /^BGD-(\d+)$/.exec(r.code);
+		if (m) max = Math.max(max, Number(m[1]));
+	}
+	return `BGD-${String(max + 1).padStart(6, '0')}`;
+}
+
+async function uniqueTrackingToken(db: Db): Promise<string> {
+	for (let i = 0; i < 5; i++) {
+		const token = generateTrackingToken();
+		const [existing] = await db
+			.select({ id: shipments.id })
+			.from(shipments)
+			.where(eq(shipments.trackingToken, token))
+			.limit(1);
+		if (!existing) return token;
+	}
+	throw new ServiceError('تعذر توليد رمز تتبع فريد', 'internal_error', 500);
+}
+
+export async function getShipmentById(db: Db, id: string): Promise<Shipment | null> {
+	const [row] = await db.select().from(shipments).where(eq(shipments.id, id)).limit(1);
+	return row ?? null;
+}
+
+export async function getShipmentByCode(db: Db, code: string): Promise<Shipment | null> {
+	const [row] = await db
+		.select()
+		.from(shipments)
+		.where(eq(shipments.code, code.trim().toUpperCase()))
+		.limit(1);
+	return row ?? null;
+}
+
+export async function getShipmentByToken(db: Db, token: string): Promise<Shipment | null> {
+	const [row] = await db
+		.select()
+		.from(shipments)
+		.where(eq(shipments.trackingToken, token.trim().toUpperCase()))
+		.limit(1);
+	return row ?? null;
+}
+
+export async function findShipment(db: Db, idOrCode: string): Promise<Shipment | null> {
+	const byId = await getShipmentById(db, idOrCode);
+	if (byId) return byId;
+	return getShipmentByCode(db, idOrCode);
+}
+
+async function templateVarsFor(db: Db, sh: Shipment): Promise<Record<string, string | number>> {
+	const [[merchant], [area]] = await Promise.all([
+		db.select().from(merchants).where(eq(merchants.id, sh.merchantId)).limit(1),
+		db.select().from(areas).where(eq(areas.id, sh.areaId)).limit(1)
+	]);
+	return {
+		code: sh.code,
+		recipient: sh.recipientName,
+		merchant: merchant?.name ?? 'شركة النور للتوصيل',
+		amount: sh.codAmount,
+		fee: sh.totalFee,
+		token: sh.trackingToken,
+		time: formatDateTime(sh.createdAt),
+		area: area?.name ?? '',
+		phone: '0770 000 1000',
+		reason: sh.failureReason ?? 'تعذر التسليم'
+	};
+}
+
+async function notifyForStatus(db: Db, sh: Shipment, to: ShipmentStatus): Promise<void> {
+	const key = STATUS_TEMPLATE[to];
+	if (!key) return;
+	try {
+		const vars = await templateVarsFor(db, sh);
+		await enqueueNotification(db, {
+			templateKey: key,
+			recipient: sh.recipientPhone,
+			recipientName: sh.recipientName,
+			shipmentId: sh.id,
+			vars
+		});
+	} catch (error) {
+		console.error('[shipments] notification failed', error);
+	}
+}
+
+export type CreateShipmentInput = {
+	merchantId: string;
+	areaId: string;
+	recipientName: string;
+	recipientPhone: string;
+	recipientAddress: string;
+	codAmount?: number;
+	weightGrams?: number;
+	orderRef?: string;
+	idempotencyKey?: string | null;
+};
+
+export async function createShipment(
+	db: Db,
+	input: CreateShipmentInput,
+	actor: Actor
+): Promise<{ shipment: Shipment; created: boolean }> {
+	const recipientName = (input.recipientName ?? '').trim();
+	const recipientPhone = (input.recipientPhone ?? '').trim();
+	const recipientAddress = (input.recipientAddress ?? '').trim();
+	const codAmount = Math.round(Number(input.codAmount ?? 0));
+	const weightGrams = Math.round(Number(input.weightGrams ?? 500));
+
+	if (recipientName.length < 2) {
+		throw new ServiceError('اسم المستلم مطلوب', 'validation_error', 422);
+	}
+	if (!/^[0-9+\s-]{9,18}$/.test(recipientPhone)) {
+		throw new ServiceError('رقم هاتف المستلم غير صالح', 'validation_error', 422);
+	}
+	if (recipientAddress.length < 3) {
+		throw new ServiceError('عنوان المستلم مطلوب', 'validation_error', 422);
+	}
+	if (!Number.isFinite(codAmount) || codAmount < 0 || codAmount > 50_000_000) {
+		throw new ServiceError('مبلغ التحصيل غير صالح', 'validation_error', 422);
+	}
+	if (!Number.isFinite(weightGrams) || weightGrams < 1 || weightGrams > 100_000) {
+		throw new ServiceError('الوزن غير صالح', 'validation_error', 422);
+	}
+
+	const idempotencyKey = input.idempotencyKey?.trim() || null;
+	if (idempotencyKey) {
+		const [existing] = await db
+			.select()
+			.from(shipments)
+			.where(
+				and(
+					eq(shipments.idempotencyKey, idempotencyKey),
+					eq(shipments.merchantId, input.merchantId)
+				)
+			)
+			.limit(1);
+		if (existing) return { shipment: existing, created: false };
+	}
+
+	const [merchant] = await db
+		.select()
+		.from(merchants)
+		.where(eq(merchants.id, input.merchantId))
+		.limit(1);
+	if (!merchant) throw new ServiceError('التاجر غير موجود', 'merchant_not_found', 404);
+
+	const [area] = await db.select().from(areas).where(eq(areas.id, input.areaId)).limit(1);
+	if (!area) throw new ServiceError('المنطقة غير موجودة', 'area_not_found', 404);
+	const [rate] = await db.select().from(rateCards).where(eq(rateCards.areaId, area.id)).limit(1);
+	if (!rate) throw new ServiceError('لا توجد تعريفة لهذه المنطقة', 'rate_missing', 422);
+
+	const quote = calculateQuote({
+		rate: {
+			baseFee: rate.baseFee,
+			codFeeBps: rate.codFeeBps,
+			returnFee: rate.returnFee,
+			weightIncludedG: rate.weightIncludedG,
+			extraKgFee: rate.extraKgFee
+		},
+		codAmount,
+		weightGrams
+	});
+	const deliveryFee = quote.baseFee + quote.weightFee;
+	const totalFee = deliveryFee + quote.codFee;
+	const now = Date.now();
+	const id = randomId('sh', 12);
+	const code = await nextShipmentCode(db);
+	const trackingToken = await uniqueTrackingToken(db);
+
+	const row: Shipment = {
+		id,
+		code,
+		trackingToken,
+		merchantId: merchant.id,
+		orderRef: (input.orderRef ?? '').trim(),
+		branchId: merchant.branchId,
+		destBranchId: area.branchId,
+		areaId: area.id,
+		recipientName,
+		recipientPhone,
+		recipientAddress,
+		codAmount: quote.codAmount,
+		deliveryFee,
+		codFee: quote.codFee,
+		returnFee: quote.returnFee,
+		totalFee,
+		weightGrams: quote.weightGrams,
+		status: 'registered',
+		assignedCourierId: null,
+		linehaulId: null,
+		attempts: 0,
+		failureReason: null,
+		idempotencyKey,
+		createdBy: actor.name,
+		createdAt: now,
+		pickedUpAt: null,
+		deliveredAt: null,
+		statusChangedAt: now,
+		updatedAt: now
+	};
+	await db.insert(shipments).values(row);
+	await db.insert(shipmentEvents).values({
+		id: randomId('evt', 10),
+		shipmentId: id,
+		type: 'registered',
+		fromStatus: null,
+		toStatus: 'registered',
+		actorId: actor.id ?? null,
+		actorName: actor.name,
+		actorRole: actor.role,
+		branchId: merchant.branchId,
+		courierId: null,
+		note: input.orderRef ? `مرجع الطلب ${input.orderRef}` : '',
+		payload: { totalFee, codAmount: quote.codAmount },
+		createdAt: now
+	});
+	await recordAudit(db, {
+		category: 'shipment',
+		title: `تسجيل شحنة جديدة ${code}`,
+		pill: 'info',
+		actor,
+		note: `الشحنة ${code} — ${recipientName} · ${area.name}`,
+		after: { code, status: 'registered', codAmount, totalFee }
+	});
+	await notifyForStatus(db, row, 'registered');
+	try {
+		await dispatchWebhookEvent(
+			db,
+			'order.created',
+			{
+				shipmentCode: code,
+				status: 'registered',
+				codAmount,
+				totalFee,
+				merchant: merchant.name
+			},
+			code
+		);
+	} catch (error) {
+		console.error('[shipments] webhook failed', error);
+	}
+	return { shipment: row, created: true };
+}
+
+export type TransitionInput = {
+	shipmentId: string;
+	to: ShipmentStatus;
+	actor: Actor;
+	note?: string;
+	courierId?: string | null;
+	failureReason?: string | null;
+	at?: number;
+};
+
+export async function transitionShipment(db: Db, input: TransitionInput): Promise<Shipment> {
+	const shipment = await getShipmentById(db, input.shipmentId);
+	if (!shipment) throw new ServiceError('الشحنة غير موجودة', 'not_found', 404);
+
+	const from = shipment.status as ShipmentStatus;
+	const to = input.to;
+	// Throws TransitionError (409 + allowed statuses) when the move is not allowed.
+	assertTransition(shipment.code, from, to);
+
+	const now = input.at ?? Date.now();
+	const updates: Partial<Shipment> = {
+		status: to,
+		statusChangedAt: now,
+		updatedAt: now
+	};
+
+	const courierId = input.courierId ?? shipment.assignedCourierId ?? null;
+	if (to === 'out_for_delivery') {
+		if (!courierId) {
+			throw new ServiceError(
+				'يجب تحديد المندوب قبل نقل الشحنة إلى «مع المندوب»',
+				'not_assigned',
+				422
+			);
+		}
+		const [courier] = await db.select().from(couriers).where(eq(couriers.id, courierId)).limit(1);
+		if (!courier) throw new ServiceError('المندوب غير موجود', 'courier_not_found', 404);
+		updates.assignedCourierId = courierId;
+	}
+	if (to === 'picked_up' && shipment.pickedUpAt == null) updates.pickedUpAt = now;
+	if (to === 'delivered') {
+		if (!shipment.assignedCourierId) {
+			throw new ServiceError('الشحنة غير مسندة إلى مندوب', 'not_assigned', 422);
+		}
+		updates.deliveredAt = now;
+		updates.failureReason = null;
+	}
+	if (to === 'failed_delivery') {
+		updates.attempts = shipment.attempts + 1;
+		updates.failureReason = input.failureReason?.trim() || 'تعذر التسليم';
+	}
+
+	await db.update(shipments).set(updates).where(eq(shipments.id, shipment.id));
+	const updated: Shipment = { ...shipment, ...updates };
+	const courierActorId = courierId ?? null;
+
+	await db.insert(shipmentEvents).values({
+		id: randomId('evt', 10),
+		shipmentId: shipment.id,
+		type: to,
+		fromStatus: from,
+		toStatus: to,
+		actorId: input.actor.id ?? null,
+		actorName: input.actor.name,
+		actorRole: input.actor.role,
+		branchId:
+			to === 'delivered' || to === 'failed_delivery' ? shipment.destBranchId : shipment.branchId,
+		courierId: courierActorId,
+		note: input.note ?? (to === 'failed_delivery' ? (updated.failureReason ?? '') : ''),
+		payload: null,
+		createdAt: now
+	});
+
+	if (to === 'delivered') {
+		const courierFee = courierFeeForBranch(shipment.destBranchId);
+		const lines = buildDeliveryLines({
+			cod: shipment.codAmount,
+			deliveryFee: shipment.deliveryFee,
+			codFee: shipment.codFee,
+			courierFee,
+			merchantId: shipment.merchantId,
+			courierId: shipment.assignedCourierId!,
+			branchId: shipment.destBranchId,
+			code: shipment.code
+		});
+		await postJournal(db, {
+			description: `تسليم الشحنة ${shipment.code} — ${shipment.recipientName}`,
+			refType: 'shipment_delivery',
+			refId: shipment.id,
+			branchId: shipment.destBranchId,
+			postedBy: input.actor.name,
+			postedAt: now,
+			lines
+		});
+		try {
+			await dispatchWebhookEvent(
+				db,
+				'shipment.delivered',
+				{ shipmentCode: shipment.code, status: 'delivered', codAmount: shipment.codAmount },
+				shipment.code
+			);
+		} catch (error) {
+			console.error('[shipments] webhook failed', error);
+		}
+	}
+
+	if (to === 'returned') {
+		const lines = buildReturnLines({
+			returnFee: shipment.returnFee,
+			merchantId: shipment.merchantId,
+			branchId: shipment.destBranchId,
+			code: shipment.code
+		});
+		if (lines.length) {
+			await postJournal(db, {
+				description: `أجرة إرجاع الشحنة ${shipment.code}`,
+				refType: 'shipment_return',
+				refId: shipment.id,
+				branchId: shipment.destBranchId,
+				postedBy: input.actor.name,
+				postedAt: now,
+				lines
+			});
+		}
+		try {
+			await dispatchWebhookEvent(
+				db,
+				'shipment.returned',
+				{ shipmentCode: shipment.code, status: 'returned' },
+				shipment.code
+			);
+		} catch (error) {
+			console.error('[shipments] webhook failed', error);
+		}
+	}
+
+	if (to === 'failed_delivery') {
+		try {
+			await dispatchWebhookEvent(
+				db,
+				'shipment.failed',
+				{
+					shipmentCode: shipment.code,
+					status: 'failed_delivery',
+					reason: updated.failureReason ?? ''
+				},
+				shipment.code
+			);
+		} catch (error) {
+			console.error('[shipments] webhook failed', error);
+		}
+	}
+
+	await notifyForStatus(db, updated, to);
+
+	const failed = to === 'failed_delivery';
+	await recordAudit(db, {
+		category: 'shipment',
+		title: `نقل الشحنة ${shipment.code} إلى «${statusLabel(to)}»`,
+		pill: to === 'delivered' ? 'success' : failed ? 'failed' : 'change',
+		actor: input.actor,
+		note: input.note ?? `الشحنة ${shipment.code} — ${shipment.recipientName}`,
+		before: { status: from },
+		after: { status: to }
+	});
+
+	return updated;
+}
+
+/** Assigns a courier and moves the shipment to «مع المندوب». */
+export async function assignCourierToShipment(
+	db: Db,
+	shipmentId: string,
+	courierId: string,
+	actor: Actor
+): Promise<Shipment> {
+	return transitionShipment(db, {
+		shipmentId,
+		to: 'out_for_delivery',
+		actor,
+		courierId,
+		note: 'توزيع على المندوب'
+	});
+}
+
+export async function courierDeliver(
+	db: Db,
+	shipmentId: string,
+	courier: { id: string; name: string },
+	actor: Actor,
+	note = ''
+): Promise<Shipment> {
+	const shipment = await getShipmentById(db, shipmentId);
+	if (!shipment) throw new ServiceError('الشحنة غير موجودة', 'not_found', 404);
+	if (shipment.assignedCourierId !== courier.id) {
+		throw new ServiceError('الشحنة غير مسندة إلى هذا المندوب', 'not_assigned', 403);
+	}
+	return transitionShipment(db, {
+		shipmentId,
+		to: 'delivered',
+		actor: { ...actor, courierId: courier.id, name: actor.name || courier.name },
+		note: note || 'تم التسليم واستلام المبلغ'
+	});
+}
+
+export async function courierFailDelivery(
+	db: Db,
+	shipmentId: string,
+	courier: { id: string; name: string },
+	reason: string,
+	actor: Actor
+): Promise<Shipment> {
+	const shipment = await getShipmentById(db, shipmentId);
+	if (!shipment) throw new ServiceError('الشحنة غير موجودة', 'not_found', 404);
+	if (shipment.assignedCourierId !== courier.id) {
+		throw new ServiceError('الشحنة غير مسندة إلى هذا المندوب', 'not_assigned', 403);
+	}
+	const cleanReason = reason.trim();
+	if (cleanReason.length < 2) {
+		throw new ServiceError('سبب تعذر التسليم مطلوب', 'validation_error', 422);
+	}
+	return transitionShipment(db, {
+		shipmentId,
+		to: 'failed_delivery',
+		actor: { ...actor, courierId: courier.id, name: actor.name || courier.name },
+		note: cleanReason,
+		failureReason: cleanReason
+	});
+}
+
+/** Courier hands collected cash over to their branch; posts the ledger entry. */
+export async function courierHandover(
+	db: Db,
+	input: { courierId: string; amount: number },
+	actor: Actor
+): Promise<{ entryNo: string; amount: number }> {
+	const amount = Math.round(Number(input.amount));
+	if (!Number.isFinite(amount) || amount <= 0) {
+		throw new ServiceError('مبلغ التوريد يجب أن يكون أكبر من صفر', 'validation_error', 422);
+	}
+	const [courier] = await db
+		.select()
+		.from(couriers)
+		.where(eq(couriers.id, input.courierId))
+		.limit(1);
+	if (!courier) throw new ServiceError('المندوب غير موجود', 'not_found', 404);
+	const custody = await getCourierCustody(db);
+	const held = custody.get(courier.id) ?? 0;
+	if (amount > held) {
+		throw new ServiceError(
+			`المبلغ أكبر من العهدة الحالية (${held} د.ع)`,
+			'insufficient_custody',
+			422
+		);
+	}
+	const entry = await postJournal(db, {
+		description: `توريد عهدة نقدية من المندوب ${courier.name}`,
+		refType: 'courier_handover',
+		refId: courier.id,
+		branchId: courier.branchId,
+		postedBy: actor.name,
+		lines: buildHandoverLines({
+			amount,
+			courierId: courier.id,
+			branchId: courier.branchId
+		})
+	});
+	await recordAudit(db, {
+		category: 'money',
+		title: `توريد عهدة من المندوب ${courier.name}`,
+		pill: 'sensitive',
+		actor,
+		note: `مبلغ ${amount} د.ع — قيد ${entry.entryNo}`,
+		meta: { courierId: courier.id, amount, entryNo: entry.entryNo }
+	});
+	return { entryNo: entry.entryNo, amount };
+}
+
+export async function updateCourierPosition(
+	db: Db,
+	input: { courierId: string; lat: number; lng: number }
+): Promise<void> {
+	const lat = Number(input.lat);
+	const lng = Number(input.lng);
+	if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+		throw new ServiceError('خط العرض غير صالح', 'validation_error', 422);
+	}
+	if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+		throw new ServiceError('خط الطول غير صالح', 'validation_error', 422);
+	}
+	const [courier] = await db
+		.select()
+		.from(couriers)
+		.where(eq(couriers.id, input.courierId))
+		.limit(1);
+	if (!courier) throw new ServiceError('المندوب غير موجود', 'not_found', 404);
+	await db
+		.update(couriers)
+		.set({ lat, lng, lastPingAt: Date.now() })
+		.where(eq(couriers.id, courier.id));
+}
+
+export async function getShipmentTimeline(db: Db, shipmentId: string): Promise<ShipmentEvent[]> {
+	return db
+		.select()
+		.from(shipmentEvents)
+		.where(eq(shipmentEvents.shipmentId, shipmentId))
+		.orderBy(desc(shipmentEvents.createdAt));
+}
+
+/** Older than this with no movement = stale for the dashboard's attention list. */
+export const STALE_HOURS = 48;
+export const STALE_MS = STALE_HOURS * HOUR_MS;
+
+export type ShipmentDetail = {
+	shipment: Shipment;
+	merchant: typeof merchants.$inferSelect | null;
+	area: typeof areas.$inferSelect | null;
+	originBranch: typeof branches.$inferSelect | null;
+	destBranch: typeof branches.$inferSelect | null;
+	courier: typeof couriers.$inferSelect | null;
+	events: ShipmentEvent[];
+};
+
+export async function getShipmentDetail(db: Db, idOrCode: string): Promise<ShipmentDetail | null> {
+	const shipment = await findShipment(db, idOrCode);
+	if (!shipment) return null;
+	const [[merchant], [area], [originBranch], [destBranch], [courier], events] = await Promise.all([
+		db.select().from(merchants).where(eq(merchants.id, shipment.merchantId)).limit(1),
+		db.select().from(areas).where(eq(areas.id, shipment.areaId)).limit(1),
+		db.select().from(branches).where(eq(branches.id, shipment.branchId)).limit(1),
+		db.select().from(branches).where(eq(branches.id, shipment.destBranchId)).limit(1),
+		shipment.assignedCourierId
+			? db.select().from(couriers).where(eq(couriers.id, shipment.assignedCourierId)).limit(1)
+			: Promise.resolve([]),
+		getShipmentTimeline(db, shipment.id)
+	]);
+	return {
+		shipment,
+		merchant: merchant ?? null,
+		area: area ?? null,
+		originBranch: originBranch ?? null,
+		destBranch: destBranch ?? null,
+		courier: courier ?? null,
+		events
+	};
+}
