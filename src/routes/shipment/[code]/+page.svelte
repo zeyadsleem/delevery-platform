@@ -84,6 +84,9 @@
 						رحلة النقل
 					</a>
 				{/if}
+				<a class="s-btn" href={resolve('/shipment/[code]/waybill', { code: s.code })} use:press>
+					طباعة بوليصة
+				</a>
 				<a class="s-btn" href={resolve('/admin/dispatch')} use:press>إلى اللوحة</a>
 			</div>
 		</div>

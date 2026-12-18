@@ -1,0 +1,244 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import type { PageProps } from './$types';
+	import { formatDateTime, formatNumber } from '#lib/format.ts';
+	import { press } from '#lib/motion.ts';
+
+	let { data }: PageProps = $props();
+	const s = $derived(data.detail.shipment);
+	const d = $derived(data.detail);
+	const weightKg = $derived((s.weightGrams / 1000).toFixed(s.weightGrams % 1000 === 0 ? 0 : 1));
+</script>
+
+<svelte:head><title>بوليصة {s.code} · شركة النور للتوصيل</title></svelte:head>
+
+<div class="w-screen">
+	<div class="w-bar noprint">
+		<a class="w-btn" href={resolve('/shipment/[code]', { code: s.code })} use:press>رجوع للشحنة</a>
+		<button class="w-btn w-a" type="button" onclick={() => window.print()} use:press>طباعة</button>
+	</div>
+
+	<article class="w-sheet" aria-label="بوليصة الشحن">
+		<header class="w-top">
+			<div>
+				<div class="w-co">شركة النور للتوصيل</div>
+				<div class="w-sub">{d.originBranch?.name ?? ''}</div>
+			</div>
+			<div class="w-code" dir="ltr">{s.code}</div>
+		</header>
+
+		<div class="w-grid">
+			<section>
+				<h3>المستلم</h3>
+				<div class="w-big">{s.recipientName}</div>
+				<div class="w-mono"><bdi>{s.recipientPhone}</bdi></div>
+				<div>{s.recipientAddress || '—'}</div>
+				<div class="w-mut">{d.area?.name ?? ''} · {d.area?.city ?? ''}</div>
+			</section>
+			<section>
+				<h3>المرسل</h3>
+				<div class="w-big">{d.merchant?.name ?? '—'}</div>
+				{#if s.orderRef}<div class="w-mono"><bdi>{s.orderRef}</bdi></div>{/if}
+				<div class="w-mut">فرع الوجهة: {d.destBranch?.name ?? '—'}</div>
+			</section>
+		</div>
+
+		<div class="w-cod">
+			<span>المبلغ المطلوب عند التسليم</span>
+			<b class="w-mono"><bdi>{formatNumber(s.codAmount)}</bdi> ج.م</b>
+		</div>
+
+		<div class="w-foot">
+			<dl>
+				<dt>الوزن</dt>
+				<dd class="w-mono"><bdi>{weightKg}</bdi> كجم</dd>
+				<dt>سُجّلت</dt>
+				<dd>{formatDateTime(s.createdAt)}</dd>
+				<dt>رمز التتبع</dt>
+				<dd class="w-mono"><bdi>{s.trackingToken}</bdi></dd>
+			</dl>
+			<div class="w-qr">
+				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+				{@html data.qr}
+				<span>امسح لتتبع الشحنة</span>
+			</div>
+		</div>
+	</article>
+</div>
+
+<style>
+	:global(body) {
+		background: var(--bg);
+	}
+	.w-screen {
+		min-height: 100dvh;
+		padding: 20px;
+		color: var(--tx-1);
+	}
+	.w-bar {
+		display: flex;
+		gap: 8px;
+		max-width: 720px;
+		margin: 0 auto 14px;
+	}
+	.w-btn {
+		font: inherit;
+		font-size: var(--fs-meta);
+		padding: 6px 12px;
+		border: 1px solid var(--line-2);
+		background: none;
+		color: var(--tx-2);
+		text-decoration: none;
+		cursor: pointer;
+		transition:
+			color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out);
+	}
+	.w-btn:hover {
+		color: var(--tx-1);
+		border-color: var(--line-3);
+	}
+	.w-a {
+		color: var(--accent);
+		border-color: var(--accent);
+	}
+	.w-sheet {
+		max-width: 720px;
+		margin: 0 auto;
+		border: 1px solid var(--line-3);
+		background: var(--bg-2);
+		padding: 22px 24px;
+	}
+	.w-top {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-end;
+		border-bottom: 2px solid var(--tx-1);
+		padding-bottom: 12px;
+	}
+	.w-co {
+		font-size: 16px;
+		font-weight: 600;
+	}
+	.w-sub {
+		font-size: 11px;
+		color: var(--tx-3);
+	}
+	.w-code {
+		font-family: var(--f-mono);
+		font-size: 26px;
+		font-weight: 500;
+	}
+	.w-grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0;
+		border-bottom: 1px solid var(--line-2);
+	}
+	.w-grid section {
+		padding: 14px 0;
+		display: grid;
+		gap: 4px;
+		font-size: 13px;
+	}
+	.w-grid section + section {
+		border-inline-start: 1px solid var(--line-2);
+		padding-inline-start: 18px;
+	}
+	h3 {
+		font-size: 10px;
+		font-weight: 400;
+		color: var(--tx-3);
+		margin: 0 0 4px;
+	}
+	.w-big {
+		font-size: 17px;
+		font-weight: 500;
+	}
+	.w-mut {
+		color: var(--tx-3);
+		font-size: 11.5px;
+	}
+	.w-mono {
+		font-family: var(--f-mono);
+	}
+	.w-cod {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: 14px 0;
+		border-bottom: 1px solid var(--line-2);
+		font-size: 12px;
+	}
+	.w-cod b {
+		font-size: 28px;
+		font-weight: 500;
+	}
+	.w-foot {
+		display: flex;
+		justify-content: space-between;
+		gap: 18px;
+		padding-top: 14px;
+	}
+	.w-foot dl {
+		display: grid;
+		grid-template-columns: 90px 1fr;
+		gap: 6px 10px;
+		margin: 0;
+		font-size: 12px;
+		align-content: start;
+	}
+	.w-foot dt {
+		color: var(--tx-3);
+		font-size: 10.5px;
+	}
+	.w-foot dd {
+		margin: 0;
+	}
+	.w-qr {
+		display: grid;
+		justify-items: center;
+		gap: 6px;
+		font-size: 10px;
+		color: var(--tx-3);
+	}
+	.w-qr :global(svg) {
+		width: 112px;
+		height: 112px;
+		background: #fff;
+		padding: 6px;
+		color: #000;
+	}
+	@media print {
+		:global(body) {
+			background: #fff !important;
+		}
+		.w-screen {
+			padding: 0;
+			color: #000;
+		}
+		.noprint {
+			display: none !important;
+		}
+		.w-sheet {
+			border: 1px solid #000;
+			background: #fff;
+			max-width: none;
+		}
+		.w-top {
+			border-bottom-color: #000;
+		}
+		.w-sub,
+		.w-mut,
+		h3,
+		.w-foot dt,
+		.w-qr {
+			color: #444;
+		}
+		.w-grid,
+		.w-cod,
+		.w-grid section + section {
+			border-color: #999;
+		}
+	}
+</style>

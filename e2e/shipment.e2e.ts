@@ -20,35 +20,54 @@ for (const theme of ['light', 'dark'] as const) {
 		await page.waitForTimeout(600);
 		await page.screenshot({ path: `screens/shipment-${theme}.png` });
 		if (theme === 'dark') {
+			// a shipment that is out for delivery can be marked delivered; that is a real write
+			await page.goto('/admin/dispatch');
+			await page.waitForLoadState('networkidle');
+			await page
+				.getByRole('radio', { name: /قيد النقل/ })
+				.or(page.getByRole('button', { name: /قيد النقل/ }))
+				.first()
+				.click();
+			await page.locator('tbody .d-id a').first().click();
+			await page.waitForURL(/\/shipment\//);
+			await page.waitForLoadState('networkidle');
 			const before = (await page.locator('.s-st').innerText()).trim();
-			const actions = page.locator('.s-actions .s-btn');
-			await expect(actions.first()).toBeVisible();
-			const simple = page
-				.locator('.s-actions button.s-btn:not([disabled])')
-				.filter({ hasNotText: 'تعذر' })
-				.first();
-			expect(await simple.count(), 'the oldest row has a plain next step').toBeGreaterThan(0);
-			{
-				await simple.click();
-				await expect(page.getByText('تم تحديث حالة الشحنة')).toBeVisible();
-				await expect
-					.poll(async () => (await page.locator('.s-st').innerText()).trim())
-					.not.toBe(before);
-			}
+			await page.getByRole('button', { name: 'تم التسليم' }).click();
+			await expect(page.getByText('تم تحديث حالة الشحنة')).toBeVisible();
+			await expect
+				.poll(async () => (await page.locator('.s-st').innerText()).trim())
+				.not.toBe(before);
 		}
 	});
 }
 
-test('shipment detail at 390px has no sideways scroll', async ({ page }) => {
+test('shipment detail at 390px: settled, readable, and every section reachable above the dock', async ({
+	page
+}) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/admin/dispatch');
 	await page.waitForLoadState('networkidle');
 	await page.locator('tbody .d-id a').first().click();
 	await page.waitForURL(/\/shipment\//);
 	await page.waitForLoadState('networkidle');
+	await page.waitForTimeout(1200);
 	const over = await page.evaluate(
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 	);
 	expect(over).toBeLessThanOrEqual(0);
+	// after the entrance animation settles, every timeline row is fully opaque
+	const opacities = await page
+		.locator('.s-tl li')
+		.evaluateAll((els) => els.map((e) => Number(getComputedStyle(e).opacity)));
+	expect(opacities.length).toBeGreaterThan(0);
+	expect(Math.min(...opacities)).toBe(1);
 	await page.screenshot({ path: 'screens/shipment-390.png' });
+	// the last section scrolls fully above the bottom dock
+	const last = page.locator('.s-tok');
+	await last.scrollIntoViewIfNeeded();
+	await page.waitForTimeout(300);
+	const box = await last.boundingBox();
+	const dock = await page.locator('.k-rail').boundingBox();
+	expect(box!.y + box!.height).toBeLessThanOrEqual(dock!.y);
+	await page.screenshot({ path: 'screens/shipment-390-bottom.png' });
 });
