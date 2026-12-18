@@ -108,7 +108,13 @@
 				</a>
 			{/each}
 		</nav>
-		<button class="k-searchbtn" type="button" onclick={() => (paletteOpen = true)} use:press>
+		<button
+			class="k-searchbtn"
+			type="button"
+			aria-label="بحث سريع"
+			onclick={() => (paletteOpen = true)}
+			use:press
+		>
 			<SearchIcon size={13} aria-hidden="true" />
 			<span>ابحث في الشحنات والصفحات</span>
 			<span class="k-kbd">Ctrl K</span>
@@ -417,6 +423,63 @@
 	}
 	@media (max-width: 900px) {
 		.k-tabs {
+			display: none;
+		}
+	}
+	@media (max-width: 820px) {
+		.k-app {
+			grid-template-columns: 1fr;
+			grid-template-rows: var(--bar-h) 1fr 54px;
+		}
+		.k-top {
+			gap: 8px;
+			padding: 0 10px;
+		}
+		.k-brand small,
+		.k-clock,
+		.k-sep {
+			display: none;
+		}
+		.k-brand b {
+			font-size: 12px;
+			max-width: 120px;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.k-searchbtn {
+			margin-inline-start: auto;
+			padding: 0 8px;
+		}
+		.k-searchbtn .k-kbd,
+		.k-themebtn span {
+			display: none;
+		}
+		.k-right {
+			margin-inline-start: 0;
+			gap: 6px;
+		}
+		.k-rail {
+			grid-row: 3;
+			grid-column: 1;
+			flex-direction: row;
+			border-inline-end: 0;
+			border-top: 1px solid var(--line-2);
+			padding: 0;
+			overflow-x: auto;
+		}
+		.k-rail a {
+			flex: 1 0 58px;
+			border-inline-start: 0;
+			border-top: 2px solid transparent;
+			padding: 7px 0 5px;
+		}
+		.k-rail a[aria-current='page'] {
+			border-top-color: var(--accent);
+		}
+		.k-spacer {
+			display: none;
+		}
+		.k-status {
 			display: none;
 		}
 	}

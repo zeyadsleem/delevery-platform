@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.use({ viewport: { width: 1286, height: 893 } });
+test.use({ viewport: { width: 1440, height: 1000 } });
 
 for (const theme of ['light', 'dark'] as const) {
 	test(`dispatch console, ${theme}: every control does something`, async ({ page }) => {
@@ -99,4 +99,44 @@ test('the theme choice survives a reload', async ({ page }) => {
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 	await page.reload();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test.describe('phone layout, 390px', () => {
+	test.use({ viewport: { width: 390, height: 844 } });
+	for (const theme of ['light', 'dark'] as const) {
+		test(`dispatch at 390px, ${theme}`, async ({ page }) => {
+			await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
+			await page.goto('/admin/dispatch');
+			await page.waitForLoadState('networkidle');
+			await expect(page.locator('tbody tr').first()).toBeVisible();
+			await page.waitForTimeout(1300);
+			// no sideways scroll, and the rail sits at the bottom
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+			);
+			expect(overflow).toBeLessThanOrEqual(0);
+			const rail = await page.locator('nav.k-rail, .k-rail').first().boundingBox();
+			expect(rail!.y).toBeGreaterThan(700);
+			await page.screenshot({ path: `screens/console-390-${theme}.png` });
+			// interactions at 390: chip, palette, assign menu
+			await page
+				.getByRole('radio', { name: /متأخرة/ })
+				.or(page.getByRole('button', { name: /متأخرة/ }))
+				.first()
+				.click();
+			await page
+				.getByRole('radio', { name: /الكل/ })
+				.or(page.getByRole('button', { name: /الكل/ }))
+				.first()
+				.click();
+			await page.getByRole('button', { name: 'بحث سريع' }).click();
+			await expect(page.getByPlaceholder(/رقم شحنة/)).toBeVisible();
+			await page.screenshot({ path: `screens/console-390-palette-${theme}.png` });
+			await page.keyboard.press('Escape');
+			const assign = page.getByRole('button', { name: 'تعيين' }).first();
+			await assign.click();
+			await expect(page.getByRole('menuitem').first()).toBeVisible();
+			await page.screenshot({ path: `screens/console-390-menu-${theme}.png` });
+		});
+	}
 });

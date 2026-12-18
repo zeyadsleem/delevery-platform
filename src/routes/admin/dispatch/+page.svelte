@@ -851,4 +851,85 @@
 			grid-template-columns: repeat(3, 1fr);
 		}
 	}
+	@media (max-width: 820px) {
+		.d-head {
+			flex-wrap: wrap;
+			gap: 5px 10px;
+			padding: 11px 12px 10px;
+		}
+		.d-sub {
+			order: 3;
+			width: 100%;
+		}
+		.d-acts {
+			order: 4;
+			width: 100%;
+			margin-inline-start: 0;
+		}
+		.d-kpis {
+			grid-template-columns: repeat(2, 1fr);
+		}
+		.d-kpi {
+			padding: 10px 12px;
+		}
+		.d-kpi:nth-child(odd) {
+			border-inline-start: 0;
+		}
+		.d-v {
+			font-size: 17px;
+		}
+		.d-k {
+			min-height: 0;
+		}
+		.d-filters {
+			height: auto;
+			flex-wrap: wrap;
+			padding: 8px 12px;
+			gap: 8px;
+		}
+		.d-search {
+			flex: 1 0 100%;
+		}
+		.d-count {
+			margin-inline-start: 0;
+		}
+		.d-table,
+		.d-table tbody {
+			display: block;
+		}
+		.d-table thead,
+		.d-table colgroup {
+			display: none;
+		}
+		.d-table tbody tr {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 6px 10px;
+			height: auto;
+			padding: 10px 12px;
+			border-bottom: 1px solid var(--line-2);
+		}
+		.d-table td {
+			padding: 0;
+			white-space: normal;
+		}
+		.d-merch,
+		.d-act {
+			grid-column: 1 / -1;
+		}
+		.d-amt,
+		.d-age {
+			text-align: start;
+		}
+		.d-amt::before {
+			content: 'عند التسليم ';
+			color: var(--tx-3);
+			font-family: var(--f-ar);
+			font-size: 10px;
+		}
+		.d-act {
+			text-align: start;
+			margin-top: 4px;
+		}
+	}
 </style>
