@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	let step = $state<'credentials' | 'otp'>('credentials');
 	let email = $state('');
@@ -60,6 +60,20 @@
 		digits = Array.from({ length: 6 }, (_, i) => clean[i] ?? '');
 		focusBox(Math.min(clean.length, 5));
 	}
+
+	// A plain (not-yet-hydrated) POST returns the action result as `form`; honour it so the
+	// code step survives the round trip instead of falling back to the credentials form.
+	$effect(() => {
+		const d = form as Record<string, unknown> | null | undefined;
+		if (d && d.step === 'otp' && step !== 'otp') {
+			step = 'otp';
+			email = asString(d.email) || email;
+			devCode = asString(d.devCode);
+			expiresAt = typeof d.expiresAt === 'number' ? d.expiresAt : 0;
+			next = asString(d.next) || next;
+			nowMs = Date.now();
+		}
+	});
 
 	function asString(value: unknown): string {
 		return typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '';
