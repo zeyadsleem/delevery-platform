@@ -1,4 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
+import { dev } from '$app/env';
 import { env } from 'cloudflare:workers';
 import { eq, sql } from 'drizzle-orm';
 import { verifyPassword } from 'better-auth/crypto';
@@ -22,12 +23,17 @@ import type { Actor } from '#lib/server/services/types.ts';
 
 const OTP_TTL_MS = 30_000;
 const MAX_ATTEMPTS = 3;
+const MAX_OTP_ATTEMPTS = 5;
 const LOCK_MS = 15 * 60_000;
 const CHALLENGE_COOKIE = 'login_challenge';
 /** Local development only: never set in a deployment. */
+/**
+ * The code is shown on screen only while the dev server is running. `dev` is false in any
+ * build, so a deployment cannot display it. Read lazily: touching the worker env at module
+ * scope breaks prerendering.
+ */
 function devOtpVisible(): boolean {
-	// read lazily: touching the worker env at module scope breaks prerendering
-	return (env as Record<string, unknown>).SHOW_DEV_OTP === 'true';
+	return dev;
 }
 
 function formString(raw: FormDataEntryValue | null | undefined): string {
@@ -59,9 +65,9 @@ function actorFrom(
 	};
 }
 
-async function guardState(db: ReturnType<typeof getDb>, email: string) {
+async function guardState(db: ReturnType<typeof getDb>, key: string) {
 	const now = Date.now();
-	const [guard] = await db.select().from(loginGuards).where(eq(loginGuards.email, email)).limit(1);
+	const [guard] = await db.select().from(loginGuards).where(eq(loginGuards.email, key)).limit(1);
 	if (guard?.lockedUntil && guard.lockedUntil > now) {
 		return { lockedUntil: guard.lockedUntil, failedAttempts: guard.failedAttempts };
 	}
@@ -73,15 +79,16 @@ async function guardState(db: ReturnType<typeof getDb>, email: string) {
 
 async function registerFailure(
 	db: ReturnType<typeof getDb>,
-	email: string
+	key: string,
+	maxAttempts: number = MAX_ATTEMPTS
 ): Promise<{ lockedUntil: number | null; attemptsLeft: number }> {
 	const now = Date.now();
-	const state = await guardState(db, email);
+	const state = await guardState(db, key);
 	const nextAttempts = state.failedAttempts + 1;
-	const lockedUntil = nextAttempts >= MAX_ATTEMPTS ? now + LOCK_MS : null;
+	const lockedUntil = nextAttempts >= maxAttempts ? now + LOCK_MS : null;
 	await db
 		.insert(loginGuards)
-		.values({ email, failedAttempts: nextAttempts, lockedUntil, updatedAt: now })
+		.values({ email: key, failedAttempts: nextAttempts, lockedUntil, updatedAt: now })
 		.onConflictDoUpdate({
 			target: loginGuards.email,
 			set: { failedAttempts: nextAttempts, lockedUntil, updatedAt: now }
@@ -89,14 +96,31 @@ async function registerFailure(
 	return { lockedUntil, attemptsLeft: Math.max(0, MAX_ATTEMPTS - nextAttempts) };
 }
 
-async function resetGuard(db: ReturnType<typeof getDb>, email: string) {
+async function resetGuard(db: ReturnType<typeof getDb>, key: string) {
 	await db
 		.insert(loginGuards)
-		.values({ email, failedAttempts: 0, lockedUntil: null, updatedAt: Date.now() })
+		.values({ email: key, failedAttempts: 0, lockedUntil: null, updatedAt: Date.now() })
 		.onConflictDoUpdate({
 			target: loginGuards.email,
 			set: { failedAttempts: 0, lockedUntil: null, updatedAt: Date.now() }
 		});
+}
+
+function clientKey(getClientAddress: () => string): string {
+	try {
+		return getClientAddress();
+	} catch {
+		return 'unknown';
+	}
+}
+
+/**
+ * One counter per email, per client, per step. A counter shared across clients let one
+ * person's typos lock the account for everyone, and the code step used to spend the
+ * password's allowance instead of its own.
+ */
+function guardKey(email: string, client: string, scope: 'password' | 'otp'): string {
+	return `${email}@${client}${scope === 'otp' ? '|otp' : ''}`;
 }
 
 async function credentialsValid(
@@ -191,7 +215,7 @@ export const load: PageServerLoad = async ({ cookies }) => {
 };
 
 export const actions: Actions = {
-	credentials: async ({ request, cookies }) => {
+	credentials: async ({ request, cookies, getClientAddress }) => {
 		const form = await request.formData();
 		const email = cleanEmail(form.get('email'));
 		const password = formString(form.get('password'));
@@ -206,7 +230,9 @@ export const actions: Actions = {
 		}
 
 		const db = getDb(env.DB);
-		const guard = await guardState(db, email);
+		const client = clientKey(getClientAddress);
+		const pwKey = guardKey(email, client, 'password');
+		const guard = await guardState(db, pwKey);
 		if (guard.lockedUntil) {
 			return fail(429, {
 				step: 'credentials' as const,
@@ -217,7 +243,7 @@ export const actions: Actions = {
 
 		const check = await credentialsValid(db, email, password);
 		if (!check.ok) {
-			const result = await registerFailure(db, email);
+			const result = await registerFailure(db, pwKey);
 			await recordAudit(db, {
 				category: 'login',
 				title: 'محاولة دخول فاشلة',
@@ -235,6 +261,8 @@ export const actions: Actions = {
 			});
 		}
 
+		// a correct password clears the password counter immediately
+		await resetGuard(db, pwKey);
 		const userId = check.userId!;
 		const now = Date.now();
 		await db.delete(loginChallenges).where(eq(loginChallenges.userId, userId));
@@ -264,7 +292,7 @@ export const actions: Actions = {
 		};
 	},
 
-	verify: async ({ request, cookies }) => {
+	verify: async ({ request, cookies, getClientAddress }) => {
 		const form = await request.formData();
 		const email = cleanEmail(form.get('email'));
 		const password = formString(form.get('password'));
@@ -294,7 +322,9 @@ export const actions: Actions = {
 			});
 		}
 
-		const guard = await guardState(db, email);
+		const client = clientKey(getClientAddress);
+		const otpKey = guardKey(email, client, 'otp');
+		const guard = await guardState(db, otpKey);
 		if (guard.lockedUntil) {
 			return fail(429, {
 				step: 'otp' as const,
@@ -315,7 +345,7 @@ export const actions: Actions = {
 		}
 
 		if (code.length !== 6 || code !== challenge.code) {
-			const result = await registerFailure(db, email);
+			const result = await registerFailure(db, otpKey, MAX_OTP_ATTEMPTS);
 			await recordAudit(db, {
 				category: 'login',
 				title: 'رمز تحقق خاطئ',
@@ -364,7 +394,8 @@ export const actions: Actions = {
 			.set({ verifiedAt: Date.now() })
 			.where(eq(loginChallenges.sessionId, challengeId));
 		cookies.delete(CHALLENGE_COOKIE, { path: '/login' });
-		await resetGuard(db, email);
+		await resetGuard(db, otpKey);
+		await resetGuard(db, guardKey(email, client, 'password'));
 
 		const [profile] = await db
 			.select()
@@ -391,7 +422,7 @@ export const actions: Actions = {
 		redirect(303, next ?? roleHome(profile.role));
 	},
 
-	resend: async ({ request, cookies }) => {
+	resend: async ({ request, cookies, getClientAddress }) => {
 		const form = await request.formData();
 		const email = cleanEmail(form.get('email'));
 		const next = safeNext(form.get('next'));
@@ -416,7 +447,8 @@ export const actions: Actions = {
 				error: 'انتهت جلسة الدخول. أعد إدخال بياناتك.'
 			});
 		}
-		const guard = await guardState(db, email);
+		const client = clientKey(getClientAddress);
+		const guard = await guardState(db, guardKey(email, client, 'otp'));
 		if (guard.lockedUntil) {
 			return fail(429, {
 				step: 'otp' as const,
