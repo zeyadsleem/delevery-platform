@@ -1483,6 +1483,10 @@
 		.b-side {
 			overflow: visible;
 		}
+		/* the rail becomes a bottom dock here, so the last block needs room above it */
+		.b-side {
+			padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+		}
 		.b-table,
 		.b-table tbody {
 			display: block;

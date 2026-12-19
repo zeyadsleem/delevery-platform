@@ -169,7 +169,13 @@ test('branch console at 390px: no sideways scroll and the last block clears the 
 	expect(overflow).toBeLessThanOrEqual(1);
 
 	const last = page.locator('.b-block').last();
-	await last.scrollIntoViewIfNeeded();
+	// scroll the shell to its end: scrollIntoViewIfNeeded stops as soon as the element is
+	// inside the viewport, which is behind the dock, and would report a false failure
+	await page.evaluate(() => {
+		const main = document.querySelector('.k-main') as HTMLElement | null;
+		if (main) main.scrollTop = main.scrollHeight;
+		window.scrollTo(0, document.body.scrollHeight);
+	});
 	await page.waitForTimeout(400);
 	const dock = await page.locator('.k-rail').boundingBox();
 	const box = await last.boundingBox();
