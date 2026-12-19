@@ -161,6 +161,9 @@
 	}
 	.w-mono {
 		font-family: var(--f-mono);
+		/* a phone number or a tracking code split across two lines is a misread
+		   waiting to happen on a printed sheet */
+		white-space: nowrap;
 	}
 	.w-cod {
 		display: flex;

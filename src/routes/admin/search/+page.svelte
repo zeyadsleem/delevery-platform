@@ -60,7 +60,7 @@
 						<span class="tag">{formatCount(results.length)} نتيجة</span>
 					</div>
 				</div>
-				<div class="card-bd" style="padding:0">
+				<div class="card-bd" style="padding:0;overflow-x:auto">
 					{#if results.length === 0}
 						<div class="empty" style="padding:26px 16px;text-align:center">
 							لا توجد شحنات مطابقة. جرب كود الشحنة كاملا، أو جزءا من رقم الهاتف، أو اسم المستلم.
@@ -110,3 +110,26 @@
 		{/if}
 	</div>
 </AppShell>
+
+<style>
+	/* at 390 the result table is wider than the screen; it scrolls inside its card
+	   instead of running off the edge with the status column cut in half */
+	.card-bd {
+		-webkit-overflow-scrolling: touch;
+	}
+	:global(.tbl) {
+		min-width: 0;
+	}
+	@media (max-width: 900px) {
+		/* the status is the column a person came for; area, collection and the
+		   timestamp are the ones that can wait for the shipment page */
+		:global(.tbl thead th:nth-child(4)),
+		:global(.tbl tbody td:nth-child(4)),
+		:global(.tbl thead th:nth-child(6)),
+		:global(.tbl tbody td:nth-child(6)),
+		:global(.tbl thead th:nth-child(7)),
+		:global(.tbl tbody td:nth-child(7)) {
+			display: none;
+		}
+	}
+</style>
