@@ -34,13 +34,14 @@
 
 	let { data }: PageProps = $props();
 
-	type Kind = 'wait' | 'move' | 'late' | 'fail';
 	type Row = {
 		id: string;
 		code: string;
 		status: ShipmentStatus;
-		kind: Kind;
-		kindLabel: string;
+		stage: string;
+		late: boolean;
+		unassigned: boolean;
+		failed: boolean;
 		courierId: string | null;
 		courier: string;
 		area: string;
@@ -48,32 +49,26 @@
 		cod: number;
 		ageMin: number;
 	};
-	const KIND_LABEL: Record<Kind, string> = {
-		wait: 'بلا مندوب',
-		move: 'قيد النقل',
-		late: 'متأخرة',
-		fail: 'تعذر التسليم'
-	};
 	const LATE_AFTER_MIN = 24 * 60;
-
-	function kindOf(s: ShipmentStatus, courierId: string | null, ageMin: number): Kind {
-		if (s === 'failed_delivery' || s === 'returned_to_branch') return 'fail';
-		if (ageMin >= LATE_AFTER_MIN) return 'late';
-		if (s === 'out_for_delivery' || s === 'in_transit' || s === 'out_for_return') return 'move';
-		return courierId ? 'move' : 'wait';
-	}
+	/** At the branch and not on a courier: this is the row that needs assigning. */
+	const READY_AT_BRANCH: ShipmentStatus[] = ['at_branch', 'arrived_branch', 'returned_to_branch'];
+	const FAILED: ShipmentStatus[] = ['failed_delivery', 'returned_to_branch'];
+	const MOVING: ShipmentStatus[] = ['in_transit', 'out_for_delivery', 'out_for_return'];
 
 	const rows = $derived<Row[]>(
 		data.board.columns.flatMap((c) =>
 			c.cards.map((k) => {
 				const ageMin = Math.floor(k.ageMs / 60000);
-				const kind = kindOf(k.status, k.courierId, ageMin);
 				return {
 					id: k.id,
 					code: k.code,
 					status: k.status,
-					kind,
-					kindLabel: KIND_LABEL[kind],
+					// the stage word is the state machine's own word, never replaced
+					stage: statusLabel(k.status),
+					// lateness and assignment are markers beside the stage, not substitutes for it
+					late: ageMin >= LATE_AFTER_MIN,
+					unassigned: !k.courierId && READY_AT_BRANCH.includes(k.status),
+					failed: FAILED.includes(k.status),
 					courierId: k.courierId,
 					courier: k.courierName,
 					area: k.areaName,
@@ -89,16 +84,19 @@
 	let q = $state('');
 	const counts = $derived({
 		all: rows.length,
-		wait: rows.filter((r) => r.kind === 'wait').length,
-		move: rows.filter((r) => r.kind === 'move').length,
-		late: rows.filter((r) => r.kind === 'late').length,
-		fail: rows.filter((r) => r.kind === 'fail').length
+		unassigned: rows.filter((r) => r.unassigned).length,
+		late: rows.filter((r) => r.late).length,
+		failed: rows.filter((r) => r.failed).length,
+		moving: rows.filter((r) => MOVING.includes(r.status)).length
 	});
 	const cod = $derived(rows.reduce((s, r) => s + r.cod, 0));
 	const shown = $derived(
 		rows.filter(
 			(r) =>
-				(filter === 'all' || r.kind === filter) &&
+				(filter === 'all' ||
+					(filter === 'unassigned' && r.unassigned) ||
+					(filter === 'late' && r.late) ||
+					(filter === 'failed' && r.failed)) &&
 				(!q.trim() ||
 					[r.code, r.area, r.merchant, r.courier]
 						.join(' ')
@@ -109,10 +107,11 @@
 
 	const kpis = $derived([
 		{ k: 'شحنات مفتوحة', v: counts.all, alert: false },
-		{ k: 'بلا مندوب', v: counts.wait, alert: counts.wait > 0 },
-		{ k: 'قيد النقل', v: counts.move, alert: false },
-		{ k: 'متأخرة أكثر من 24 ساعة', v: counts.late, alert: counts.late > 0 },
-		{ k: 'تعذر التسليم', v: counts.fail, alert: counts.fail > 0 },
+		{ k: 'في الفرع بلا مندوب', v: counts.unassigned, alert: counts.unassigned > 0 },
+		{ k: 'قيد النقل', v: counts.moving, alert: false },
+		// every open shipment past 24 hours, whatever its stage: the label says what it counts
+		{ k: 'عمرها أكثر من 24 ساعة', v: counts.late, alert: counts.late > 0 },
+		{ k: 'تعذر التسليم', v: counts.failed, alert: counts.failed > 0 },
 		{ k: 'تحصيل معلّق عند التسليم (ج.م)', v: cod, alert: false }
 	]);
 
@@ -246,7 +245,7 @@
 					if (!v) filter = 'all';
 				}}
 			>
-				{#each [['all', 'الكل'], ['wait', 'بلا مندوب'], ['move', 'قيد النقل'], ['late', 'متأخرة'], ['fail', 'تعذر التسليم']] as [key, label] (key)}
+				{#each [['all', 'الكل'], ['unassigned', 'بلا مندوب'], ['late', 'متأخرة'], ['failed', 'تعذر التسليم']] as [key, label] (key)}
 					<ToggleGroup.Item value={key} class={`d-chip ${key === 'late' ? 'warn' : ''}`}>
 						{label}
 						<span class="d-c">{counts[key as keyof typeof counts]}</span>
@@ -295,9 +294,9 @@
 				<table class="d-table">
 					<colgroup>
 						<col style="width: 132px" />
-						<col style="width: 128px" />
-						<col style="width: 150px" />
-						<col style="width: 110px" />
+						<col style="width: 240px" />
+						<col style="width: 148px" />
+						<col style="width: 104px" />
 						<col />
 						<col style="width: 100px" />
 						<col style="width: 78px" />
@@ -347,15 +346,24 @@
 									<a href={resolve('/shipment/[code]', { code: r.code })}>{r.code}</a>
 								</td>
 								<td>
-									<span class="d-st d-{r.kind}"><i aria-hidden="true"></i>{r.kindLabel}</span>
+									<span class="d-stage">{r.stage}</span>
+									{#if r.failed}
+										<span class="d-flag fail">فشل</span>
+									{/if}
+									{#if r.late}
+										<span class="d-flag warn">+24 ساعة</span>
+									{/if}
+									{#if r.unassigned}
+										<span class="d-flag">بلا مندوب</span>
+									{/if}
 								</td>
 								<td class="d-who" class:none={!r.courier}>{r.courier || '— غير مسند'}</td>
 								<td class="d-area">{r.area || '—'}</td>
 								<td class="d-merch">{r.merchant || '—'}</td>
 								<td class="d-amt"><bdi>{money(r.cod)}</bdi></td>
-								<td class="d-age" class:hot={r.kind === 'late'}><bdi>{age(r.ageMin)}</bdi></td>
+								<td class="d-age" class:hot={r.late}><bdi>{age(r.ageMin)}</bdi></td>
 								<td class="d-act">
-									{#if r.kind === 'wait' || (r.kind === 'late' && !r.courierId)}
+									{#if r.unassigned}
 										<DropdownMenu.Root>
 											<DropdownMenu.Trigger class="d-btn d-sm d-a" disabled={busy}>
 												تعيين
@@ -380,7 +388,7 @@
 												</DropdownMenu.Content>
 											</DropdownMenu.Portal>
 										</DropdownMenu.Root>
-									{:else if r.kind === 'fail'}
+									{:else if r.failed}
 										<button
 											class="d-btn d-sm d-f"
 											type="button"
@@ -796,54 +804,27 @@
 		padding: 40px;
 	}
 
-	/* status: glyph + word, never colour alone */
-	.d-st {
-		display: inline-flex;
-		align-items: center;
-		gap: 7px;
+	/* status: the stage word first, markers beside it, never in place of it */
+	.d-stage {
 		font-size: 12px;
 	}
-	.d-st i {
-		width: 9px;
-		height: 9px;
-		flex: none;
-		display: block;
+	.d-flag {
+		display: inline-block;
+		margin-inline-start: 6px;
+		padding: 0 5px;
+		font-size: 10px;
+		line-height: 1.6;
+		color: var(--tx-2);
+		border: 1px solid var(--line-2);
+		white-space: nowrap;
 	}
-	.d-wait i {
-		border: 1px solid var(--tx-2);
-	}
-	.d-move {
-		color: var(--st-move-tx);
-	}
-	.d-move i {
-		background: var(--st-move);
-	}
-	.d-late {
+	.d-flag.warn {
 		color: var(--st-late-tx);
+		border-color: var(--st-late);
 	}
-	.d-late i {
-		background: var(--accent);
-		clip-path: polygon(50% 0, 100% 100%, 0 100%);
-	}
-	.d-fail {
+	.d-flag.fail {
 		color: var(--st-fail-tx);
-	}
-	.d-fail i {
-		background: var(--st-fail);
-		clip-path: polygon(
-			45% 0,
-			55% 0,
-			55% 45%,
-			100% 45%,
-			100% 55%,
-			55% 55%,
-			55% 100%,
-			45% 100%,
-			45% 55%,
-			0 55%,
-			0 45%,
-			45% 45%
-		);
+		border-color: var(--st-fail);
 	}
 	@media (max-width: 1100px) {
 		.d-kpis {
