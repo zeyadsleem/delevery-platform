@@ -326,25 +326,31 @@ export type PostJournalInput = {
 	memo?: string;
 	postedBy?: string;
 	postedAt?: number;
+	/** A caller that claims a document first can name the entry it is about to write. */
+	id?: string;
+	entryNo?: string;
 	lines: DraftLine[];
 };
 
-export async function postJournal(
+/**
+ * The two statements that write one entry. Kept separate so a caller that must claim a
+ * document first can put the claim and the entry in the same D1 batch.
+ */
+export type JournalStatements = Parameters<Db['batch']>[0];
+
+export function journalStatements(
 	db: Db,
 	input: PostJournalInput
-): Promise<{ id: string; entryNo: string; total: number }> {
-	const total = validateJournalLines(input.lines);
-	const [{ n }] = await db.select({ n: sql<number>`count(*)` }).from(journalEntries);
-	const entryNo = `JE-${String(Number(n) + 1).padStart(6, '0')}`;
-	const id = `je_${crypto.randomUUID()}`;
+): { id: string; postedAt: number; statements: JournalStatements } {
+	const id = input.id ?? `je_${crypto.randomUUID()}`;
 	const postedAt = input.postedAt ?? Date.now();
-	// One batch is one D1 transaction: the entry and its lines land together or not at all,
-	// so a failure can never leave a header with no lines or lines with no header.
-	try {
-		await db.batch([
+	return {
+		id,
+		postedAt,
+		statements: [
 			db.insert(journalEntries).values({
 				id,
-				entryNo,
+				entryNo: input.entryNo ?? '',
 				description: input.description,
 				refType: input.refType,
 				refId: input.refId ?? null,
@@ -366,20 +372,39 @@ export async function postJournal(
 					partyId: l.partyId ?? null
 				}))
 			)
-		]);
+		] as unknown as JournalStatements
+	};
+}
+
+export async function nextEntryNo(db: Db): Promise<string> {
+	const [{ n }] = await db.select({ n: sql<number>`count(*)` }).from(journalEntries);
+	return `JE-${String(Number(n) + 1).padStart(6, '0')}`;
+}
+
+export async function postJournal(
+	db: Db,
+	input: PostJournalInput
+): Promise<{ id: string; entryNo: string; total: number }> {
+	const total = validateJournalLines(input.lines);
+	const entryNo = input.entryNo ?? (await nextEntryNo(db));
+	const built = journalStatements(db, { ...input, entryNo });
+	// One batch is one D1 transaction: the entry and its lines land together or not at all,
+	// so a failure can never leave a header with no lines or lines with no header.
+	try {
+		await db.batch(built.statements);
 	} catch (error) {
 		// The storage layer refuses a second entry for the same document; a double submit
 		// has to read as a conflict, not as a crash.
 		if (isDuplicateDocument(error)) {
-			throw new LedgerError('تم ترحيل قيد لهذه العملية بالفعل', 'duplicate_document');
+			throw new LedgerError('تم ترحيل قيد لهذه العملية بالفعل', 'duplicate_document', 409);
 		}
 		throw error;
 	}
-	return { id, entryNo, total };
+	return { id: built.id, entryNo, total };
 }
 
 /** A unique-index violation on the document reference (ref_type + ref_id). */
-function isDuplicateDocument(error: unknown): boolean {
+export function isDuplicateDocument(error: unknown): boolean {
 	const cause = error instanceof Error ? error.cause : undefined;
 	const causeText = cause instanceof Error ? cause.message : typeof cause === 'string' ? cause : '';
 	const text = error instanceof Error ? `${error.message} ${causeText}` : String(error);

@@ -919,7 +919,9 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 				: pick(destAreas);
 
 		const weightGrams = pick([500, 750, 1000, 1000, 1200, 1500, 2000, 2500, 3000]);
-		const codAmount = rand() < 0.28 ? 0 : int(1, 18) * 500;
+		// most parcels in this business carry cash on delivery, and a merchant whose
+		// delivered parcels are all zero-COD cannot produce a payable settlement at all
+		const codAmount = rand() < 0.12 ? 0 : 150 + int(0, 18) * 250;
 		const quote = calculateQuote({
 			rate: { ...area, weightIncludedG: 1000 },
 			codAmount,

@@ -9,11 +9,17 @@ import {
 	settlements,
 	shipments
 } from '../db/schema';
-import { DAY_MS, formatDateTime, startOfBaghdadDay } from '#lib/domain/clock.ts';
+import { DAY_MS, startOfBaghdadDay } from '#lib/domain/clock.ts';
 import { randomId } from '../domain/ids';
-import { buildSettlementLines, postJournal } from '../domain/ledger';
+import {
+	buildSettlementLines,
+	isDuplicateDocument,
+	journalStatements,
+	nextEntryNo,
+	validateJournalLines,
+	type JournalStatements
+} from '../domain/ledger';
 import { recordAudit } from './audit';
-import { enqueueNotification } from './notifications';
 import { ServiceError, type Actor } from './types';
 
 export type Settlement = typeof settlements.$inferSelect;
@@ -285,44 +291,56 @@ export async function paySettlement(db: Db, idOrCode: string, actor: Actor): Pro
 		.limit(1);
 	if (!merchant) throw new ServiceError('التاجر غير موجود', 'not_found', 404);
 	const now = Date.now();
-	let journalEntryId: string | null = null;
+
+	// One batch: the claim (only an approved settlement can move to paid, so the loser of a race
+	// matches no row) and the entry it writes. If the claim loses and the entry is attempted anyway,
+	// the unique index on the document aborts the whole batch, so the loser writes nothing at all.
+	const entryId = `je_${crypto.randomUUID()}`;
+	let journal: ReturnType<typeof journalStatements> | null = null;
 	if (row.codCollected > 0) {
-		const entry = await postJournal(db, {
+		const lines = buildSettlementLines({
+			collected: row.codCollected,
+			fees: row.fees,
+			net: row.netPayable,
+			merchantId: merchant.id,
+			branchId: merchant.branchId
+		});
+		validateJournalLines(lines);
+		journal = journalStatements(db, {
+			id: entryId,
+			entryNo: await nextEntryNo(db),
 			description: `تسوية التاجر ${merchant.name} — ${row.code}`,
 			refType: 'settlement',
 			refId: row.id,
 			branchId: merchant.branchId,
 			postedBy: actor.name,
 			postedAt: now,
-			lines: buildSettlementLines({
-				collected: row.codCollected,
-				fees: row.fees,
-				net: row.netPayable,
-				merchantId: merchant.id,
-				branchId: merchant.branchId
-			})
+			lines
 		});
-		journalEntryId = entry.id;
 	}
-	await db
+
+	const claim = db
 		.update(settlements)
-		.set({ status: 'paid', paidAt: now, journalEntryId })
-		.where(eq(settlements.id, row.id));
+		.set({ status: 'paid', paidAt: now, journalEntryId: journal ? journal.id : null })
+		.where(and(eq(settlements.id, row.id), eq(settlements.status, 'approved')));
+
+	let claimed: number;
 	try {
-		await enqueueNotification(db, {
-			templateKey: 'settlement_paid',
-			recipient: merchant.email,
-			recipientName: merchant.name,
-			vars: {
-				merchant: merchant.name,
-				amount: row.netPayable,
-				fee: row.fees,
-				time: formatDateTime(now)
-			}
-		});
+		const results = await db.batch([
+			claim,
+			...(journal ? journal.statements : [])
+		] as unknown as JournalStatements);
+		claimed = Number((results[0] as { meta?: { changes?: number } })?.meta?.changes ?? 0);
 	} catch (error) {
-		console.error('[settlements] notification failed', error);
+		if (isDuplicateDocument(error)) {
+			throw new ServiceError('التسوية مدفوعة مسبقا', 'invalid_state', 409);
+		}
+		throw error;
 	}
+	if (claimed === 0) {
+		throw new ServiceError('التسوية مدفوعة مسبقا', 'invalid_state', 409);
+	}
+	const journalEntryId = journal ? journal.id : null;
 	await recordAudit(db, {
 		category: 'money',
 		title: `دفع تسوية ${row.code} — ${merchant.name}`,
