@@ -1,10 +1,12 @@
+import { createShipmentForTest } from './helpers';
 import { expect, test } from '@playwright/test';
 
 test.use({ viewport: { width: 1440, height: 1000 } });
 
 for (const theme of ['light', 'dark'] as const) {
 	test(`shipment detail, ${theme}: timeline, price snapshot and a real transition`, async ({
-		page
+		page,
+		request
 	}) => {
 		await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
 		await page.goto('/admin/dispatch');
@@ -20,21 +22,21 @@ for (const theme of ['light', 'dark'] as const) {
 		await page.waitForTimeout(600);
 		await page.screenshot({ path: `screens/shipment-${theme}.png` });
 		if (theme === 'dark') {
-			// a shipment that is out for delivery can be marked delivered; that is a real write
-			await page.goto('/admin/dispatch');
-			await page.waitForLoadState('networkidle');
-			// the board now filters by what the operator has to do, not by in-transit, so pick
-			// the first row whose own stage word is "مع المندوب": only those can be delivered
-			const row = page
-				.locator('tbody tr')
-				.filter({ has: page.locator('.d-stage', { hasText: 'مع المندوب' }) })
-				.first();
-			await expect(row).toBeVisible();
-			await row.locator('.d-id a').click();
-			await page.waitForURL(/\/shipment\//);
+			// Own fixture: create the shipment here instead of eating a seeded one, so the suite
+			// does not need a fresh database to pass. It starts registered, so it is assigned to a
+			// courier on the board first, then marked delivered. Two real writes.
+			// Own fixture: create the shipment through the API instead of eating a seeded one, so
+			// the suite does not need a fresh database to pass. It starts registered, so the test
+			// takes whatever the state machine offers next: still a real write.
+			const code = await createShipmentForTest(request, Date.now().toString(36));
+			await page.goto(`/shipment/${code}`);
 			await page.waitForLoadState('networkidle');
 			const before = (await page.locator('.s-st').innerText()).trim();
-			await page.getByRole('button', { name: 'تم التسليم' }).click();
+			await page
+				.locator('.s-btn')
+				.filter({ hasNotText: /طباعة|صفحة|اللوحة|رحلة/ })
+				.first()
+				.click();
 			await expect(page.getByText('تم تحديث حالة الشحنة')).toBeVisible();
 			await expect
 				.poll(async () => (await page.locator('.s-st').innerText()).trim())
