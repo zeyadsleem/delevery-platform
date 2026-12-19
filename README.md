@@ -163,6 +163,15 @@ These are read from the code at `d759877`, not guesses:
 - **Shipments are not plotted on the map.** The approved map draws shipments; a shipment in this
   schema carries an area, not a coordinate, so a dot for it would be a district centroid presented
   as a position. The map plots couriers, which do carry coordinates.
+- **A settlement cannot be negative.** If a merchant's fees exceed their collections they owe the
+  platform money, and `generateSettlement` refuses the period with «صافي التسوية سالب — الرسوم تتجاوز
+  التحصيل» instead of producing a negative net. That refusal is the honest behaviour while the case
+  is unbuilt; a settlement screen that can express a debit balance is the missing piece, not a seed
+  value. The demo data is shaped so every seeded merchant is payable, which is why the refusal is
+  not seen on a fresh database.
+- **No correction flow for a posted entry.** A wrong posting is meant to be reversed by a reversal
+  entry, and the document index is shaped so a reversal can sit beside the original, but nothing
+  builds one yet.
 - **No password change or reset flow.** "Forgot password" on the login page is a mailto link.
 - **No migrations, no backups, no observability** beyond `console.error`, and no licence file (see
   below).
