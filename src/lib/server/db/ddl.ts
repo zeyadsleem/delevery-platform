@@ -38,6 +38,8 @@ export const DDL_STATEMENTS: string[] = [
 	'CREATE UNIQUE INDEX `shipments_tracking_token_unique` ON `shipments` (`tracking_token`);',
 	"CREATE TABLE `webhook_deliveries` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`delivery_id` text NOT NULL,\n\t`endpoint_id` text NOT NULL,\n\t`event_type` text NOT NULL,\n\t`shipment_code` text DEFAULT '' NOT NULL,\n\t`payload` text,\n\t`status` text DEFAULT 'pending' NOT NULL,\n\t`response_code` integer,\n\t`duration_ms` integer DEFAULT 0 NOT NULL,\n\t`note` text DEFAULT '' NOT NULL,\n\t`attempt` integer DEFAULT 1 NOT NULL,\n\t`created_at` integer NOT NULL\n);",
 	'CREATE UNIQUE INDEX `webhook_deliveries_delivery_id_unique` ON `webhook_deliveries` (`delivery_id`);',
+	"CREATE TABLE `webhook_outbox` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`event_type` text NOT NULL,\n\t`shipment_code` text DEFAULT '' NOT NULL,\n\t`payload` text,\n\t`state` text DEFAULT 'pending' NOT NULL,\n\t`attempts` integer DEFAULT 0 NOT NULL,\n\t`next_attempt_at` integer NOT NULL,\n\t`last_response_code` integer,\n\t`last_error` text DEFAULT '' NOT NULL,\n\t`created_at` integer NOT NULL,\n\t`updated_at` integer NOT NULL\n);",
+	'CREATE INDEX `webhook_outbox_due_idx` ON `webhook_outbox` (`state`, `next_attempt_at`);',
 	// A shipment can be delivered, returned, or settled once: the storage layer refuses the second entry,
 	// so a double submit cannot post the same money twice even if two requests race past the UI guard.
 	"CREATE UNIQUE INDEX `journal_entries_document_once` ON `journal_entries` (`ref_type`, `ref_id`) WHERE `ref_id` IS NOT NULL AND `ref_type` IN ('shipment_delivery', 'shipment_return', 'settlement');",

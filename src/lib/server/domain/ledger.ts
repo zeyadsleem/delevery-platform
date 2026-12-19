@@ -350,7 +350,12 @@ export function journalStatements(
 		statements: [
 			db.insert(journalEntries).values({
 				id,
-				entryNo: input.entryNo ?? '',
+				// allocated by the statement, not by the caller: two requests that both read the table
+				// before either wrote would otherwise pick the same number, and the max suffix rather
+				// than a count means a deleted entry cannot cause the next one to collide.
+				entryNo:
+					input.entryNo ??
+					sql`'JE-' || printf('%06d', (SELECT COALESCE(MAX(CAST(SUBSTR(entry_no, 4) AS INTEGER)), 0) + 1 FROM journal_entries))`,
 				description: input.description,
 				refType: input.refType,
 				refId: input.refId ?? null,
@@ -386,8 +391,7 @@ export async function postJournal(
 	input: PostJournalInput
 ): Promise<{ id: string; entryNo: string; total: number }> {
 	const total = validateJournalLines(input.lines);
-	const entryNo = input.entryNo ?? (await nextEntryNo(db));
-	const built = journalStatements(db, { ...input, entryNo });
+	const built = journalStatements(db, input);
 	// One batch is one D1 transaction: the entry and its lines land together or not at all,
 	// so a failure can never leave a header with no lines or lines with no header.
 	try {
@@ -400,7 +404,12 @@ export async function postJournal(
 		}
 		throw error;
 	}
-	return { id: built.id, entryNo, total };
+	const [row] = await db
+		.select({ entryNo: journalEntries.entryNo })
+		.from(journalEntries)
+		.where(eq(journalEntries.id, built.id))
+		.limit(1);
+	return { id: built.id, entryNo: row?.entryNo ?? '', total };
 }
 
 /** A unique-index violation on the document reference (ref_type + ref_id). */

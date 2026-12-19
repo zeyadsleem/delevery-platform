@@ -323,6 +323,26 @@ export const webhookEndpoints = sqliteTable('webhook_endpoints', {
 	lastDeliveryAt: integer('last_delivery_at')
 });
 
+/**
+ * Outbound events written in the same batch as the ledger, so a webhook can never be
+ * fired around the money: the row exists before anything is sent, and a dispatcher reads it.
+ */
+export const webhookOutbox = sqliteTable('webhook_outbox', {
+	id: text('id').primaryKey(),
+	eventType: text('event_type').notNull(),
+	shipmentCode: text('shipment_code').notNull().default(''),
+	payload: text('payload', { mode: 'json' }).$type<Record<string, unknown>>(),
+	state: text('state', { enum: ['pending', 'sending', 'sent', 'failed', 'dead'] })
+		.notNull()
+		.default('pending'),
+	attempts: integer('attempts').notNull().default(0),
+	nextAttemptAt: integer('next_attempt_at').notNull(),
+	lastResponseCode: integer('last_response_code'),
+	lastError: text('last_error').notNull().default(''),
+	createdAt: integer('created_at').notNull(),
+	updatedAt: integer('updated_at').notNull()
+});
+
 export const webhookDeliveries = sqliteTable('webhook_deliveries', {
 	id: text('id').primaryKey(),
 	deliveryId: text('delivery_id').notNull().unique(),
