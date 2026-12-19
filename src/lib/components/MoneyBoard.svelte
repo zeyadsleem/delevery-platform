@@ -17,6 +17,13 @@
 		const arrow = pct >= 0 ? '▲' : '▼';
 		return `${arrow} ${Math.abs(pct).toFixed(1)}%`;
 	}
+
+	/** A system or seed actor is not a person; print the time without an author. */
+	function actorLabel(by: string): string {
+		const t = (by ?? '').trim();
+		if (!t || t === 'seed' || t === 'system') return '';
+		return `بواسطة ${t} · `;
+	}
 </script>
 
 <div class="page">
@@ -312,7 +319,7 @@
 							</div>
 						</div>
 						<div class="tiny muted" style="margin-top:8px">
-							بواسطة {entry.postedBy} · {formatDateTime(entry.postedAt)}
+							{actorLabel(entry.postedBy)}{formatDateTime(entry.postedAt)}
 						</div>
 					{:else}
 						<div class="empty">اختر قيدا لعرض تفاصيله.</div>
