@@ -383,6 +383,7 @@
 						<button
 							class="s-btn"
 							class:s-f={kindOf(to) === 'fail'}
+							class:s-danger={to === 'cancelled'}
 							type="button"
 							disabled={busy}
 							onclick={() => go(to)}
@@ -529,6 +530,13 @@
 	:global(.s-btn.s-f) {
 		color: var(--st-fail-tx);
 		border-color: var(--st-fail);
+	}
+	/* Cancelling destroys a shipment; every other button here opens or moves one. It reads as
+	   the destructive act and it sits apart from the rest of the column. */
+	:global(.s-btn.s-danger) {
+		color: var(--st-fail-tx);
+		border-color: var(--st-fail);
+		margin-block-start: 8px;
 	}
 	.s-cols {
 		flex: 1;

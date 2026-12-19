@@ -129,7 +129,21 @@
 	const features = tableFeatures({
 		rowSortingFeature,
 		sortedRowModel: createSortedRowModel(),
-		sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic, text: sortFn_text }
+		sortFns: {
+			alphanumeric: sortFn_alphanumeric,
+			basic: sortFn_basic,
+			text: sortFn_text,
+			// An escalated row sits above its column until the flag is cleared, whatever its age:
+			// the lift is the point of the flag, so it is the first thing the sort looks at.
+			escalatedFirst: (
+				a: { original: { escalated: boolean; ageMin: number } },
+				b: { original: { escalated: boolean; ageMin: number } }
+				// written for the ascending direction: this column sorts descending (oldest first) and
+				// the table negates the comparator for that, so both terms are the other way round
+			) =>
+				Number(a.original.escalated) - Number(b.original.escalated) ||
+				a.original.ageMin - b.original.ageMin
+		}
 	});
 	let sorting = $state<SortingState>([{ id: 'ageMin', desc: true }]);
 	const columns: ColumnDef<typeof features, Row>[] = [
@@ -139,7 +153,7 @@
 		{ accessorKey: 'area', header: 'المنطقة' },
 		{ accessorKey: 'merchant', header: 'التاجر' },
 		{ accessorKey: 'cod', header: 'عند التسليم' },
-		{ accessorKey: 'ageMin', header: 'العمر' },
+		{ accessorKey: 'ageMin', header: 'العمر', sortFn: 'escalatedFirst' },
 		{ id: 'act', header: 'الإجراء', enableSorting: false }
 	];
 	const table = createTable({
