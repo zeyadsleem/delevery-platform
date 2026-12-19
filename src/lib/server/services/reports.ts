@@ -118,12 +118,18 @@ export type MoneyOverview = {
 	kpis: {
 		revenueInRange: number;
 		revenueDeltaPct: number;
+		/** the previous window's revenue, so the screen can say what the delta is against */
+		revenuePrev: number;
 		totalDebit: number;
 		totalCredit: number;
 		custodyTotal: number;
 		custodyDeltaPct: number;
+		/** today's net movement on courier cash: the balance minus what it was before today */
+		custodyMoveToday: number;
 		merchantPayableTotal: number;
+		/** how many entries are on the screen, and how many the period actually holds */
 		entriesCount: number;
+		entriesTotal: number;
 	};
 	entries: JournalEntryView[];
 	trial: AccountBalance[];
@@ -241,12 +247,20 @@ export async function getMoneyOverview(
 	// the previous window must end at the same elapsed offset, or a partial day is compared to a whole one
 	const prevRevenue = await revenueBetween(db, prevFrom, to - span);
 
-	const entries = await db
-		.select({ id: journalEntries.id })
-		.from(journalEntries)
-		.where(and(gte(journalEntries.postedAt, from), lt(journalEntries.postedAt, to)))
-		.orderBy(desc(journalEntries.postedAt))
-		.limit(60);
+	const ENTRY_LIMIT = 60;
+	const entriesWhere = and(gte(journalEntries.postedAt, from), lt(journalEntries.postedAt, to));
+	const [entries, entriesTotalRow] = await Promise.all([
+		db
+			.select({ id: journalEntries.id })
+			.from(journalEntries)
+			.where(entriesWhere)
+			.orderBy(desc(journalEntries.postedAt))
+			.limit(ENTRY_LIMIT),
+		db
+			.select({ n: sql<number>`count(*)` })
+			.from(journalEntries)
+			.where(entriesWhere)
+	]);
 	const views = await loadEntryViews(
 		db,
 		entries.map((e) => e.id)
@@ -317,12 +331,15 @@ export async function getMoneyOverview(
 		kpis: {
 			revenueInRange: revenue,
 			revenueDeltaPct: pctDelta(revenue, prevRevenue),
+			revenuePrev: prevRevenue,
 			totalDebit: totals.debit,
 			totalCredit: totals.credit,
 			custodyTotal,
 			custodyDeltaPct: pctDelta(custodyTotal, prevCustody),
+			custodyMoveToday: moveToday,
 			merchantPayableTotal,
-			entriesCount: entryList.length
+			entriesCount: entryList.length,
+			entriesTotal: Number(entriesTotalRow[0]?.n ?? entryList.length)
 		},
 		entries: entryList,
 		trial,
@@ -1065,6 +1082,9 @@ export type NotificationsPage = {
 	kpis: {
 		today: number;
 		todayDeltaPct: number;
+		/** yesterday's counts, so the screen only draws a delta it can name a baseline for */
+		yesterday: number;
+		yesterdayFailed: number;
 		sentToday: number;
 		sentRate: number;
 		failed: number;
@@ -1209,6 +1229,8 @@ export async function getNotificationsPage(
 		kpis: {
 			today,
 			todayDeltaPct: pctDelta(today, yday),
+			yesterday: yday,
+			yesterdayFailed: ydayFailed,
 			sentToday,
 			sentRate: today > 0 ? Math.round((sentToday / today) * 1000) / 10 : 0,
 			failed: counts.failed,

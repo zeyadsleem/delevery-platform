@@ -99,23 +99,31 @@
 			<div>
 				<span>رسائل اليوم</span>
 				<b class="nb-m">{formatNumber(page.kpis.today)}</b>
-				<em class={page.kpis.todayDeltaPct >= 0 ? 'up' : 'down'}>
-					{page.kpis.todayDeltaPct >= 0 ? '▲' : '▼'}
-					{Math.abs(page.kpis.todayDeltaPct).toFixed(1)}%
-				</em>
+				{#if page.kpis.yesterday > 0 && page.kpis.todayDeltaPct !== 0}
+					<em class={page.kpis.todayDeltaPct > 0 ? 'up' : 'down'}>
+						{page.kpis.todayDeltaPct > 0 ? '▲' : '▼'}
+						{Math.abs(page.kpis.todayDeltaPct).toFixed(1)}%
+					</em>
+				{:else}
+					<em class="nb-dim">لا تغيّر عن أمس</em>
+				{/if}
 			</div>
 			<div>
 				<span>تم الإرسال اليوم</span>
 				<b class="nb-m">{formatNumber(page.kpis.sentToday)}</b>
-				<em class="up">▲ {page.kpis.sentRate.toFixed(1)}% نسبة النجاح</em>
+				<em class="up">{page.kpis.sentRate.toFixed(1)}% نسبة النجاح</em>
 			</div>
 			<div>
 				<span>فشل نهائي</span>
 				<b class="nb-m">{formatNumber(page.kpis.failed)}</b>
-				<em class={page.kpis.failedDelta > 0 ? 'down' : ''}>
-					{page.kpis.failedDelta > 0 ? '▲' : '•'}
-					{Math.abs(page.kpis.failedDelta)} عن أمس
-				</em>
+				{#if page.kpis.yesterdayFailed > 0 && page.kpis.failedDelta !== 0}
+					<em class={page.kpis.failedDelta > 0 ? 'down' : 'up'}>
+						{page.kpis.failedDelta > 0 ? '▲' : '▼'}
+						{Math.abs(page.kpis.failedDelta)} عن أمس
+					</em>
+				{:else}
+					<em class="nb-dim">لا تغيّر عن أمس</em>
+				{/if}
 			</div>
 			<div>
 				<span>قيد الانتظار</span>

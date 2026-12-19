@@ -1865,12 +1865,10 @@ export async function seedDatabase(
 		actorRole: string;
 		actorId?: string | null;
 		note: string;
-		device?: string;
-		ip?: string;
 	};
 	const audits: AuditSeed[] = [];
-	const ips = ['89.105.44.12', '89.105.44.87', '37.236.18.44', '46.185.120.9'];
-	const devices = ['Chrome · Windows', 'Safari · iPhone', 'Chrome · Android', 'Edge · Windows'];
+	// A seeded event has no origin: nobody made these requests, so the audit row says so and the
+	// screen shows «—» rather than a device and an address that never existed.
 	for (let i = 0; i < 14; i++) {
 		const at = now - i * 5 * HOUR_MS - int(2, 50) * MINUTE_MS;
 		if (i === 3 || i === 9) {
@@ -1883,8 +1881,6 @@ export async function seedDatabase(
 				actorRole: 'غير مصرح',
 				actorId: null,
 				note: i === 3 ? 'كلمة مرور خاطئة — محاولة 2 من 3' : 'الحساب مقفل مؤقتا لمدة 15 دقيقة',
-				device: devices[i % 4],
-				ip: ips[i % 4]
 			});
 		} else {
 			const u = users[i % 3];
@@ -1896,9 +1892,7 @@ export async function seedDatabase(
 				actorName: u.name,
 				actorRole: u.title,
 				actorId: u.id,
-				note: `دخول من ${devices[i % 4]} · القاهرة`,
-				device: devices[i % 4],
-				ip: ips[i % 4]
+				note: 'دخول إلى لوحة التشغيل',
 			});
 		}
 	}
@@ -1920,8 +1914,6 @@ export async function seedDatabase(
 			actorRole: sh.assignedCourierId ? 'مندوب توصيل' : 'مديرة فرع',
 			actorId: sh.assignedCourierId ?? sh.branchId,
 			note: `الشحنة ${sh.code} — ${sh.recipientName}`,
-			device: 'تطبيق المندوب',
-			ip: ''
 		});
 	}
 	audits.push(
@@ -1934,8 +1926,6 @@ export async function seedDatabase(
 			actorRole: 'مدير التشغيل',
 			actorId: 'u_zeyad',
 			note: 'تصفية COD واستقطاع الرسوم وترحيل القيد',
-			device: 'Chrome · Windows',
-			ip: ips[0]
 		},
 		{
 			createdAt: now - 3 * DAY_MS,
@@ -1946,8 +1936,6 @@ export async function seedDatabase(
 			actorRole: 'مدير التشغيل',
 			actorId: 'u_zeyad',
 			note: 'تثبيت أجرة التوصيل الأساسية 45 ج.م وعمولة التحصيل 1%',
-			device: 'Chrome · Windows',
-			ip: ips[0]
 		},
 		{
 			createdAt: now - 5 * DAY_MS,
@@ -1958,8 +1946,6 @@ export async function seedDatabase(
 			actorRole: 'مدير التشغيل',
 			actorId: 'u_zeyad',
 			note: 'الصلاحيات: orders:write, shipments:read, quotes:read',
-			device: 'Chrome · Windows',
-			ip: ips[0]
 		},
 		{
 			createdAt: now - 30 * DAY_MS,
@@ -1970,8 +1956,6 @@ export async function seedDatabase(
 			actorRole: 'مدير التشغيل',
 			actorId: 'u_zeyad',
 			note: 'إبطال المفتاح bgd_live_9a1c…',
-			device: 'Chrome · Windows',
-			ip: ips[0]
 		},
 		{
 			createdAt: now - 18 * MINUTE_MS,
@@ -1982,8 +1966,6 @@ export async function seedDatabase(
 			actorRole: 'خدمة الويبهوك',
 			actorId: null,
 			note: 'استجابة 500 من https://mkt-lib.iq/hooks/nour',
-			device: 'خدمة الويبهوك',
-			ip: ''
 		},
 		{
 			createdAt: now - 40 * MINUTE_MS,
@@ -1994,8 +1976,6 @@ export async function seedDatabase(
 			actorRole: 'مسؤول التوزيع',
 			actorId: 'u_karrar',
 			note: 'إعادة محاولة تسليم رسالة',
-			device: 'Chrome · Windows',
-			ip: ips[1]
 		}
 	);
 	audits.sort((a, b) => a.createdAt - b.createdAt);
@@ -2009,8 +1989,8 @@ export async function seedDatabase(
 		actorRole: a.actorRole,
 		actorId: a.actorId ?? null,
 		note: a.note,
-		device: a.device ?? '',
-		ip: a.ip ?? '',
+		device: '',
+		ip: '',
 		beforeJson: null,
 		afterJson: null,
 		meta: null,

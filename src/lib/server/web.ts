@@ -21,8 +21,13 @@ export function actorFrom(profile: ProfileRow, request: Request): Actor {
 		branchId: profile.branchId,
 		courierId: profile.courierId,
 		merchantId: profile.merchantId,
+		// What the request actually carried, and nothing when it carried nothing: an audit row that
+		// invents an origin is worse than one that says it does not know.
 		device: request.headers.get('user-agent') ?? '',
-		ip: request.headers.get('cf-connecting-ip') ?? ''
+		ip:
+			request.headers.get('cf-connecting-ip') ??
+			request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+			''
 	};
 }
 

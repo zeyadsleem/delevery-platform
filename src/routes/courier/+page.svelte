@@ -330,7 +330,6 @@
 				<div class="ph-card">
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
 						<span class="b" style="font-size:12.5px">العهدة والفلوس</span>
-						<span class="tag" style="margin-inline-start:auto">إغلاق آخر الوردية</span>
 					</div>
 					<div style="display:flex;justify-content:space-between;margin-top:8px">
 						<div>

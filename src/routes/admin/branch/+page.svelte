@@ -293,7 +293,7 @@
 		<div class="b-head">
 			<h2>{branch?.name ?? 'لوحة الفرع'}</h2>
 			<span class="b-st b-{day === 'today' ? 'move' : 'wait'}">
-				<i aria-hidden="true"></i>{day === 'today' ? 'وردية اليوم' : 'وردية أمس'}
+				<i aria-hidden="true"></i>{day === 'today' ? 'اليوم' : 'أمس'}
 			</span>
 			<span class="b-sub">
 				{branch?.city ?? ''} · {branch?.code ?? ''} · مسؤول الفرع {board?.managerName ?? '—'} · {formatNumber(
@@ -305,7 +305,7 @@
 					type="single"
 					value={day}
 					class="b-chips"
-					aria-label="الوردية"
+					aria-label="اليوم أو أمس"
 					onValueChange={pickDay}
 				>
 					<ToggleGroup.Item value="today" class="b-chip">اليوم</ToggleGroup.Item>

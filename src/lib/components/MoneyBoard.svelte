@@ -13,8 +13,14 @@
 
 	let { data, title, subtitle, basePath, rangeLabels }: Props = $props();
 
-	function deltaLabel(pct: number): string {
-		const arrow = pct >= 0 ? '▲' : '▼';
+	/**
+	 * A delta is only drawn when it can say what it is against: the previous window has to have
+	 * had data, and the value has to have actually changed. An arrow on a zero baseline, or on no
+	 * change at all, is a number with no meaning behind it.
+	 */
+	function deltaLabel(pct: number, prev: number): string | null {
+		if (prev <= 0 || pct === 0) return null;
+		const arrow = pct > 0 ? '▲' : '▼';
 		return `${arrow} ${Math.abs(pct).toFixed(1)}%`;
 	}
 
@@ -32,7 +38,7 @@
 			<h2>{title}</h2>
 			<div class="sub">
 				{formatNumber(data.todayShipments)} شحنة مسجلة اليوم · {formatNumber(data.branchesCount)} فروع
-				· {formatNumber(data.couriersOnShift)} مناديب على الوردية
+				· مندوبون نشطون: {formatNumber(data.couriersOnShift)}
 			</div>
 			<div class="tiny muted" style="margin-top:4px">{subtitle}</div>
 		</div>
@@ -86,9 +92,13 @@
 			<div class="lab">إيراد توصيل الفترة</div>
 			<div class="val">{formatNumber(data.kpis.revenueInRange)}<span class="u">ج.م</span></div>
 			<div class="foot">
-				<span class="delta {data.kpis.revenueDeltaPct >= 0 ? 'up' : 'down'}" dir="ltr">
-					{deltaLabel(data.kpis.revenueDeltaPct)}
-				</span>
+				{#if deltaLabel(data.kpis.revenueDeltaPct, data.kpis.revenuePrev)}
+					<span class="delta {data.kpis.revenueDeltaPct > 0 ? 'up' : 'down'}" dir="ltr">
+						{deltaLabel(data.kpis.revenueDeltaPct, data.kpis.revenuePrev)}
+					</span>
+				{:else}
+					<span class="tiny muted">لا تغيّر عن الفترة السابقة</span>
+				{/if}
 			</div>
 		</div>
 		<div class="kpi">
@@ -105,9 +115,8 @@
 			<div class="lab"><span>نقدية مع المناديب</span></div>
 			<div class="val">{formatNumber(data.kpis.custodyTotal)}<span class="u">ج.م</span></div>
 			<div class="foot">
-				<span class="delta {data.kpis.custodyDeltaPct >= 0 ? 'up' : 'down'}" dir="ltr">
-					{deltaLabel(data.kpis.custodyDeltaPct)}
-				</span>
+				<!-- this is a movement, not a trend: the balance minus what it was before today -->
+				<span class="tiny muted">صافي حركة اليوم <bdi>{formatNumber(data.kpis.custodyMoveToday)}</bdi> ج.م</span>
 			</div>
 		</div>
 		<div class="kpi">
@@ -124,7 +133,13 @@
 			<section class="card">
 				<div class="card-hd">
 					<h3>قيود الفترة</h3>
-					<span class="sub">{formatNumber(data.kpis.entriesCount)} قيود</span>
+					<span class="sub">
+						{#if data.kpis.entriesTotal > data.kpis.entriesCount}
+							{formatNumber(data.kpis.entriesCount)} من {formatNumber(data.kpis.entriesTotal)} قيود
+						{:else}
+							{formatNumber(data.kpis.entriesCount)} قيود
+						{/if}
+					</span>
 					<div class="r">
 						{#if data.trialTotals.debit === data.trialTotals.credit}
 							<span class="pill ok">متوازن</span>
