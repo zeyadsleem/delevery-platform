@@ -48,7 +48,7 @@ export const actions: Actions = {
 		if (!guard.profile) return guard.denied;
 		const form = await request.formData();
 		const merchantId = str(form, 'merchantId');
-		if (!merchantId) return fail(422, { error: 'اختر التاجر أولاً.', code: 'validation_error' });
+		if (!merchantId) return fail(422, { error: 'اختر التاجر أولا.', code: 'validation_error' });
 		const days = Math.min(90, Math.max(1, int(form, 'days', 7)));
 		const now = Date.now();
 		const periodStart = startOfBaghdadDay(now) - (days - 1) * DAY_MS;

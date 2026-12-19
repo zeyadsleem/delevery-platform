@@ -65,13 +65,13 @@ export function validateJournalLines(lines: DraftLine[]): number {
 			throw new LedgerError(`حساب غير معروف: ${line.accountCode}`, 'ledger_unknown_account');
 		}
 		if (!Number.isInteger(line.debit) || !Number.isInteger(line.credit)) {
-			throw new LedgerError('المبالغ يجب أن تكون أعداداً صحيحة', 'ledger_invalid_amount');
+			throw new LedgerError('المبالغ يجب أن تكون أعدادا صحيحة', 'ledger_invalid_amount');
 		}
 		if (line.debit < 0 || line.credit < 0) {
 			throw new LedgerError('لا يسمح بمبلغ سالب في القيد', 'ledger_negative_amount');
 		}
 		if (line.debit > 0 && line.credit > 0) {
-			throw new LedgerError('السطر لا يحمل مديناً ودائناً معاً', 'ledger_mixed_line');
+			throw new LedgerError('السطر لا يحمل مدينا ودائنا معا', 'ledger_mixed_line');
 		}
 		if (line.debit === 0 && line.credit === 0) {
 			throw new LedgerError('السطر صفري', 'ledger_zero_line');

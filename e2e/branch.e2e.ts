@@ -143,7 +143,7 @@ test('a pickup request is created, confirmed and completed from the branch page'
 	const fresh = block.locator('.b-pk').first();
 	await expect(fresh).toContainText('بانتظار التأكيد');
 	// the window is stored as Cairo wall-clock, not shifted by the server's UTC clock
-	await expect(fresh.locator('.b-pk-meta')).toContainText(/اليوم|غداً|[\d/]+/);
+	await expect(fresh.locator('.b-pk-meta')).toContainText(/اليوم|غدا|[\d/]+/);
 
 	await fresh.getByRole('button', { name: 'تأكيد' }).click();
 	await expect(page.getByText(/تم تأكيد موعد الاستلام/)).toBeVisible({ timeout: 15000 });

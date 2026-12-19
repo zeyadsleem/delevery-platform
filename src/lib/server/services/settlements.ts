@@ -201,7 +201,7 @@ export async function generateSettlement(
 	}
 	const eligible = await listSettleableShipments(db, merchant.id, periodStart, periodEnd);
 	if (!eligible.length) {
-		throw new ServiceError('لا توجد شحنات مسلّمة غير مسوّاة في هذه الفترة', 'no_shipments', 422);
+		throw new ServiceError('لا توجد شحنات مسلمة غير مسواة في هذه الفترة', 'no_shipments', 422);
 	}
 	const collected = eligible.reduce((s, r) => s + r.cod, 0);
 	const fees = eligible.reduce((s, r) => s + r.fee, 0);
@@ -273,7 +273,7 @@ export async function paySettlement(db: Db, idOrCode: string, actor: Actor): Pro
 	const row = await getSettlementByIdOrCode(db, idOrCode);
 	if (!row) throw new ServiceError('التسوية غير موجودة', 'not_found', 404);
 	if (row.status === 'paid') {
-		throw new ServiceError('التسوية مدفوعة مسبقاً', 'invalid_state', 409);
+		throw new ServiceError('التسوية مدفوعة مسبقا', 'invalid_state', 409);
 	}
 	if (row.status !== 'approved') {
 		throw new ServiceError('يجب اعتماد التسوية قبل دفعها', 'invalid_state', 409);

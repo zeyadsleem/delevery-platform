@@ -45,7 +45,7 @@ export function rateInputOf(card: RateCardRow | RateCardView): RateCardInput {
 function validateInteger(value: number, label: string, min: number, max: number): void {
 	if (!Number.isInteger(value) || value < min || value > max) {
 		throw new ServiceError(
-			`${label} يجب أن يكون رقماً صحيحاً بين ${min} و ${max}`,
+			`${label} يجب أن يكون رقما صحيحا بين ${min} و ${max}`,
 			'validation_error',
 			422
 		);

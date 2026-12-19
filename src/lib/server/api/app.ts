@@ -41,7 +41,7 @@ async function readJson(request: Request): Promise<Record<string, unknown>> {
 	try {
 		parsed = await request.json();
 	} catch {
-		throw new ServiceError('تعذّر قراءة جسم الطلب بصيغة JSON', 'invalid_json', 400);
+		throw new ServiceError('تعذر قراءة جسم الطلب بصيغة JSON', 'invalid_json', 400);
 	}
 	return jsonBody(parsed);
 }
@@ -68,7 +68,7 @@ function optionalNumber(
 	if (raw === undefined || raw === null || raw === '') return undefined;
 	const value = Number(raw);
 	if (!Number.isFinite(value)) {
-		throw new ServiceError(`${label} يجب أن يكون رقماً`, 'validation_error', 422, { field });
+		throw new ServiceError(`${label} يجب أن يكون رقما`, 'validation_error', 422, { field });
 	}
 	return value;
 }
@@ -202,7 +202,7 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 		}
 		const key = await verifyApiKey(db, match[1].trim());
 		if (!key) {
-			return c.json(errorBody('invalid_api_key', 'مفتاح API غير صالح أو معطّل'), 401);
+			return c.json(errorBody('invalid_api_key', 'مفتاح API غير صالح أو معطل'), 401);
 		}
 		c.set('key', key);
 		c.set('actor', {
@@ -359,7 +359,7 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 				body = jsonBody(JSON.parse(raw));
 			} catch (error) {
 				if (error instanceof ServiceError) throw error;
-				throw new ServiceError('تعذّر قراءة جسم الطلب بصيغة JSON', 'invalid_json', 400);
+				throw new ServiceError('تعذر قراءة جسم الطلب بصيغة JSON', 'invalid_json', 400);
 			}
 		}
 		const detail = await getShipmentDetail(db, c.req.param('id'));
@@ -424,7 +424,7 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 		const body = await readJson(c.req.raw);
 		const courierRef = optionalString(body, 'courierId') ?? optionalString(body, 'courierCode');
 		if (!courierRef) {
-			throw new ServiceError('معرّف المندوب مطلوب', 'validation_error', 422, { field: 'courierId' });
+			throw new ServiceError('معرف المندوب مطلوب', 'validation_error', 422, { field: 'courierId' });
 		}
 		const lat = optionalNumber(body, 'lat', 'خط العرض');
 		const lng = optionalNumber(body, 'lng', 'خط الطول');

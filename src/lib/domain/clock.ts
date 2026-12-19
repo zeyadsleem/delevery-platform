@@ -185,7 +185,7 @@ export function relativeAge(ms: number, now: number = Date.now()): string {
 	if (days === 1) return 'منذ يوم';
 	if (days === 2) return 'منذ يومين';
 	if (days < 11) return `منذ ${days} أيام`;
-	return `منذ ${days} يوماً`;
+	return `منذ ${days} يوم`;
 }
 
 /** Duration in Arabic hours, e.g. `9.4 ساعة`. */
@@ -211,6 +211,6 @@ export function formatWindow(startMs: number, endMs: number, now: number = Date.
 	const tomorrow = today + DAY_MS;
 	let dayLabel = formatDayMonth(startMs);
 	if (startDay === today) dayLabel = 'اليوم';
-	else if (startDay === tomorrow) dayLabel = 'غداً';
+	else if (startDay === tomorrow) dayLabel = 'غدا';
 	return `${dayLabel}، ${formatTime(startMs)} · ${formatTime(endMs)}`;
 }

@@ -45,7 +45,7 @@ export const actions: Actions = {
 			return {
 				ok: true,
 				updatedAreaId: card.areaId,
-				message: `حُدّثت تعريفة منطقة ${card.areaName} (${card.city}).`
+				message: `تم تحديث تعريفة منطقة ${card.areaName} (${card.city}).`
 			};
 		} catch (err) {
 			return failFromError(err, 422);

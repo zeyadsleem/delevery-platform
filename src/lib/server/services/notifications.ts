@@ -48,7 +48,7 @@ export async function attemptNotification(db: Db, id: string): Promise<Notificat
 			body: row.body
 		});
 		ok = sent > 0;
-		if (!ok) error = 'لا يوجد ويبهوك مفعّل يستقبل الحدث';
+		if (!ok) error = 'لا يوجد ويبهوك مفعل يستقبل الحدث';
 		response = JSON.stringify({ channel: 'webhook', endpoints: sent });
 		providerMessageId = ok ? `local_${row.msgId.toLowerCase()}` : providerMessageId;
 	} else if (!phoneLooksValid(row.recipient)) {

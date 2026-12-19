@@ -454,7 +454,7 @@ export async function departLinehaul(db: Db, linehaulId: string, actor: Actor): 
 	const lh = await getLinehaulByIdOrCode(db, linehaulId);
 	if (!lh) throw new ServiceError('النقلة غير موجودة', 'not_found', 404);
 	if (lh.status !== 'loading') {
-		throw new ServiceError('النقلة غادرت مسبقاً', 'invalid_state', 409);
+		throw new ServiceError('النقلة غادرت مسبقا', 'invalid_state', 409);
 	}
 	await assertAllLoaded(db, lh.id);
 	const members = await db

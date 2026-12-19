@@ -1072,7 +1072,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 				const br = branchRows.find((b) => b.id === destBranchId)!;
 				actorName = br.managerName;
 				actorRole = 'branch';
-				note = 'أُرجعت للتاجر';
+				note = 'تم الإرجاع إلى التاجر';
 			} else if (st === 'cancelled') {
 				actorName = merchant.contactName;
 				actorId = merchant.id;
@@ -1821,7 +1821,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 				actorName: 'zeyad@alnour.iq',
 				actorRole: 'غير مصرح',
 				actorId: null,
-				note: i === 3 ? 'كلمة مرور خاطئة — محاولة 2 من 3' : 'الحساب مقفل مؤقتاً لمدة 15 دقيقة',
+				note: i === 3 ? 'كلمة مرور خاطئة — محاولة 2 من 3' : 'الحساب مقفل مؤقتا لمدة 15 دقيقة',
 				device: devices[i % 4],
 				ip: ips[i % 4]
 			});

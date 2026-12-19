@@ -47,7 +47,7 @@ export const actions: Actions = {
 				const courierId = pickCourier(board.couriers, str(form, 'courierId') || undefined);
 				if (!courierId) {
 					return fail(422, {
-						error: 'لا يوجد مندوب متاح بسعة تحميل. أفرغ مندوباً أو أضف مندوباً.',
+						error: 'لا يوجد مندوب متاح بسعة تحميل. أفرغ مندوبا أو أضف مندوبا.',
 						code: 'no_courier'
 					});
 				}

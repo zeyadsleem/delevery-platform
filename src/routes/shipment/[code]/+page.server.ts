@@ -50,7 +50,7 @@ export const actions: Actions = {
 			const actor = actorFrom(locals.profile!, request);
 			if (to === 'out_for_delivery') {
 				const courierId = str(form, 'courierId');
-				if (!courierId) return fail(422, { error: 'اختر مندوباً أولاً.', code: 'no_courier' });
+				if (!courierId) return fail(422, { error: 'اختر مندوبا أولا.', code: 'no_courier' });
 				await assignCourierToShipment(db, detail.shipment.id, courierId, actor);
 			} else {
 				await transitionShipment(db, {

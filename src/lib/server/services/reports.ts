@@ -1164,12 +1164,12 @@ export async function getNotificationsPage(
 	const ydayFailed = Number(ydayFailedRow[0]?.n ?? 0);
 
 	const channels = [
-		{ key: 'sms', label: 'SMS', status: 'مفعّل' },
-		{ key: 'whatsapp', label: 'WhatsApp', status: 'مفعّل' },
+		{ key: 'sms', label: 'SMS', status: 'مفعل' },
+		{ key: 'whatsapp', label: 'WhatsApp', status: 'مفعل' },
 		{
 			key: 'webhook',
 			label: 'Webhook',
-			status: counts.failed > 0 ? 'فشل جزئي' : 'مفعّل'
+			status: counts.failed > 0 ? 'فشل جزئي' : 'مفعل'
 		}
 	];
 

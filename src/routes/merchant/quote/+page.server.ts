@@ -36,17 +36,17 @@ export const actions: Actions = {
 		const weightGrams = int(form, 'weightGrams', Number.NaN);
 
 		if (!areaId) {
-			return fail(422, { error: 'اختر المنطقة أولاً.', code: 'validation_error' });
+			return fail(422, { error: 'اختر المنطقة أولا.', code: 'validation_error' });
 		}
 		if (!Number.isFinite(codAmount) || codAmount < 0 || codAmount > 100_000_000) {
 			return fail(422, {
-				error: 'مبلغ التحصيل يجب أن يكون رقماً بين 0 و 100,000,000 ج.م.',
+				error: 'مبلغ التحصيل يجب أن يكون رقما بين 0 و 100,000,000 ج.م.',
 				code: 'validation_error'
 			});
 		}
 		if (!Number.isInteger(weightGrams) || weightGrams < 1 || weightGrams > 100_000) {
 			return fail(422, {
-				error: 'الوزن يجب أن يكون رقماً صحيحاً بين 1 و 100,000 غرام.',
+				error: 'الوزن يجب أن يكون رقما صحيحا بين 1 و 100,000 غرام.',
 				code: 'validation_error'
 			});
 		}
@@ -58,7 +58,7 @@ export const actions: Actions = {
 		}
 		if (card.id === '') {
 			return fail(422, {
-				error: `لم تُحدَّد تعريفة لمنطقة ${card.areaName} بعد.`,
+				error: `لا توجد تعريفة لمنطقة ${card.areaName} بعد.`,
 				code: 'validation_error'
 			});
 		}

@@ -37,7 +37,7 @@ function simulateEndpoint(endpoint: WebhookEndpoint): {
 	note: string;
 } {
 	if (endpoint.status === 'disabled') {
-		return { status: 'failed', responseCode: 0, durationMs: 1, note: 'الويبهوك معطّل' };
+		return { status: 'failed', responseCode: 0, durationMs: 1, note: 'الويبهوك معطل' };
 	}
 	if (endpoint.status === 'failing') {
 		return {
@@ -103,7 +103,7 @@ export async function createWebhookEndpoint(
 	const events = [...new Set(input.events)].filter((e) =>
 		(WEBHOOK_EVENTS as readonly string[]).includes(e)
 	);
-	if (!events.length) throw new ServiceError('اختر حدثاً واحداً على الأقل', 'validation_error', 422);
+	if (!events.length) throw new ServiceError('اختر حدثا واحدا على الأقل', 'validation_error', 422);
 	const row: WebhookEndpoint = {
 		id: randomId('wh', 8),
 		name,

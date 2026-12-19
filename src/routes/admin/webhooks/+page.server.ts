@@ -56,7 +56,7 @@ export const actions: Actions = {
 			await setWebhookEndpointStatus(appDb(), id, status, actor);
 			return {
 				ok: true,
-				message: status === 'active' ? 'فُعّلت نقطة النهاية.' : 'عُطّلت نقطة النهاية.'
+				message: status === 'active' ? 'تم تفعيل نقطة النهاية.' : 'تم تعطيل نقطة النهاية.'
 			};
 		} catch (err) {
 			return failFromError(err);

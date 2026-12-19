@@ -142,7 +142,7 @@ async function credentialsValid(
 
 function lockMessage(lockedUntil: number): string {
 	const minutes = Math.max(1, Math.ceil((lockedUntil - Date.now()) / 60_000));
-	return `الحساب مقفل مؤقتاً بسبب محاولات فاشلة متكررة. أعد المحاولة بعد ${minutes} دقيقة.`;
+	return `الحساب مقفل مؤقتا بسبب محاولات فاشلة متكررة. أعد المحاولة بعد ${minutes} دقيقة.`;
 }
 
 async function signInWithBetterAuth(
@@ -274,7 +274,7 @@ export const actions: Actions = {
 			return fail(403, {
 				step: 'credentials' as const,
 				email,
-				error: 'هذا الحساب غير مفعّل. راجع مسؤول التشغيل.'
+				error: 'هذا الحساب غير مفعل. راجع مسؤول التشغيل.'
 			});
 		}
 
@@ -288,7 +288,7 @@ export const actions: Actions = {
 			return fail(401, {
 				step: 'credentials' as const,
 				email,
-				error: 'تعذّر إنشاء الجلسة. تحقق من البيانات وأعد المحاولة.'
+				error: 'تعذر إنشاء الجلسة. تحقق من البيانات وأعد المحاولة.'
 			});
 		}
 		const now = Date.now();
@@ -366,7 +366,7 @@ export const actions: Actions = {
 				email,
 				expired: true,
 				next,
-				error: 'انتهت صلاحية الرمز (30 ثانية). اطلب رمزاً جديداً.'
+				error: 'انتهت صلاحية الرمز (30 ثانية). اطلب رمزا جديدا.'
 			});
 		}
 
@@ -413,7 +413,7 @@ export const actions: Actions = {
 			return fail(403, {
 				step: 'credentials' as const,
 				email,
-				error: 'هذا الحساب غير مفعّل. راجع مسؤول التشغيل.'
+				error: 'هذا الحساب غير مفعل. راجع مسؤول التشغيل.'
 			});
 		}
 

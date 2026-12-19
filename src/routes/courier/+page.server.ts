@@ -75,7 +75,7 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const shipmentId = str(form, 'shipmentId');
 		const note = str(form, 'note');
-		if (!shipmentId) return fail(422, { error: 'حدد الشحنة أولاً.', code: 'validation_error' });
+		if (!shipmentId) return fail(422, { error: 'حدد الشحنة أولا.', code: 'validation_error' });
 		try {
 			const db = appDb();
 			const actor = actorFrom(profile, request);
@@ -100,7 +100,7 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const shipmentId = str(form, 'shipmentId');
 		const reason = str(form, 'reason');
-		if (!shipmentId) return fail(422, { error: 'حدد الشحنة أولاً.', code: 'validation_error' });
+		if (!shipmentId) return fail(422, { error: 'حدد الشحنة أولا.', code: 'validation_error' });
 		try {
 			const db = appDb();
 			const actor = actorFrom(profile, request);

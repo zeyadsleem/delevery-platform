@@ -55,7 +55,7 @@ export const NOTIFICATION_TEMPLATES: NotificationTemplateDef[] = [
 		key: 'shipment_delivered',
 		name: 'تم التسليم',
 		channel: 'whatsapp',
-		body: 'تم تسليم شحنتك {code} بنجاح. شكراً لاستخدامك {merchant}. للاستفسار {phone}.'
+		body: 'تم تسليم شحنتك {code} بنجاح. شكرا لاستخدامك {merchant}. للاستفسار {phone}.'
 	},
 	{
 		key: 'shipment_failed',
