@@ -170,7 +170,9 @@
 					<div
 						style="display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:10.5px;color:var(--ink-500)"
 					>
-						<span>نجاح <b style="color:var(--ink-800)">{ep.successRate.toFixed(1)}%</b></span>
+						<span>
+							نجاح (محاكاة) <b style="color:var(--ink-800)">{ep.successRate.toFixed(1)}%</b>
+						</span>
 						<span>آخر إرسال {ep.lastDeliveryAt ? relativeAge(ep.lastDeliveryAt) : '—'}</span>
 					</div>
 					<div style="display:flex;gap:6px;margin-top:9px">
@@ -215,6 +217,14 @@
 			</div>
 		</div>
 
+		<div
+			style="margin:14px 20px 0;padding:10px 12px;border:1px solid var(--line-2);font-size:12px;line-height:1.7;color:var(--ink-700)"
+		>
+			<b>لا يخرج أي طلب من هذا النظام.</b> رموز الاستجابة والمدد المسجلة أدناه، ونسبة النجاح المحسوبة
+			منها، كلها ناتجة عن محاكاة داخلية لا تتصل بخادم التاجر. لا تقرأ 200 على أنه تسليم حدث، ولا المدة
+			على أنها قياس.
+		</div>
+
 		<div class="split">
 			<div class="grid" style="gap:12px">
 				<section class="card">
@@ -232,7 +242,8 @@
 									<th style="width:60px">الوقت</th><th>الحدث</th><th class="w-code">الشحنة</th><th>
 										نقطة النهاية
 									</th>
-									<th class="ta-center">المدة</th><th>النتيجة</th><th>ملاحظة</th><th class="w-act"
+									<th class="ta-center">المدة (محاكاة)</th><th>النتيجة</th><th>ملاحظة</th><th
+										class="w-act"
 									></th>
 								</tr>
 							</thead>
