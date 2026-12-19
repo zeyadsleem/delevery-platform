@@ -446,6 +446,21 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			createdAt: now - 140 * DAY_MS
 		},
 		{
+			id: 'cr_youssef',
+			code: 'CR-09',
+			name: 'يوسف شعبان',
+			phone: '0111 111 2209',
+			branchId: 'br_krd',
+			vehicle: 'دراجة نارية',
+			capacity: 30,
+			status: 'busy',
+			lat: 30.0568,
+			lng: 31.3318,
+			zone: 'مدينة نصر',
+			lastPingAt: now - 5 * MINUTE_MS,
+			createdAt: now - 120 * DAY_MS
+		},
+		{
 			id: 'cr_haider',
 			code: 'CR-08',
 			name: 'هيثم عباس',

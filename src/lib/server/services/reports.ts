@@ -507,6 +507,8 @@ export type LiveCourier = {
 	load: number;
 	capacity: number;
 	branchName: string;
+	city: string;
+	custody: number;
 	shipments: LiveShipmentCard[];
 };
 
@@ -514,18 +516,22 @@ export type LiveBoard = {
 	couriers: LiveCourier[];
 	onRouteCount: number;
 	lastUpdatedAt: number;
-	areaLabels: { id: string; name: string; lat: number; lng: number }[];
+	custodyTotal: number;
+	areaLabels: { id: string; name: string; lat: number; lng: number; city: string }[];
 };
 
 export async function getLiveBoard(db: Db, branchId?: string | null): Promise<LiveBoard> {
 	const now = Date.now();
 	const scopeBranch = branchId || null;
-	const courierRows = await db
-		.select({ courier: couriers, branchName: branches.name })
-		.from(couriers)
-		.leftJoin(branches, eq(branches.id, couriers.branchId))
-		.where(scopeBranch ? eq(couriers.branchId, scopeBranch) : sql`1 = 1`)
-		.orderBy(asc(couriers.code));
+	const [courierRows, custodyByCourier] = await Promise.all([
+		db
+			.select({ courier: couriers, branchName: branches.name, city: branches.city })
+			.from(couriers)
+			.leftJoin(branches, eq(branches.id, couriers.branchId))
+			.where(scopeBranch ? eq(couriers.branchId, scopeBranch) : sql`1 = 1`)
+			.orderBy(asc(couriers.code)),
+		getCourierCustody(db)
+	]);
 
 	const activeRows = await db
 		.select({
@@ -562,7 +568,7 @@ export async function getLiveBoard(db: Db, branchId?: string | null): Promise<Li
 			const own = byCourier.get(courier.id) ?? [];
 			return courier.status !== 'offline' || own.length > 0;
 		})
-		.map(({ courier, branchName }) => {
+		.map(({ courier, branchName, city }) => {
 			const own = (byCourier.get(courier.id) ?? []).filter((s) => s.status === 'out_for_delivery');
 			return {
 				id: courier.id,
@@ -576,12 +582,14 @@ export async function getLiveBoard(db: Db, branchId?: string | null): Promise<Li
 				load: own.length,
 				capacity: courier.capacity,
 				branchName: branchName ?? '',
+				city: city ?? '',
+				custody: custodyByCourier.get(courier.id) ?? 0,
 				shipments: own
 			};
 		});
 
 	const areaRows = await db
-		.select({ id: areas.id, name: areas.name, lat: areas.lat, lng: areas.lng })
+		.select({ id: areas.id, name: areas.name, lat: areas.lat, lng: areas.lng, city: areas.city })
 		.from(areas)
 		.orderBy(asc(areas.id));
 
@@ -590,6 +598,7 @@ export async function getLiveBoard(db: Db, branchId?: string | null): Promise<Li
 		couriers: list,
 		onRouteCount: list.filter((c) => c.shipments.length > 0).length,
 		lastUpdatedAt,
+		custodyTotal: list.reduce((sum, c) => sum + c.custody, 0),
 		areaLabels: areaRows
 	};
 }

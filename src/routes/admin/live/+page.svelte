@@ -2,312 +2,1153 @@
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
+	import { ToggleGroup } from 'bits-ui';
 	import AppShell from '#lib/components/AppShell.svelte';
-	import { formatNumber, relativeAge, formatTime } from '#lib/format.ts';
+	import { formatMoney, formatNumber, relativeAge } from '#lib/format.ts';
+	import { enter, press } from '#lib/motion.ts';
 
 	let { data }: PageProps = $props();
 
-	let filter = $state<'all' | 'late' | 'available'>('all');
 	let now = $state(Date.now());
 	let refreshing = $state(false);
+	let filter = $state<'all' | 'late' | 'available'>('all');
 
 	$effect(() => {
 		const timer = setInterval(() => (now = Date.now()), 1000);
 		return () => clearInterval(timer);
 	});
 
-	// No background poll: a full invalidateAll every 15 seconds reloaded the page's data
-	// for every open tab, whether or not anyone was looking. The map now refreshes on the
-	// button, and once when the tab becomes visible again.
+	// No background poll: a full invalidateAll every 15 seconds reloaded this page's data
+	// for every open tab, whether or not anyone was looking. Refresh on demand, and once
+	// when the tab becomes visible again.
+	async function refresh() {
+		refreshing = true;
+		try {
+			await invalidateAll();
+			now = Date.now();
+		} finally {
+			refreshing = false;
+		}
+	}
 	$effect(() => {
 		const onVisible = () => {
-			if (document.visibilityState !== 'visible') return;
-			refreshing = true;
-			void invalidateAll().finally(() => (refreshing = false));
+			if (document.visibilityState === 'visible') void refresh();
 		};
 		document.addEventListener('visibilitychange', onVisible);
 		return () => document.removeEventListener('visibilitychange', onVisible);
 	});
 
-	const courierStatusLabel: Record<string, string> = {
-		available: 'متاح',
-		busy: 'مشغول',
-		offline: 'غير متصل'
+	/* ---------------------------------------------------------------- */
+	/* Two different facts, deliberately not merged:                    */
+	/*  - where the courier was last seen (a GPS fact, with its age)     */
+	/*  - whether a shipment has blown its SLA (a shipment fact)         */
+	/* ---------------------------------------------------------------- */
+	type Gps = 'live' | 'stale' | 'none';
+	const GPS_FRESH_MS = 10 * 60_000;
+	const SLA_MS = 6 * 3600_000;
+
+	const GPS_LABEL: Record<Gps, string> = {
+		live: 'إشارة حديثة',
+		stale: 'إشارة قديمة',
+		none: 'بدون موقع'
 	};
-	const avatarClass = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8'];
 
-	function isLate(c: { shipments: { ageMs: number }[]; lastPingAt: number }): boolean {
-		return c.shipments.some((s) => s.ageMs > 6 * 3600_000) || now - c.lastPingAt > 20 * 60_000;
+	/* Regions are switches, not insets. Each one is a real frame with a real */
+	/* scale; a courier outside the selected frame is named in its row.      */
+	type RegionKey = 'cairo' | 'alex' | 'delta';
+	type Frame = { minLat: number; maxLat: number; minLng: number; maxLng: number };
+	const REGIONS: { key: RegionKey; label: string; cities: string[]; frame: Frame }[] = [
+		{
+			key: 'cairo',
+			label: 'القاهرة والجيزة',
+			cities: ['القاهرة', 'الجيزة'],
+			frame: { minLat: 29.93, maxLat: 30.14, minLng: 31.10, maxLng: 31.40 }
+		},
+		{
+			key: 'alex',
+			label: 'الإسكندرية',
+			cities: ['الإسكندرية'],
+			frame: { minLat: 31.10, maxLat: 31.29, minLng: 29.78, maxLng: 30.00 }
+		},
+		{
+			key: 'delta',
+			label: 'الدلتا',
+			cities: ['الغربية'],
+			frame: { minLat: 30.72, maxLat: 31.03, minLng: 30.90, maxLng: 31.26 }
+		}
+	];
+	const ZOOMS = [1, 1.6, 2.6, 4.2];
+
+	let region = $state<RegionKey>('cairo');
+	let zoom = $state(0);
+	let center = $state<{ lat: number; lng: number } | null>(null);
+	let openCluster = $state<string | null>(null);
+	let focused = $state<string | null>(null);
+
+	const regionOf = (city: string): RegionKey | null =>
+		REGIONS.find((r) => r.cities.includes(city))?.key ?? null;
+
+	type Pin = {
+		id: string;
+		name: string;
+		code: string;
+		zone: string;
+		city: string;
+		status: string;
+		lat: number;
+		lng: number;
+		lastPingAt: number;
+		load: number;
+		capacity: number;
+		open: number;
+		late: number;
+		custody: number;
+		gps: Gps;
+		region: RegionKey | null;
+	};
+
+	function gpsOf(c: { lastPingAt: number; lat: number; lng: number }): Gps {
+		if (!c.lastPingAt || (!c.lat && !c.lng)) return 'none';
+		return now - c.lastPingAt <= GPS_FRESH_MS ? 'live' : 'stale';
 	}
+	const lateOf = (c: { shipments: { ageMs: number }[] }) =>
+		c.shipments.filter((s) => s.ageMs > SLA_MS).length;
 
-	const couriers = $derived(
-		data.board.couriers.filter((c) => {
-			if (filter === 'available') return c.status === 'available';
-			if (filter === 'late') return isLate(c);
-			return true;
-		})
+	const all = $derived<Pin[]>(
+		data.board.couriers.map((c) => ({
+			id: c.id,
+			name: c.name,
+			code: c.code,
+			zone: c.zone,
+			city: c.city,
+			status: c.status,
+			lat: c.lat,
+			lng: c.lng,
+			lastPingAt: c.lastPingAt,
+			load: c.load,
+			capacity: c.capacity,
+			open: c.shipments.length,
+			late: lateOf(c),
+			custody: c.custody,
+			gps: gpsOf(c),
+			region: regionOf(c.city)
+		}))
 	);
 
-	const bounds = $derived.by(() => {
+	const matches = (p: Pin) => {
+		if (filter === 'available') return p.status === 'available';
+		if (filter === 'late') return p.late > 0;
+		return true;
+	};
+
+	const current = $derived(REGIONS.find((r) => r.key === region)!);
+	const inRegion = $derived(all.filter((p) => p.region === region && matches(p)));
+	const elsewhere = $derived(all.filter((p) => p.region !== region && matches(p)));
+	const labels = $derived(
+		data.board.areaLabels.filter((a) => current.cities.includes(a.city))
+	);
+
+	/* The default view is the region's own couriers and area labels, so a few */
+	/* hundred metres is a visible distance rather than a pixel.               */
+	const baseFrame = $derived.by<Frame>(() => {
 		const pts = [
-			...data.board.areaLabels.map((a) => ({ lat: a.lat, lng: a.lng })),
-			...data.board.couriers.map((c) => ({ lat: c.lat, lng: c.lng }))
+			...inRegion.filter((p) => p.gps !== 'none').map((p) => ({ lat: p.lat, lng: p.lng })),
+			...labels.map((a) => ({ lat: a.lat, lng: a.lng }))
 		];
-		// Greater Cairo, not Baghdad: an empty board must not draw pins in Iraq
-		if (!pts.length) return { minLat: 29.95, maxLat: 30.12, minLng: 31.2, maxLng: 31.42 };
+		if (!pts.length) return current.frame;
 		const lats = pts.map((p) => p.lat);
 		const lngs = pts.map((p) => p.lng);
+		const spanLat = Math.max(Math.max(...lats) - Math.min(...lats), 0.06);
+		const spanLng = Math.max(Math.max(...lngs) - Math.min(...lngs), 0.08);
+		const cLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+		const cLng = (Math.min(...lngs) + Math.max(...lngs)) / 2;
+		const pad = 0.16;
 		return {
-			minLat: Math.min(...lats),
-			maxLat: Math.max(...lats),
-			minLng: Math.min(...lngs),
-			maxLng: Math.max(...lngs)
+			minLat: cLat - (spanLat * (1 + pad)) / 2,
+			maxLat: cLat + (spanLat * (1 + pad)) / 2,
+			minLng: cLng - (spanLng * (1 + pad)) / 2,
+			maxLng: cLng + (spanLng * (1 + pad)) / 2
 		};
 	});
 
-	function pos(lat: number, lng: number): string {
-		const b = bounds;
-		const x = b.maxLng === b.minLng ? 50 : 8 + ((lng - b.minLng) / (b.maxLng - b.minLng)) * 78;
-		const y = b.maxLat === b.minLat ? 50 : 10 + ((b.maxLat - lat) / (b.maxLat - b.minLat)) * 72;
-		return `left:${x.toFixed(1)}%;top:${y.toFixed(1)}%`;
+	const frame = $derived.by(() => {
+		const z = ZOOMS[zoom];
+		const base = baseFrame;
+		const spanLat = (base.maxLat - base.minLat) / z;
+		const spanLng = (base.maxLng - base.minLng) / z;
+		const c = center ?? {
+			lat: (base.minLat + base.maxLat) / 2,
+			lng: (base.minLng + base.maxLng) / 2
+		};
+		return {
+			minLat: c.lat - spanLat / 2,
+			maxLat: c.lat + spanLat / 2,
+			minLng: c.lng - spanLng / 2,
+			maxLng: c.lng + spanLng / 2,
+			spanLat,
+			spanLng
+		};
+	});
+
+	// a virtual canvas keeps the cluster distance in screen pixels, not degrees
+	const CANVAS = { w: 1000, h: 700 };
+	function xy(lat: number, lng: number) {
+		return {
+			x: (lng - frame.minLng) / frame.spanLng,
+			y: (frame.maxLat - lat) / frame.spanLat
+		};
+	}
+	const inFrame = (lat: number, lng: number) => {
+		const p = xy(lat, lng);
+		return p.x >= -0.015 && p.x <= 1.015 && p.y >= -0.015 && p.y <= 1.015;
+	};
+	const place = (lat: number, lng: number) => {
+		const p = xy(lat, lng);
+		return `left:${(p.x * 100).toFixed(2)}%;top:${(p.y * 100).toFixed(2)}%`;
+	};
+	// a cluster near an edge opens inward, so its list is never cut off
+	const popPlace = (lat: number, lng: number) => {
+		const p = xy(lat, lng);
+		const shift = p.x > 0.55 ? '-100%' : p.x < 0.12 ? '0' : '-50%';
+		return `left:${(p.x * 100).toFixed(2)}%;top:${(p.y * 100).toFixed(2)}%;transform:translate(${shift},14px)`;
+	};
+
+	const drawable = $derived(inRegion.filter((p) => p.gps !== 'none' && inFrame(p.lat, p.lng)));
+	const offFrame = $derived(inRegion.filter((p) => p.gps !== 'none' && !inFrame(p.lat, p.lng)));
+
+	type Cluster = { key: string; list: Pin[]; anchor: Pin; gps: Gps | 'mixed' };
+	const clusters = $derived.by<Cluster[]>(() => {
+		const groups: Pin[][] = [];
+		const sorted = [...drawable].sort((a, b) => (a.code < b.code ? -1 : 1));
+		for (const p of sorted) {
+			const pt = xy(p.lat, p.lng);
+			const hit = groups.find((g) =>
+				g.some((m) => {
+					const q = xy(m.lat, m.lng);
+					return Math.hypot((q.x - pt.x) * CANVAS.w, (q.y - pt.y) * CANVAS.h) < 22;
+				})
+			);
+			if (hit) hit.push(p);
+			else groups.push([p]);
+		}
+		return groups.map((list) => {
+			const states = new Set(list.map((p) => p.gps));
+			return {
+				key: list.map((p) => p.id).join('|'),
+				list,
+				anchor: list[0],
+				gps: states.size > 1 ? 'mixed' : list[0].gps
+			};
+		});
+	});
+	const openMembers = $derived(clusters.find((c) => c.key === openCluster)?.list ?? []);
+
+	function zoomIn(at?: { lat: number; lng: number }) {
+		if (at) center = at;
+		zoom = Math.min(zoom + 1, ZOOMS.length - 1);
+		openCluster = null;
+	}
+	function zoomOut() {
+		zoom = Math.max(zoom - 1, 0);
+		if (zoom === 0) center = null;
+		openCluster = null;
+	}
+	function pickRegion(k: RegionKey) {
+		region = k;
+		zoom = 0;
+		center = null;
+		openCluster = null;
+		focused = null;
 	}
 
-	const nearby = $derived(
-		data.board.couriers
-			.filter((c) => c.status !== 'offline')
-			.flatMap((c) => c.shipments.map((s) => ({ ...s, courierName: c.name })))
-			.sort((a, b) => b.ageMs - a.ageMs)
-			.slice(0, 4)
+	/* Counts that read as "on the road" never include a stale position. */
+	const liveOnRoute = $derived(
+		inRegion.filter((p) => p.gps === 'live' && p.open > 0).length
 	);
+	const staleOnRoute = $derived(
+		inRegion.filter((p) => p.gps === 'stale' && p.open > 0).length
+	);
+	const noPosition = $derived(inRegion.filter((p) => p.gps === 'none').length);
+	const regionCustody = $derived(inRegion.reduce((sum, p) => sum + p.custody, 0));
+	const lateShipments = $derived(inRegion.reduce((n, p) => n + p.late, 0));
 
-	const branchPin = $derived(data.board.areaLabels[0] ?? null);
+	const oldestRows = $derived.by(() => {
+		const cards = data.board.couriers.flatMap((c) =>
+			c.shipments.map((s) => ({ ...s, courierName: c.name, courierId: c.id }))
+		);
+		return cards.sort((a, b) => b.ageMs - a.ageMs).slice(0, 5);
+	});
+
+	/* Decorative geography, drawn from the same projection as the markers so */
+	/* the frame stays a map and not a scatter plot.                          */
+	type LL = [number, number];
+	const NILE: LL[] = [
+		[30.18, 31.19],
+		[30.13, 31.21],
+		[30.1, 31.225],
+		[30.06, 31.232],
+		[30.02, 31.222],
+		[29.98, 31.205],
+		[29.94, 31.19],
+		[29.9, 31.17]
+	];
+	const ROSETTA: LL[] = [
+		[30.13, 31.21],
+		[31.0, 31.1],
+		[30.9, 30.98],
+		[30.8, 30.85],
+		[30.72, 30.75]
+	];
+	const DAMIETTA: LL[] = [
+		[30.13, 31.21],
+		[31.0, 31.24],
+		[30.9, 31.32],
+		[30.8, 31.4]
+	];
+	const COAST: LL[] = [
+		[31.29, 29.79],
+		[31.26, 29.86],
+		[31.23, 29.91],
+		[31.2, 29.955],
+		[31.17, 29.985],
+		[31.14, 30.02]
+	];
+
+	function path(pts: LL[]): string {
+		return pts
+			.map(([lat, lng], i) => {
+				const p = xy(lat, lng);
+				return `${i === 0 ? 'M' : 'L'}${(p.x * 100).toFixed(2)} ${(p.y * 100).toFixed(2)}`;
+			})
+			.join(' ');
+	}
+	// the sea is everything north of the Alexandria coast, filled to the frame edge
+	function seaPath(): string {
+		const pts = COAST.map(([lat, lng]) => {
+			const p = xy(lat, lng);
+			return `${(p.x * 100).toFixed(2)} ${(p.y * 100).toFixed(2)}`;
+		});
+		const last = pts[pts.length - 1].split(' ')[0];
+		return `M${pts.join(' L')} L${last} -12 L-12 -12 L-12 ${pts[0].split(' ')[1]} Z`;
+	}
+
+	/* A scale bar, so the frame states its own scale instead of implying one. */
+	const scale = $derived.by(() => {
+		const mPerPx = (frame.spanLng * 96_400) / CANVAS.w;
+		const nice = [100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000];
+		const target = mPerPx * 76;
+		const m = nice.find((n) => n >= target) ?? 5000;
+		return { m, px: Math.round(m / mPerPx), label: m >= 1000 ? `${m / 1000} كم` : `${m} م` };
+	});
 </script>
 
-<svelte:head>
-	<title>الخريطة المباشرة · شركة النور للتوصيل</title>
-</svelte:head>
-
-<AppShell title="الخريطة المباشرة" crumb="التشغيل · الخريطة" active="live-map">
-	<div class="page">
-		<div class="phead">
-			<div>
-				<h2>الخريطة المباشرة</h2>
-				<div class="sub">
-					{formatNumber(data.board.onRouteCount)} مناديب على الطريق · آخر تحديث
-					{relativeAge(data.board.lastUpdatedAt, now)}
-					{refreshing ? ' · قيد التحديث…' : ''}
-				</div>
-			</div>
-			<div class="act">
-				<div class="seg">
-					<button class={filter === 'all' ? 'on' : ''} onclick={() => (filter = 'all')}>
-						الكل
-					</button>
-					<button class={filter === 'late' ? 'on' : ''} onclick={() => (filter = 'late')}>
-						متأخر
-					</button>
-					<button class={filter === 'available' ? 'on' : ''} onclick={() => (filter = 'available')}>
-						متاح
-					</button>
-				</div>
-				<button
-					class="btn"
-					onclick={async () => {
-						refreshing = true;
-						try {
-							await invalidateAll();
-							now = Date.now();
-						} finally {
-							refreshing = false;
-						}
+<AppShell title="الخريطة الحيّة" crumb="التشغيل · الخريطة" active="live-map">
+	<div class="m-page">
+		<div class="m-head">
+			<h2>الخريطة الحيّة</h2>
+			<span class="m-st m-live">
+				<i aria-hidden="true"></i>{formatNumber(liveOnRoute)} على الطريق الآن
+			</span>
+			<span class="m-st m-stale">
+				<i aria-hidden="true"></i>{formatNumber(staleOnRoute)} إشارة قديمة خارج العدّ
+			</span>
+			{#if noPosition > 0}
+				<span class="m-st m-none">
+					<i aria-hidden="true"></i>{formatNumber(noPosition)} بدون موقع
+				</span>
+			{/if}
+			<span class="m-sub">
+				آخر تحديث {relativeAge(data.board.lastUpdatedAt, now)}{refreshing
+					? ' · جارٍ التحديث…'
+					: ''}
+			</span>
+			<div class="m-acts">
+				<ToggleGroup.Root
+					type="single"
+					value={region}
+					class="m-chips"
+					aria-label="اختيار المنطقة"
+					onValueChange={(v) => {
+						if (v) pickRegion(v as RegionKey);
 					}}
 				>
-					<svg
-						width="14"
-						height="14"
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="M13 8a5 5 0 11-1.5-3.5M13 2.8v2.7h-2.7" />
-					</svg>
+					{#each REGIONS as r (r.key)}
+						<ToggleGroup.Item value={r.key} class="m-chip">
+							{r.label}<span class="m-c">{formatNumber(
+									all.filter((p) => p.region === r.key).length
+								)}</span>
+						</ToggleGroup.Item>
+					{/each}
+				</ToggleGroup.Root>
+				<ToggleGroup.Root
+					type="single"
+					bind:value={filter}
+					class="m-chips"
+					aria-label="تصفية المناديب"
+					onValueChange={(v) => {
+						if (!v) filter = 'all';
+					}}
+				>
+					<ToggleGroup.Item value="all" class="m-chip">الكل</ToggleGroup.Item>
+					<ToggleGroup.Item value="late" class="m-chip m-warn">
+						متأخرة<span class="m-c">{formatNumber(lateShipments)}</span>
+					</ToggleGroup.Item>
+					<ToggleGroup.Item value="available" class="m-chip">متاح</ToggleGroup.Item>
+				</ToggleGroup.Root>
+				<button class="m-btn" type="button" onclick={refresh} disabled={refreshing} use:press>
 					تحديث
 				</button>
+				<a class="m-btn" href={resolve('/admin/dispatch')} use:press>لوحة التوزيع</a>
 			</div>
 		</div>
-		<div class="split">
-			<div class="grid" style="gap:12px">
-				<div class="mapwrap">
-					<svg viewBox="0 0 900 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-						<rect width="900" height="620" fill="#f2efe7" />
-						<g fill="#e9e4d6" stroke="#ddd6c5" stroke-width="1.2">
-							<rect x="470" y="70" width="150" height="110" rx="8" />
-							<rect x="250" y="170" width="160" height="120" rx="8" />
-							<rect x="50" y="370" width="170" height="140" rx="8" />
-							<rect x="650" y="380" width="130" height="130" rx="8" />
-						</g>
-						<g fill="none" stroke="#d9d3c4" stroke-width="10" stroke-linecap="round">
-							<path d="M460 -10v580" />
-							<path d="M620 -10v580" />
-							<path d="M120 272 L230 272 L230 190 L460 190 L460 356 L620 356" />
-						</g>
-						<path
-							d="M392 -10c22 90 6 150 -26 214 -30 60 -22 120 18 180 40 60 46 120 30 186"
-							fill="none"
-							stroke="#cfe0ee"
-							stroke-width="34"
-							stroke-linecap="round"
-						/>
-						<path
-							d="M392 -10c22 90 6 150 -26 214 -30 60 -22 120 18 180 40 60 46 120 30 186"
-							fill="none"
-							stroke="#e4eff7"
-							stroke-width="24"
-							stroke-linecap="round"
-						/>
-					</svg>
-					<div class="map-overlay">
-						{#each couriers as c (c.id)}
-							<div
-								class="pin"
-								class:transit={c.status === 'busy'}
-								class:late={isLate(c)}
-								style={pos(c.lat, c.lng)}
-								title={`${c.name} · ${c.zone || '—'}`}
-							>
-								<div class="dot">{c.name.slice(0, 1)}</div>
-								<div class="lbl">{c.name.split(' ')[0]}</div>
-							</div>
-						{/each}
-						{#if branchPin}
-							<div class="pin transit" style={pos(branchPin.lat, branchPin.lng)}>
-								<div class="dot" style="background:var(--brand)">
-									<svg
-										width="13"
-										height="13"
-										viewBox="0 0 16 16"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="1.5"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										aria-hidden="true"
-									>
-										<path
-											d="M2.5 5.2l5.5-2.7 5.5 2.7v5.6L8 13.5 2.5 10.8zM2.5 5.2L8 8l5.5-2.8M8 8v5.5"
-										/>
-									</svg>
+
+		<div class="m-wrap">
+			<section class="m-map" aria-label="مواقع المناديب">
+				<div class="m-grid" aria-hidden="true"></div>
+				<svg class="m-geo" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+					{#if region === 'cairo'}
+						<path d={path(NILE)} class="g-nile" />
+					{:else if region === 'alex'}
+						<path d={seaPath()} class="g-sea" />
+						<path d={path(COAST)} class="g-coast" />
+					{:else}
+						<path d={path(ROSETTA)} class="g-nile" />
+						<path d={path(DAMIETTA)} class="g-nile" />
+					{/if}
+				</svg>
+
+				{#each labels as a (a.id)}
+					{#if inFrame(a.lat, a.lng)}
+						<span class="m-lbl" style={place(a.lat, a.lng)}>{a.name}</span>
+					{/if}
+				{/each}
+
+				{#each clusters as cl (cl.key)}
+					{#if cl.list.length === 1}
+						{@const c = cl.anchor}
+						<span
+							class="m-pin m-{c.gps}"
+							class:sel={focused === c.id}
+							style={place(c.lat, c.lng)}
+							title={`${c.name} · ${GPS_LABEL[c.gps]} · ${c.load}/${c.capacity} · ${c.open} شحنة`}
+						>
+							<span class="m-dot" aria-hidden="true"></span>
+							{#if c.gps === 'live'}<span class="m-cap">{c.name.split(' ')[0]}</span>{/if}
+						</span>
+					{:else}
+						<button
+							type="button"
+							class="m-pin m-cluster m-{cl.gps}"
+							class:sel={openCluster === cl.key}
+							style={place(cl.anchor.lat, cl.anchor.lng)}
+							onclick={() => (openCluster = openCluster === cl.key ? null : cl.key)}
+							title={cl.list.map((c) => c.name).join(' · ')}
+							aria-label={`${cl.list.length} مناديب في هذا الموقع، اعرضهم`}
+							use:press
+						>
+							<span class="m-dot" aria-hidden="true"></span>
+							<span class="m-cap">{formatNumber(cl.list.length)}</span>
+						</button>
+						{#if openCluster === cl.key}
+							<div class="m-pop" style={popPlace(cl.anchor.lat, cl.anchor.lng)}>
+								<div class="m-pop-h">
+									<span>{formatNumber(cl.list.length)} مناديب هنا</span>
+									<button type="button" class="m-pop-x" onclick={() => (openCluster = null)}>
+										إغلاق
+									</button>
 								</div>
-								<div class="lbl">{branchPin.name}</div>
+								{#each cl.list as m (m.id)}
+									<button
+										type="button"
+										class="m-pop-r"
+										class:on={focused === m.id}
+										onclick={() => (focused = m.id)}
+									>
+										<span class="m-pop-n">{m.name}</span>
+										<span class="m-st m-{m.gps}"><i aria-hidden="true"></i>{GPS_LABEL[m.gps]}</span>
+										<span class="m-mono">{m.load}/{m.capacity}</span>
+									</button>
+								{/each}
+								<button
+									type="button"
+									class="m-pop-z"
+									onclick={() => zoomIn({ lat: cl.anchor.lat, lng: cl.anchor.lng })}
+								>
+									قرّب على هذا الموقع
+								</button>
 							</div>
 						{/if}
-						{#each data.board.areaLabels.slice(1) as a (a.id)}
-							<div class="map-label" style={pos(a.lat, a.lng)}>{a.name}</div>
-						{/each}
-					</div>
-					<div class="map-legend">
-						<span><i style="background:var(--primary)"></i>في الطريق</span>
-						<span><i style="background:var(--info)"></i>متجه للتسليم</span>
-						<span><i style="background:var(--danger)"></i>متأخر</span>
-						<span><i style="background:var(--brand)"></i>فرع</span>
-					</div>
+					{/if}
+				{:else}
+					<p class="m-empty">لا يوجد مناديب بموقع داخل هذا الإطار.</p>
+				{/each}
+
+				<div class="m-zoom">
+					<button
+						type="button"
+						class="m-zb"
+						onclick={zoomOut}
+						disabled={zoom === 0}
+						aria-label="تصغير"
+						use:press>−</button
+					>
+					<button
+						type="button"
+						class="m-zb"
+						onclick={() => zoomIn()}
+						disabled={zoom === ZOOMS.length - 1}
+						aria-label="تكبير"
+						use:press>+</button
+					>
 				</div>
-			</div>
-			<div class="grid" style="gap:12px">
-				<section class="card">
-					<div class="card-hd">
-						<h3>على الطريق</h3>
-						<div class="r"><span class="tag">{formatNumber(couriers.length)}</span></div>
-					</div>
-					<div class="card-bd">
-						{#each couriers as c, i (c.id)}
-							<div class="person">
-								<div class="avatar {avatarClass[i % avatarClass.length]}">{c.name.slice(0, 1)}</div>
-								<div style="min-width:0;flex:1">
-									<div class="nm">{c.name}</div>
-									<div class="mt">
-										<span class="code">{c.code}</span> · {courierStatusLabel[c.status] ?? c.status}
-										{#if c.zone}
-											· {c.zone}
-										{/if}
-									</div>
-									<div class="bar thin" style="width:100%;margin-top:5px">
-										<i
-											style={`width:${Math.min(100, Math.round((c.load / Math.max(1, c.capacity)) * 100))}%`}
-										></i>
-									</div>
-								</div>
-								<div class="end">
-									<div class="tiny muted">محطات</div>
-									<div class="b">{c.load} من {c.capacity}</div>
-								</div>
-							</div>
-						{:else}
-							<div class="empty">لا يوجد مناديب مطابقون للفلتر.</div>
-						{/each}
-					</div>
-				</section>
-				<section class="card">
-					<div class="card-hd">
-						<h3>شحنات في المحيط</h3>
-						<div class="r"><span class="tag">{formatNumber(nearby.length)} شحنة</span></div>
-					</div>
-					<div class="card-bd">
-						<div style="display:flex;flex-direction:column;gap:9px">
-							{#each nearby as s, i (s.id)}
-								<div style="display:flex;gap:8px;align-items:center">
-									<div class="avatar sm {avatarClass[i % avatarClass.length]}">
-										<svg
-											width="12"
-											height="12"
-											viewBox="0 0 16 16"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="1.5"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											aria-hidden="true"
-										>
-											<path
-												d="M2.5 5.2l5.5-2.7 5.5 2.7v5.6L8 13.5 2.5 10.8zM2.5 5.2L8 8l5.5-2.8M8 8v5.5"
-											/>
-										</svg>
-									</div>
-									<div style="min-width:0">
-										<a
-											class="b"
-											style="font-size:12px"
-											href={resolve('/shipment/[code]', { code: s.code })}
-										>
-											{s.code}
-										</a>
-										<div class="tiny muted">
-											{s.areaName || '—'} · {s.courierName} · {relativeAge(now - s.ageMs, now)}
-										</div>
-									</div>
-									<span style="margin-inline-start:auto">
-										<span class="amount">
-											<bdi>{formatNumber(s.codAmount)}</bdi><span class="cur">ج.م</span>
-										</span>
-									</span>
-								</div>
-							{:else}
-								<div class="empty">لا توجد شحنات على الطريق الآن.</div>
-							{/each}
+
+				<div class="m-scale" aria-hidden="true">
+					<span class="m-scale-bar" style={`width:${scale.px}px`}></span>
+					<span class="m-scale-n">{scale.label}</span>
+				</div>
+
+				<div class="m-legend">
+					<b>آخر موقع</b>
+					<span><i class="l-live" aria-hidden="true"></i>إشارة حديثة</span>
+					<span><i class="l-stale" aria-hidden="true"></i>إشارة قديمة</span>
+					<span><i class="l-none" aria-hidden="true"></i>بدون موقع</span>
+				</div>
+			</section>
+
+			<aside class="m-side" aria-label="طابور المناديب">
+				<div class="m-h2">
+					<span>طابور المناديب</span>
+					<span class="m-n">{formatNumber(inRegion.length)}</span>
+				</div>
+				<div class="m-cust">
+					<span>عهدة المناديب</span>
+					<span class="m-mono">{formatMoney(regionCustody)} ج.م</span>
+				</div>
+				{#each inRegion as c, i (c.id)}
+					<div
+						class="m-cr"
+						class:on={focused === c.id}
+						data-courier={c.code}
+						use:enter={{ delay: Math.min(i, 10) * 0.015, y: 3 }}
+					>
+						<div class="m-cr-t">
+							<span class="m-cr-n">{c.name}</span>
+							<span class="m-st m-{c.gps}">
+								<i aria-hidden="true"></i>{GPS_LABEL[c.gps]}{c.gps === 'stale'
+									? ` · ${relativeAge(c.lastPingAt, now)}`
+									: ''}
+							</span>
+						</div>
+						<div class="m-cr-b">
+							<span class="m-mono">{c.code}</span>
+							<span>{c.zone || '—'}</span>
+							<span class="m-cr-load"><bdi>{c.load}/{c.capacity}</bdi></span>
+						</div>
+						<div class="m-cr-b">
+							<span>{formatNumber(c.open)} شحنة في يده</span>
+							{#if c.late > 0}
+								<span class="m-late">{formatNumber(c.late)} متأخرة</span>
+							{/if}
+							{#if c.gps === 'none'}
+								<span class="m-cr-ping">لا موقع مسجل</span>
+							{:else if c.gps === 'live'}
+								<span class="m-cr-ping">آخر إشارة {relativeAge(c.lastPingAt, now)}</span>
+							{/if}
+							<span class="m-cr-cash m-mono"><bdi>{formatMoney(c.custody)}</bdi></span>
 						</div>
 					</div>
-				</section>
-			</div>
+				{:else}
+					<p class="m-empty">لا يوجد مناديب مطابقون.</p>
+				{/each}
+
+				{#if elsewhere.length > 0}
+					<div class="m-h2">
+						<span>خارج المنطقة المختارة</span>
+						<span class="m-n">{formatNumber(elsewhere.length)}</span>
+					</div>
+					{#each elsewhere as c (c.id)}
+						<div class="m-cr m-away" data-courier={c.code}>
+							<div class="m-cr-t">
+								<span class="m-cr-n">{c.name}</span>
+								<span class="m-cr-region">
+									{REGIONS.find((r) => r.key === c.region)?.label ?? c.city}
+								</span>
+							</div>
+							<div class="m-cr-b">
+								<span class="m-mono">{c.code}</span>
+								<span>{c.zone || '—'}</span>
+								<span class="m-cr-load"><bdi>{c.load}/{c.capacity}</bdi></span>
+							</div>
+						</div>
+					{/each}
+				{/if}
+
+				{#if offFrame.length > 0}
+					<div class="m-note">
+						{formatNumber(offFrame.length)} مناديب في هذه المنطقة خارج الإطار الحالي —
+						موجودون في الطابور باسم منطقتهم.
+					</div>
+				{/if}
+
+				<div class="m-h2">
+					<span>أقدم الشحنات على الطريق</span>
+					<span class="m-n">{formatNumber(oldestRows.length)}</span>
+				</div>
+				{#each oldestRows as s (s.id)}
+					<a class="m-old" href={resolve('/shipment/[code]', { code: s.code })} use:press>
+						<span class="m-mono">{s.code}</span>
+						<span class="m-old-area">{s.areaName || '—'}</span>
+						<span class="m-old-courier">{s.courierName}</span>
+						<span class="m-mono m-old-age"><bdi>{formatMoney(s.codAmount)}</bdi></span>
+					</a>
+				{:else}
+					<p class="m-empty">لا توجد شحنات على الطريق الآن.</p>
+				{/each}
+			</aside>
 		</div>
 	</div>
-	<div
-		class="foot-note"
-		style="padding:0 22px 18px;font-size:11px;color:var(--ink-400);text-align:center"
-	>
-		آخر تحديث {formatTime(data.board.lastUpdatedAt)} بتوقيت القاهرة · البيانات من قاعدة بيانات التشغيل
-	</div>
 </AppShell>
+
+<style>
+	.m-page {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+	.m-head {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 12px 20px 11px;
+		border-bottom: 1px solid var(--line-1);
+		flex: none;
+	}
+	.m-head h2 {
+		font-size: var(--fs-h1);
+		font-weight: 500;
+		margin: 0;
+	}
+	.m-sub {
+		font-size: var(--fs-meta);
+		color: var(--tx-3);
+	}
+	.m-acts {
+		margin-inline-start: auto;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.m-wrap {
+		flex: 1;
+		min-height: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 340px;
+	}
+	.m-map {
+		position: relative;
+		min-height: 0;
+		overflow: hidden;
+		background: var(--bg-2);
+		border-inline-end: 1px solid var(--line-2);
+	}
+	.m-grid {
+		position: absolute;
+		inset: 0;
+		background-image:
+			linear-gradient(to right, var(--line-1) 1px, transparent 1px),
+			linear-gradient(to bottom, var(--line-1) 1px, transparent 1px);
+		background-size: 72px 72px;
+		opacity: 0.5;
+	}
+	.m-geo {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	.m-geo .g-nile {
+		fill: none;
+		stroke: var(--st-move);
+		stroke-opacity: 0.3;
+		stroke-width: 11;
+		vector-effect: non-scaling-stroke;
+	}
+	.m-geo .g-sea {
+		fill: var(--st-move);
+		fill-opacity: 0.1;
+	}
+	.m-geo .g-coast {
+		fill: none;
+		stroke: var(--st-move);
+		stroke-opacity: 0.35;
+		stroke-width: 1.5;
+		vector-effect: non-scaling-stroke;
+	}
+	.m-lbl {
+		position: absolute;
+		transform: translate(-50%, -50%);
+		font-size: 10px;
+		color: var(--tx-3);
+		white-space: nowrap;
+		pointer-events: none;
+	}
+	.m-pin {
+		position: absolute;
+		transform: translate(-50%, -50%);
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		text-decoration: none;
+		color: var(--tx-2);
+		font-size: 10px;
+		padding: 2px 4px;
+	}
+	.m-pin .m-dot {
+		width: 9px;
+		height: 9px;
+		display: block;
+		flex: none;
+	}
+	.m-pin.m-live .m-dot {
+		background: var(--st-move);
+	}
+	.m-pin.m-live {
+		color: var(--st-move-tx);
+	}
+	.m-pin.m-stale .m-dot {
+		border: 1px dashed var(--tx-3);
+	}
+	.m-pin.m-stale {
+		color: var(--tx-3);
+	}
+	.m-pin.m-mixed .m-dot {
+		border: 1px dashed var(--tx-2);
+		background: var(--st-move);
+	}
+	.m-pin.sel {
+		outline: 1px solid var(--accent);
+	}
+	.m-cluster {
+		font: inherit;
+		background: var(--bg);
+		border: 1px solid var(--line-3);
+		padding: 1px 5px;
+		gap: 4px;
+		cursor: pointer;
+	}
+	.m-cluster .m-dot {
+		background: var(--st-move);
+	}
+	.m-cluster.m-stale .m-dot {
+		background: none;
+		border: 1px dashed var(--tx-3);
+	}
+	.m-cluster.sel {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
+	.m-cluster .m-cap {
+		font-family: var(--f-mono);
+		font-size: 10.5px;
+	}
+	.m-pop {
+		position: absolute;
+		z-index: 4;
+		min-width: 232px;
+		background: var(--bg);
+		border: 1px solid var(--line-3);
+		box-shadow: var(--shadow-pop, none);
+	}
+	.m-pop-h {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		padding: 6px 9px;
+		border-bottom: 1px solid var(--line-1);
+		font-size: 10.5px;
+		color: var(--tx-2);
+	}
+	.m-pop-x {
+		font: inherit;
+		font-size: 10px;
+		color: var(--tx-3);
+		background: none;
+		border: 0;
+		cursor: pointer;
+	}
+	.m-pop-r {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: 100%;
+		font: inherit;
+		font-size: 10.5px;
+		padding: 5px 9px;
+		background: none;
+		border: 0;
+		border-bottom: 1px solid var(--line-1);
+		color: var(--tx-2);
+		cursor: pointer;
+		text-align: start;
+	}
+	.m-pop-r:hover,
+	.m-pop-r.on {
+		background: var(--bg-3);
+		color: var(--tx-1);
+	}
+	.m-pop-n {
+		flex: 1;
+	}
+	.m-pop-z {
+		width: 100%;
+		font: inherit;
+		font-size: 10.5px;
+		padding: 6px 9px;
+		background: none;
+		border: 0;
+		color: var(--accent);
+		cursor: pointer;
+		text-align: start;
+	}
+	.m-zoom {
+		position: absolute;
+		inset-inline-start: 12px;
+		top: 12px;
+		display: flex;
+		border: 1px solid var(--line-2);
+		background: var(--bg);
+	}
+	.m-zb {
+		font: inherit;
+		font-size: 13px;
+		line-height: 1;
+		width: 26px;
+		height: 24px;
+		background: none;
+		border: 0;
+		color: var(--tx-2);
+		cursor: pointer;
+	}
+	.m-zb + .m-zb {
+		border-inline-start: 1px solid var(--line-1);
+	}
+	.m-zb:hover:not(:disabled) {
+		color: var(--tx-1);
+		background: var(--state-hover);
+	}
+	.m-zb:disabled {
+		color: var(--state-disabled);
+		cursor: not-allowed;
+	}
+	.m-late {
+		color: var(--accent);
+	}
+	.m-cap {
+		color: inherit;
+	}
+	.m-scale {
+		position: absolute;
+		inset-inline-end: 14px;
+		bottom: 14px;
+		display: flex;
+		align-items: center;
+		gap: 7px;
+		font-size: 10px;
+		color: var(--tx-3);
+	}
+	.m-scale-bar {
+		display: block;
+		height: 5px;
+		border: 1px solid var(--line-3);
+		border-top: 0;
+	}
+	.m-legend {
+		position: absolute;
+		inset-inline-start: 14px;
+		bottom: 14px;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		font-size: 10.5px;
+		color: var(--tx-3);
+		background: var(--bg);
+		border: 1px solid var(--line-2);
+		padding: 6px 10px;
+	}
+	.m-legend b {
+		font-weight: var(--label-weight);
+		color: var(--tx-2);
+	}
+	.m-legend span {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+	}
+	.m-legend i {
+		width: 8px;
+		height: 8px;
+		display: block;
+	}
+	.m-legend .l-live {
+		background: var(--st-move);
+	}
+	.m-legend .l-stale {
+		border: 1px dashed var(--tx-3);
+	}
+	.m-legend .l-none {
+		border: 1px solid var(--line-3);
+	}
+	.m-side {
+		min-height: 0;
+		overflow: auto;
+	}
+	.m-h2 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		height: 32px;
+		padding: 0 14px;
+		background: var(--bg-2);
+		border-bottom: 1px solid var(--line-1);
+		font-size: var(--fs-label);
+		color: var(--tx-2);
+		position: sticky;
+		top: 0;
+		z-index: 1;
+	}
+	.m-n {
+		font-family: var(--f-mono);
+		font-size: 10.5px;
+		color: var(--tx-3);
+	}
+	.m-cust {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		padding: 7px 14px;
+		border-bottom: 1px solid var(--line-1);
+		font-size: var(--fs-meta);
+		color: var(--tx-2);
+	}
+	.m-cr {
+		padding: 8px 14px;
+		border-bottom: 1px solid var(--line-1);
+	}
+	.m-cr.on {
+		background: var(--bg-3);
+		box-shadow: inset 2px 0 0 var(--accent);
+	}
+	.m-cr-t {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+	.m-cr-n {
+		font-size: var(--fs-body);
+		color: var(--tx-1);
+	}
+	.m-cr-region {
+		font-size: 10px;
+		color: var(--tx-3);
+		border: 1px solid var(--line-2);
+		padding: 1px 5px;
+		white-space: nowrap;
+	}
+	.m-cr-b {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin-top: 3px;
+		font-size: 10.5px;
+		color: var(--tx-3);
+	}
+	.m-cr-load {
+		margin-inline-start: auto;
+		font-family: var(--f-mono);
+		color: var(--tx-2);
+	}
+	.m-cr-ping {
+		margin-inline-start: auto;
+	}
+	.m-cr-cash {
+		color: var(--tx-2);
+	}
+	.m-away {
+		opacity: 0.85;
+	}
+	.m-note {
+		padding: 8px 14px;
+		border-bottom: 1px solid var(--line-1);
+		font-size: 10.5px;
+		color: var(--tx-3);
+	}
+	.m-old {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 7px 14px;
+		border-bottom: 1px solid var(--line-1);
+		font-size: 10.5px;
+		color: var(--tx-2);
+		text-decoration: none;
+	}
+	.m-old:hover {
+		background: var(--bg-3);
+		color: var(--tx-1);
+	}
+	.m-old-area {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.m-old-courier {
+		color: var(--tx-3);
+		margin-inline-start: auto;
+		white-space: nowrap;
+	}
+	.m-old-age {
+		color: var(--tx-1);
+	}
+	.m-empty {
+		margin: 0;
+		padding: 14px;
+		font-size: var(--fs-meta);
+		color: var(--tx-3);
+	}
+	.m-st {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 11.5px;
+		color: var(--tx-2);
+	}
+	.m-st i {
+		width: 8px;
+		height: 8px;
+		display: block;
+		flex: none;
+	}
+	.m-st.m-live {
+		color: var(--st-move-tx);
+	}
+	.m-st.m-live i {
+		background: var(--st-move);
+	}
+	.m-st.m-stale {
+		color: var(--tx-3);
+	}
+	.m-st.m-stale i {
+		border: 1px dashed var(--tx-3);
+	}
+	.m-st.m-none {
+		color: var(--tx-3);
+	}
+	.m-st.m-none i {
+		border: 1px solid var(--line-3);
+	}
+	.m-mono {
+		font-family: var(--f-mono);
+		font-weight: var(--mono-weight);
+		direction: ltr;
+		unicode-bidi: isolate;
+	}
+	:global(.m-chips) {
+		display: flex;
+		gap: 2px;
+	}
+	:global(.m-chip) {
+		font: inherit;
+		font-size: var(--fs-meta);
+		color: var(--tx-2);
+		padding: 5px 10px;
+		border: 1px solid transparent;
+		background: none;
+		cursor: pointer;
+	}
+	:global(.m-chip:hover) {
+		color: var(--tx-1);
+		background: var(--state-hover);
+	}
+	:global(.m-chip[data-state='on']) {
+		color: var(--tx-1);
+		border-color: var(--line-3);
+		background: var(--bg-3);
+	}
+	:global(.m-chip.m-warn) {
+		color: var(--accent);
+	}
+	:global(.m-chip .m-c) {
+		font-family: var(--f-mono);
+		font-size: 10px;
+		color: var(--tx-3);
+		margin-inline-start: 4px;
+	}
+	:global(.m-btn) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font: inherit;
+		font-size: var(--fs-meta);
+		padding: 6px 11px;
+		border: 1px solid var(--line-2);
+		background: none;
+		color: var(--tx-2);
+		white-space: nowrap;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	:global(.m-btn:hover:not(:disabled)) {
+		color: var(--tx-1);
+		border-color: var(--line-3);
+	}
+	:global(.m-btn:disabled) {
+		color: var(--state-disabled);
+		cursor: not-allowed;
+	}
+	@media (max-width: 900px) {
+		.m-page {
+			overflow: visible;
+		}
+		.m-head {
+			flex-wrap: wrap;
+			gap: 6px 10px;
+			padding: 11px 12px 10px;
+		}
+		.m-sub {
+			order: 3;
+			width: 100%;
+		}
+		.m-acts {
+			order: 4;
+			width: 100%;
+			margin-inline-start: 0;
+			flex-wrap: wrap;
+		}
+		.m-wrap {
+			display: block;
+		}
+		.m-map {
+			height: 340px;
+			border-inline-end: 0;
+			border-bottom: 1px solid var(--line-2);
+		}
+		.m-side {
+			overflow: visible;
+		}
+		.m-legend {
+			inset-inline-start: 8px;
+			bottom: 8px;
+			gap: 8px;
+			padding: 5px 7px;
+		}
+		.m-scale {
+			display: none;
+		}
+	}
+</style>
