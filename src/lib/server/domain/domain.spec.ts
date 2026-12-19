@@ -159,9 +159,18 @@ describe('postJournal atomicity', () => {
 		{ accountCode: '2050', debit: 0, credit: 5000 }
 	];
 
-	function stubDb(batch: (statements: unknown[]) => Promise<unknown>) {
+	// The entry number is allocated inside the INSERT, so postJournal reads the row back to
+	// learn it. The stub answers that read with the number the test expects the row to carry;
+	// it cannot evaluate the SQL expression, and atomicity is what this block is about.
+	function stubDb(
+		batch: (statements: unknown[]) => Promise<unknown>,
+		row: { entryNo: string } | null = { entryNo: 'JE-000001' }
+	) {
+		const select = () => ({
+			from: () => ({ where: () => ({ limit: () => Promise.resolve(row ? [row] : []) }) })
+		});
 		return {
-			select: () => ({ from: () => Promise.resolve([{ n: 0 }]) }),
+			select,
 			insert: () => ({ values: () => ({ __statement: true }) }),
 			batch
 		} as unknown as Parameters<typeof postJournal>[0];
