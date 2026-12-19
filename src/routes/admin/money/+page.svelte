@@ -1,9 +1,19 @@
 <script lang="ts">
 	import AppShell from '#lib/components/AppShell.svelte';
 	import MoneyBoard from '#lib/components/MoneyBoard.svelte';
-	import type { PageData } from './$types';
+	import type { PageProps } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	type FormState = {
+		error?: string;
+		code?: string;
+		ok?: boolean;
+		message?: string;
+		entryId?: string;
+		reversalEntryId?: string;
+		reversalEntryNo?: string;
+	} | null;
+
+	let { data, form }: Omit<PageProps, 'form'> & { form: FormState } = $props();
 </script>
 
 <svelte:head>
@@ -17,5 +27,7 @@
 		subtitle="كل حركة قيد مزدوج. مجموع المدين يساوي مجموع الدائن، والرصيد لا يتغير بالمرور."
 		basePath="/admin/money"
 		rangeLabels={{ today: 'اليوم', week: 'هذا الأسبوع', month: 'هذا الشهر' }}
+		canReverse
+		{form}
 	/>
 </AppShell>

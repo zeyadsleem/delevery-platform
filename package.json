@@ -24,22 +24,30 @@
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",
 		"auth:schema": "auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes",
-		"demo:freshen": "bash scripts/freshen-demo.sh"
+		"demo:freshen": "bash scripts/freshen-demo.sh",
+		"deploy": "alchemy deploy",
+		"destroy": "alchemy destroy"
 	},
 	"devDependencies": {
+		"@alchemy.run/cloudflare": "2.0.0-beta.88",
+		"@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
 		"@axe-core/playwright": "^4.14.1",
+		"@effect/platform-bun": "~4.2.0",
+		"@effect/platform-node": "~4.2.0",
 		"@eslint/js": "^10.0.1",
 		"@playwright/test": "^1.65.1",
 		"@sveltejs/adapter-cloudflare": "^10.0.0",
-		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/kit": "^3.5.3",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^26",
 		"@types/pngjs": "6.0.5",
 		"@vite-pwa/assets-generator": "^2.0.0",
 		"@vite-pwa/sveltekit": "^2.0.6",
+		"alchemy": "2.0.0-beta.88",
 		"cf": "^1.0.0",
 		"drizzle-kit": "^0.31.11",
+		"effect": "^4.0.0",
 		"eslint": "^10.15.0",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-svelte": "^3.24.1",
@@ -57,7 +65,8 @@
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.72.2",
 		"vite": "^8.3.8",
-		"vitest": "^5.1.0"
+		"vitest": "^5.1.0",
+		"ws": "^8.21.0"
 	},
 	"dependencies": {
 		"@atlaskit/pragmatic-drag-and-drop": "^4.0.1",

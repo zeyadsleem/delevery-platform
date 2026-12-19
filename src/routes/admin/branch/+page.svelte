@@ -293,7 +293,7 @@
 		<div class="b-head">
 			<h2>{branch?.name ?? 'لوحة الفرع'}</h2>
 			<span class="b-st b-{day === 'today' ? 'move' : 'wait'}">
-				<i aria-hidden="true"></i>{day === 'today' ? 'اليوم' : 'أمس'}
+				<i aria-hidden="true"></i>مطابقة الصندوق: {day === 'today' ? 'اليوم' : 'أمس'}
 			</span>
 			<span class="b-sub">
 				{branch?.city ?? ''} · {branch?.code ?? ''} · مسؤول الفرع {board?.managerName ?? '—'} · {formatNumber(
@@ -305,7 +305,7 @@
 					type="single"
 					value={day}
 					class="b-chips"
-					aria-label="اليوم أو أمس"
+					aria-label="يوم مطابقة الصندوق: اليوم أو أمس"
 					onValueChange={pickDay}
 				>
 					<ToggleGroup.Item value="today" class="b-chip">اليوم</ToggleGroup.Item>
@@ -358,6 +358,13 @@
 
 		{#if form?.error}
 			<div class="b-alert" role="alert">{form.error}</div>
+		{/if}
+
+		{#if rows.length >= 300}
+			<div class="banner warn" role="status" style="margin:0 20px 12px">
+				تعرض اللوحة أحدث 300 شحنة للفرع فقط؛ عدادات الشحنات أدناه من هذه الصفوف وقد توجد شحنات أقدم
+				خارجها. اختيار اليوم أو أمس يغير مطابقة الصندوق فقط، لا قائمة الشحنات.
+			</div>
 		{/if}
 
 		<section class="b-kpis" aria-label="مؤشرات الفرع">
@@ -528,28 +535,28 @@
 					</div>
 					<dl class="b-kv">
 						<div>
-							<dt>رصيد افتتاحي</dt>
+							<dt>رصيد دفتري قبل اليوم</dt>
 							<dd><bdi>{money(board?.reconcile.opening ?? 0)}</bdi></dd>
 						</div>
 						<div>
-							<dt>تحصيل نقدي وارد</dt>
+							<dt>وارد للصندوق اليوم (كل المدين)</dt>
 							<dd><bdi>{money(board?.reconcile.inflow ?? 0)}</bdi></dd>
 						</div>
 						<div>
-							<dt>توريد وتوريد مناديب ومصروفات</dt>
+							<dt>صادر من الصندوق اليوم (كل الدائن)</dt>
 							<dd><bdi>{money(board?.reconcile.outflow ?? 0)}</bdi></dd>
 						</div>
 						<div class="b-kv-sum">
-							<dt>المتوقع في الصندوق</dt>
-							<dd><bdi>{money(board?.reconcile.expected ?? 0)}</bdi></dd>
+							<dt>الرصيد الدفتري نهاية اليوم المعروض</dt>
+							<dd><bdi>{money(board?.reconcile.ledgerAtDayEnd ?? 0)}</bdi></dd>
 						</div>
 						<div class="b-kv-sum">
-							<dt>الرصيد الدفتري الآن</dt>
+							<dt>الرصيد الدفتري الآن (كل القيود)</dt>
 							<dd><bdi>{money(board?.kpis.cash ?? 0)}</bdi></dd>
 						</div>
 					</dl>
 					<p class="b-note">
-						المطابقة محسوبة من دفتر القيود فقط. لا يوجد إدخال جرد نقدي بعد، فالفارق لا يمكن أن يظهر.
+						كل هذه الأرقام من دفتر القيود (حساب صندوق الفرع) فقط. لا يوجد إدخال جرد نقدي فعلي، فلا فارق جرد يمكن عرضه أو الحكم عليه هنا.
 					</p>
 				</section>
 

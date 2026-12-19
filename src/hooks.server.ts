@@ -2,14 +2,23 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import { redirect } from '@sveltejs/kit';
 import { building } from '$app/env';
 import { env } from 'cloudflare:workers';
-import { ORIGIN, SEED_DEMO_DATA } from '$app/env/private';
 import { eq } from 'drizzle-orm';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { createAuth } from '#lib/server/auth.ts';
+import { getEnv, registerEnv, type CfEnv } from '#lib/server/cf-env.ts';
+import { shouldSeedDemoData } from '#lib/domain/bootstrap.ts';
 import { ensureBootstrapped } from '#lib/server/db/bootstrap.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { loginChallenges, profiles } from '#lib/server/db/schema.ts';
 import { roleHome } from '#lib/server/domain/roles.ts';
+
+// SvelteKit 3 + adapter-cloudflare 10: bindings come from
+// `cloudflare:workers` (stubbed by the adapter in `vite dev`, real in
+// workerd). This is the only module that imports it — Alchemy's route
+// analysis loads route/lib modules in plain Node, where the `cloudflare:`
+// scheme is unsupported. Register the bindings once so the rest of the
+// server code can read them via getEnv() (src/lib/server/cf-env.ts).
+registerEnv(env as CfEnv);
 
 const STAFF_ROLES = new Set(['admin', 'dispatcher', 'branch']);
 
@@ -17,9 +26,13 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	if (building) return resolve(event);
 
 	// Demo seeding is opt-in: an empty database must not publish the demo accounts.
-	// Read through src/env.ts: the worker binding set only carries what
-	// cloudflare.config.ts declares, so a plain .env entry never reaches `env` here.
-	await ensureBootstrapped(env.DB, { seedDemoData: SEED_DEMO_DATA, origin: ORIGIN });
+	// Read via getEnv(): $app/env/private consts capture `undefined` in a
+	// deployed worker (the entry imports hooks before set_env(env) runs).
+	const vars = getEnv();
+	await ensureBootstrapped(env.DB, {
+		seedDemoData: shouldSeedDemoData(vars.SEED_DEMO_DATA),
+		origin: vars.ORIGIN
+	});
 
 	event.locals.auth = createAuth();
 

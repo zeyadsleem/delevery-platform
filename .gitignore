@@ -40,3 +40,6 @@ graphify-out/.graphify_labels.json.sig
 .dev.vars
 
 e2e/.auth/
+
+# Alchemy local state
+.alchemy

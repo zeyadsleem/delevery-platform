@@ -166,7 +166,11 @@
 				<section class="card">
 					<div class="card-hd">
 						<h3>آخر العمليات</h3>
-						<span class="sub">{formatNumber(page.filtered)} من {formatNumber(page.total)}</span>
+						<span class="sub">
+							يعرض {formatNumber(events.length)} من {formatNumber(page.filtered)} مطابقة · الإجمالي {formatNumber(
+								page.total
+							)}
+						</span>
 						<div class="r"></div>
 					</div>
 					<div class="card-bd">

@@ -3,6 +3,13 @@ import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-cloudflare';
 import { withPwa } from '@vite-pwa/sveltekit';
 
+// SvelteKit 3: configuration lives in the Vite plugin (no svelte.config.js).
+// Alchemy (alchemy.run.ts) provisions the same Worker + D1 as code for deploys;
+// adapter-cloudflare + cloudflare.config.ts keep `vite dev/build` and
+// `cf deploy` working as the manual path.
+const ALCHEMY =
+	Boolean(process.env.ALCHEMY_DEPLOY) || process.argv.some((a) => a.includes('alchemy'));
+
 export default defineConfig({
 	plugins: [
 		tailwindcss(),
@@ -13,7 +20,11 @@ export default defineConfig({
 					runes: ({ filename }) =>
 						filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 				},
-				adapter: adapter()
+				// Alchemy replaces the adapter with its own deploy target; declaring
+				// adapter-cloudflare during an Alchemy deploy rewrites the
+				// `cloudflare:workers` import to a virtual file its bundler cannot
+				// load. Set ALCHEMY_DEPLOY=1 for `alchemy deploy`.
+				adapter: ALCHEMY ? undefined : adapter()
 			},
 			{
 				strategies: 'generateSW',
@@ -64,7 +75,11 @@ export default defineConfig({
 					globPatterns: ['client/**/*.{js,css,html,ico,png,svg,webp,woff,woff2,webmanifest}'],
 					globIgnores: ['prerendered/**'],
 					globStrict: false,
-					navigateFallback: undefined
+					// Offline navigations land on a cached page that says so, instead of the
+					// browser error or a stale copy of an authenticated screen. API paths
+					// are never answered by the fallback.
+					navigateFallback: '/offline.html',
+					navigateFallbackDenylist: [/^\/api\//, /^\/v1\//]
 				},
 				devOptions: {
 					enabled: false
@@ -75,6 +90,12 @@ export default defineConfig({
 			}
 		)
 	],
+	// workerd provides `cloudflare:workers` at runtime; externalize it for
+	// Alchemy deploys (adapter-cloudflare stubs it for dev/manual builds).
+	build: ALCHEMY
+		? { rolldownOptions: { external: ['cloudflare:workers'] } }
+		: undefined,
+	ssr: ALCHEMY ? { external: ['cloudflare:workers'] } : undefined,
 	test: {
 		expect: { requireAssertions: true },
 		projects: [

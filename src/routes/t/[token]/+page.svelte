@@ -47,7 +47,7 @@
 	function nextStep(status: string, codAmount: number): string {
 		switch (status) {
 			case 'registered':
-				return 'لم نستلمها من التاجر بعد. تصلك رسالة عند استلامها.';
+				return 'لم نستلمها من التاجر بعد. سيظهر تحديث هنا عند استلامها.';
 			case 'picked_up':
 				return 'استلمناها من التاجر، وهي في طريقها إلى الفرع.';
 			case 'at_branch':
@@ -63,7 +63,7 @@
 			case 'delivered':
 				return 'وصلت الشحنة. لا خطوة متبقية.';
 			case 'failed_delivery':
-				return 'تعذر التسليم في المحاولة الأخيرة، وسنعيد المحاولة. تقدر تتصل بنا لتحديد موعد.';
+				return 'تعذر التسليم في المحاولة الأخيرة. تواصل معنا أو مع التاجر لتحديد الخطوة التالية.';
 			case 'returned_to_branch':
 				return 'أعيدت إلى الفرع، وسيتم تحديد موعد توصيل جديد أو إرجاعها إلى التاجر.';
 			case 'out_for_return':

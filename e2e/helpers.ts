@@ -41,7 +41,8 @@ export async function createShipmentForTest(
 			areaId: 'ar_krd',
 			recipientName: `مستلم ${tag}`,
 			recipientPhone: '0100 555 0123',
-			recipientAddress: 'شارع الاختبار 12، مدينة نصر',
+			// a real street in ar_krd (مدينة نصر): the address is checked against the area's list
+			recipientAddress: '12 عباس العقاد، مدينة نصر',
 			codAmount: options.codAmount ?? 0,
 			weightGrams: 500,
 			orderRef: `TEST-${tag}`

@@ -7,9 +7,11 @@ public shipment tracking, webhooks and API keys.
 The interface is being rebuilt to the approved design on the `rebuild/console-ui` branch. `main`
 still carries the earlier build.
 
-**Status: in progress.** This is not a finished product and it is not deployed. What has been
-rebuilt and verified is under [State of the rebuild](#state-of-the-rebuild); what is still missing
-or still simulated is under [Known gaps](#known-gaps).
+**Status: deployed.** Live via Alchemy on Cloudflare:
+https://deleveryplatform-site-prod-admdupw26y2cf2au.zeyadsleem1.workers.dev
+Demo accounts are in [HANDOVER.md](HANDOVER.md). Gates at deploy: vitest 75/75,
+Playwright 59/59, svelte-check 0/0, tsc and eslint clean. See HANDOVER.md §٦ for
+what was completed and the verdict; remaining known gaps are listed there.
 
 ## Stack
 

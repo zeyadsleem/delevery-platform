@@ -300,6 +300,9 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 		const codAmount = optionalNumber(body, 'codAmount', 'مبلغ التحصيل') ?? 0;
 		const weightGrams = optionalNumber(body, 'weightGrams', 'الوزن') ?? 500;
 		const orderRef = optionalString(body, 'orderRef') ?? '';
+		// Required only when the address is outside the chosen area's street list;
+		// without it createShipment refuses with 422 address_mismatch.
+		const addressOverride = optionalString(body, 'addressOverride') ?? '';
 		const idempotencyKey =
 			c.req.header('idempotency-key')?.trim() || optionalString(body, 'idempotencyKey') || null;
 
@@ -316,7 +319,8 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 				codAmount,
 				weightGrams,
 				orderRef,
-				idempotencyKey
+				idempotencyKey,
+				addressOverride
 			},
 			actor
 		);

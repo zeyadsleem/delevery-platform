@@ -71,6 +71,21 @@ export const areas = sqliteTable('areas', {
 	lng: real('lng').notNull()
 });
 
+/**
+ * The streets and landmarks an area actually contains. The area sets the price, so the
+ * free-text address is checked against this list before a shipment is priced on that card.
+ * An operator can add a missing street, or override with a reason recorded on the shipment.
+ */
+export const areaStreets = sqliteTable('area_streets', {
+	id: text('id').primaryKey(),
+	areaId: text('area_id').notNull(),
+	kind: text('kind', { enum: ['street', 'landmark'] })
+		.notNull()
+		.default('street'),
+	name: text('name').notNull(),
+	createdAt: integer('created_at').notNull()
+});
+
 /** Pricing snapshot source per area. codFeeBps is basis points (100 = 1%). */
 export const rateCards = sqliteTable('rate_cards', {
 	id: text('id').primaryKey(),
@@ -124,6 +139,9 @@ export const shipments = sqliteTable('shipments', {
 	failureReason: text('failure_reason'),
 	idempotencyKey: text('idempotency_key'),
 	createdBy: text('created_by').notNull().default('system'),
+	/** set when the address was accepted outside the chosen area's list, with the reason given */
+	addressOverride: text('address_override').notNull().default(''),
+	addressOverrideBy: text('address_override_by').notNull().default(''),
 	createdAt: integer('created_at').notNull(),
 	pickedUpAt: integer('picked_up_at'),
 	deliveredAt: integer('delivered_at'),

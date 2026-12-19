@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { dev } from '$app/env';
-import { env } from 'cloudflare:workers';
+import { getEnv } from '#lib/server/cf-env.ts';
 import { eq, sql } from 'drizzle-orm';
 import { verifyPassword } from 'better-auth/crypto';
 import { getRequestEvent } from '$app/server';
@@ -8,14 +8,11 @@ import type { Actions, PageServerLoad } from './$types';
 import { getDb } from '#lib/server/db/index.ts';
 import {
 	account,
-	couriers,
 	loginChallenges,
 	loginGuards,
 	profiles,
-	shipments,
 	user
 } from '#lib/server/db/schema.ts';
-import { startOfBaghdadDay } from '#lib/domain/clock.ts';
 import { generateOtp, randomId } from '#lib/server/domain/ids.ts';
 import { roleHome } from '#lib/server/domain/roles.ts';
 import { recordAudit } from '#lib/server/services/audit.ts';
@@ -160,7 +157,7 @@ async function signInWithBetterAuth(
 }
 
 export const load: PageServerLoad = async ({ cookies }) => {
-	const db = getDb(env.DB);
+	const db = getDb(getEnv().DB);
 	// The code step lives in the database behind the challenge cookie, not in client state,
 	// so it survives a plain POST, a reload and a navigation back to this page.
 	const challengeId = cookies.get(CHALLENGE_COOKIE);
@@ -203,7 +200,7 @@ export const actions: Actions = {
 			});
 		}
 
-		const db = getDb(env.DB);
+		const db = getDb(getEnv().DB);
 		const client = clientKey(getClientAddress);
 		const pwKey = guardKey(email, client, 'password');
 		const guard = await guardState(db, pwKey);
@@ -300,7 +297,7 @@ export const actions: Actions = {
 		const code = formString(form.get('code')).replace(/\D/g, '');
 
 		const challengeId = cookies.get(CHALLENGE_COOKIE);
-		const db = getDb(env.DB);
+		const db = getDb(getEnv().DB);
 
 		if (!challengeId) {
 			return fail(400, {
@@ -408,7 +405,7 @@ export const actions: Actions = {
 		const email = cleanEmail(form.get('email'));
 		const next = safeNext(form.get('next'));
 		const challengeId = cookies.get(CHALLENGE_COOKIE);
-		const db = getDb(env.DB);
+		const db = getDb(getEnv().DB);
 		if (!challengeId) {
 			return fail(400, {
 				step: 'credentials' as const,

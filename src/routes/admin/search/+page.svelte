@@ -57,7 +57,11 @@
 				<div class="card-hd">
 					<h3>نتائج البحث عن «{q}»</h3>
 					<div class="r">
-						<span class="tag">{formatCount(results.length)} نتيجة</span>
+						<span class="tag">
+							يعرض {formatCount(results.length)}{results.length >= 40
+								? ' (الحد الأقصى للعرض، ضيّق البحث)'
+								: ''}
+						</span>
 					</div>
 				</div>
 				<div class="card-bd" style="padding:0;overflow-x:auto">

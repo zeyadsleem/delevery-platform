@@ -285,12 +285,16 @@
 		focused = null;
 	}
 
+	/* Header counts describe the whole selected region, not the filtered queue:
+	   picking "available" must not make busy couriers vanish from "on the road". */
+	const regionAll = $derived(all.filter((p) => p.region === region));
 	/* Counts that read as "on the road" never include a stale position. */
-	const liveOnRoute = $derived(inRegion.filter((p) => p.gps === 'live' && p.open > 0).length);
-	const staleOnRoute = $derived(inRegion.filter((p) => p.gps === 'stale' && p.open > 0).length);
-	const noPosition = $derived(inRegion.filter((p) => p.gps === 'none').length);
-	const regionCustody = $derived(inRegion.reduce((sum, p) => sum + p.custody, 0));
-	const lateShipments = $derived(inRegion.reduce((n, p) => n + p.late, 0));
+	const liveOnRoute = $derived(regionAll.filter((p) => p.gps === 'live' && p.open > 0).length);
+	const staleOnRoute = $derived(regionAll.filter((p) => p.gps === 'stale' && p.open > 0).length);
+	const noPosition = $derived(regionAll.filter((p) => p.gps === 'none').length);
+	const regionCustody = $derived(regionAll.reduce((sum, p) => sum + p.custody, 0));
+	const lateShipments = $derived(regionAll.reduce((n, p) => n + p.late, 0));
+	const newestPingAt = $derived(Math.max(0, ...all.map((p) => p.lastPingAt)));
 
 	const oldestRows = $derived.by(() => {
 		const cards = data.board.couriers.flatMap((c) =>
@@ -438,7 +442,9 @@
 				</span>
 			{/if}
 			<span class="m-sub">
-				آخر تحديث {relativeAge(data.board.lastUpdatedAt, now)}{refreshing ? ' · التحديث جار…' : ''}
+				{newestPingAt > 0
+					? `أحدث إشارة موقع ${relativeAge(newestPingAt, now)}`
+					: 'لا إشارات موقع مسجلة'}{refreshing ? ' · التحديث جار…' : ''}
 			</span>
 			<div class="m-acts">
 				<ToggleGroup.Root
@@ -678,15 +684,16 @@
 				{/if}
 
 				<div class="m-h2">
-					<span>أقدم الشحنات على الطريق</span>
-					<span class="m-n">{formatNumber(oldestRows.length)}</span>
+					<span>أقدم الشحنات مع المناديب (كل المناطق)</span>
+					<span class="m-n">يعرض {formatNumber(oldestRows.length)}</span>
 				</div>
 				{#each oldestRows as s (s.id)}
 					<a class="m-old" href={resolve('/shipment/[code]', { code: s.code })} use:press>
 						<span class="m-mono">{s.code}</span>
 						<span class="m-old-area">{s.areaName || '—'}</span>
 						<span class="m-old-courier">{s.courierName}</span>
-						<span class="m-mono m-old-age"><bdi>{formatMoney(s.codAmount)}</bdi></span>
+						<span class="m-old-age">منذ التسجيل {relativeAge(now - s.ageMs, now)}</span>
+						<span class="m-mono"><bdi>{formatMoney(s.codAmount)}</bdi></span>
 					</a>
 				{:else}
 					<p class="m-empty">لا توجد شحنات على الطريق الآن.</p>

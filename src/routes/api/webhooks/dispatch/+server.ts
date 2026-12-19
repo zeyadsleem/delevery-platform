@@ -1,7 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { WEBHOOK_DISPATCH_TOKEN } from '$app/env/private';
-import { env } from 'cloudflare:workers';
+import { getEnv } from '#lib/server/cf-env.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { dispatchOutbox } from '#lib/server/services/webhook-dispatcher.ts';
 
@@ -15,14 +14,14 @@ const handle: RequestHandler = async ({ request }) => {
 	// In development an unset token falls back to the documented dev value, so a fresh clone can
 	// run the demo without configuring anything. Outside development there is no fallback: an
 	// unconfigured deployment refuses rather than sending unauthenticated.
-	const expected = WEBHOOK_DISPATCH_TOKEN || (import.meta.env.DEV ? 'dev-dispatch-token' : '');
+	const expected = getEnv().WEBHOOK_DISPATCH_TOKEN || (import.meta.env.DEV ? 'dev-dispatch-token' : '');
 	if (!expected) {
 		return json({ error: 'WEBHOOK_DISPATCH_TOKEN is not configured' }, { status: 503 });
 	}
 	if (request.headers.get('x-dispatch-token') !== expected) {
 		return json({ error: 'unauthorized' }, { status: 401 });
 	}
-	const done = await dispatchOutbox(getDb(env.DB));
+	const done = await dispatchOutbox(getDb(getEnv().DB));
 	return json({
 		claimed: done.length,
 		rows: done.map((row) => ({

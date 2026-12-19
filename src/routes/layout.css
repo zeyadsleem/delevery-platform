@@ -1513,8 +1513,9 @@ svg {
    MOBILE (390) — courier + customer tracking
    ========================================================================== */
 .phone {
-	width: 390px;
-	min-height: 844px;
+	/* the courier app runs on real phones: never wider than the viewport */
+	width: min(390px, 100%);
+	min-height: 100dvh;
 	background: var(--canvas);
 	position: relative;
 	display: flex;
@@ -1539,7 +1540,7 @@ svg {
 	gap: 5px;
 }
 .ph-head {
-	padding: 2px 16px 12px;
+	padding: calc(10px + env(safe-area-inset-top)) 16px 12px;
 	display: flex;
 	align-items: center;
 	gap: 10px;

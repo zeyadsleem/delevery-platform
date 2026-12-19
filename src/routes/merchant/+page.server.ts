@@ -112,7 +112,8 @@ export const actions: Actions = {
 					recipientAddress,
 					codAmount,
 					weightGrams,
-					orderRef: orderRef || undefined
+					orderRef: orderRef || undefined,
+					addressOverride: str(form, 'addressOverride')
 				},
 				actor
 			);

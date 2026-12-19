@@ -4,6 +4,7 @@ import { getDb } from './index';
 import { DDL_STATEMENTS } from './ddl';
 import { shipments } from './schema';
 import { seedDatabase } from './seed';
+import { ensureAreaStreets } from './area-streets-seed';
 
 const SCHEMA_VERSION = '5';
 
@@ -29,6 +30,16 @@ const ALTER_STATEMENTS = [
 		table: 'journal_entries',
 		column: 'reverses_entry_id',
 		sql: 'ALTER TABLE `journal_entries` ADD COLUMN `reverses_entry_id` text'
+	},
+	{
+		table: 'shipments',
+		column: 'address_override',
+		sql: "ALTER TABLE `shipments` ADD COLUMN `address_override` text NOT NULL DEFAULT ''"
+	},
+	{
+		table: 'shipments',
+		column: 'address_override_by',
+		sql: "ALTER TABLE `shipments` ADD COLUMN `address_override_by` text NOT NULL DEFAULT ''"
 	}
 ];
 
@@ -105,6 +116,10 @@ export async function bootstrapDatabase(
 	await ensureSchema(d1);
 	if (!options.seedDemoData) return;
 	const db = getDb(d1);
+	// A database seeded before area_streets existed has shipments, so the demo seed below
+	// never runs again; backfill the street lists here or the address↔area check would
+	// find every area unlisted and silently never bind. No-op once the lists exist.
+	await ensureAreaStreets(db);
 	const [row] = await db.select({ n: sql<number>`count(*)` }).from(shipments);
 	if (Number(row?.n ?? 0) > 0) return;
 	await seedDatabase(db, d1, { origin: options.origin });

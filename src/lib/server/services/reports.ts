@@ -21,7 +21,9 @@ import {
 import {
 	DAY_MS,
 	addBaghdadDays,
+	AR_MONTHS,
 	baghdadDateKey,
+	baghdadParts,
 	formatDayMonth,
 	startOfBaghdadDay,
 	startOfBaghdadMonth,
@@ -93,12 +95,21 @@ export type JournalEntryView = {
 	description: string;
 	refType: string;
 	refId: string | null;
+	/** set when this entry is itself a reversal: the entry it offsets, which cannot be reversed */
+	reversesEntryId: string | null;
+	reversesEntryNo: string | null;
+	/** set when this entry has already been reversed, and by which entry */
+	reversedByEntryId: string | null;
+	reversedByEntryNo: string | null;
 	branchId: string | null;
 	branchName: string;
 	memo: string;
 	postedAt: number;
 	postedBy: string;
+	/** sum of debit lines; `total` kept as its alias for existing callers */
 	total: number;
+	debitTotal: number;
+	creditTotal: number;
 	lines: JournalLineView[];
 };
 
@@ -164,6 +175,28 @@ async function loadEntryViews(db: Db, entryIds: string[]): Promise<Map<string, J
 		.from(journalLines)
 		.where(inArray(journalLines.entryId, entryIds))
 		.orderBy(asc(journalLines.id));
+	// Reversal links both ways, so the screen can say which entries may still be reversed and
+	// name the entry that already reversed one. entryIds is capped by the caller's page size
+	// (60 + a selected entry), so each IN list stays under D1's 100-parameter cap.
+	const reversalRows = await db
+		.select({
+			id: journalEntries.id,
+			entryNo: journalEntries.entryNo,
+			reversesEntryId: journalEntries.reversesEntryId
+		})
+		.from(journalEntries)
+		.where(inArray(journalEntries.reversesEntryId, entryIds));
+	const reversedBy = new Map(reversalRows.map((r) => [r.reversesEntryId, r]));
+	const originalIds = entries
+		.map((e) => e.entry.reversesEntryId)
+		.filter((id): id is string => !!id);
+	const originalRows = originalIds.length
+		? await db
+				.select({ id: journalEntries.id, entryNo: journalEntries.entryNo })
+				.from(journalEntries)
+				.where(inArray(journalEntries.id, originalIds))
+		: [];
+	const originalNo = new Map(originalRows.map((r) => [r.id, r.entryNo]));
 	for (const { entry, branchName } of entries) {
 		const own = lines
 			.filter((l) => l.entryId === entry.id)
@@ -182,12 +215,20 @@ async function loadEntryViews(db: Db, entryIds: string[]): Promise<Map<string, J
 			description: entry.description,
 			refType: entry.refType,
 			refId: entry.refId,
+			reversesEntryId: entry.reversesEntryId,
+			reversesEntryNo: entry.reversesEntryId
+				? (originalNo.get(entry.reversesEntryId) ?? null)
+				: null,
+			reversedByEntryId: reversedBy.get(entry.id)?.id ?? null,
+			reversedByEntryNo: reversedBy.get(entry.id)?.entryNo ?? null,
 			branchId: entry.branchId,
 			branchName: branchName ?? '',
 			memo: entry.memo,
 			postedAt: entry.postedAt,
 			postedBy: entry.postedBy,
 			total: own.reduce((s, l) => s + l.debit, 0),
+			debitTotal: own.reduce((s, l) => s + l.debit, 0),
+			creditTotal: own.reduce((s, l) => s + l.credit, 0),
 			lines: own
 		});
 	}
@@ -673,11 +714,19 @@ export type BranchBoard = {
 	table: BranchTableRow[];
 	counts: { all: number; inside: number; returned: number };
 	reconcile: {
+		/** ledger balance of branch cash (1010) before the shown day */
 		opening: number;
+		/** all debits to 1010 on the shown day */
 		inflow: number;
+		/** all credits to 1010 on the shown day */
 		outflow: number;
-		expected: number;
-		difference: number;
+		/**
+		 * opening + inflow - outflow: the ledger balance at the end of the shown day.
+		 * There is no physical cash count in the system, so there is deliberately no
+		 * "difference"/variance field: comparing this to kpis.cash (the same ledger,
+		 * all-time) would be a tautology dressed as a reconciliation verdict.
+		 */
+		ledgerAtDayEnd: number;
 		computedAt: number;
 	};
 	now: number;
@@ -797,8 +846,7 @@ export async function getBranchBoard(
 			opening,
 			inflow,
 			outflow,
-			expected: opening + inflow - outflow,
-			difference: 0,
+			ledgerAtDayEnd: opening + inflow - outflow,
 			computedAt: now
 		},
 		now
@@ -815,14 +863,17 @@ export type ReportsPage = {
 	to: number;
 	kpis: {
 		deliveryRate: number;
-		deliveryRateDeltaPts: number;
+		/** null when the previous period has no shipments: no baseline, no delta */
+		deliveryRateDeltaPts: number | null;
 		avgDeliveryHours: number;
-		avgDeliveryDeltaHours: number;
+		/** null when either period has no timed delivery to average */
+		avgDeliveryDeltaHours: number | null;
 		avgCod: number;
 		failureRate: number;
-		failureRateDeltaPts: number;
+		failureRateDeltaPts: number | null;
 		totalShipments: number;
 		deliveredCount: number;
+		prevTotalShipments: number;
 	};
 	daily: { key: string; label: string; dateMs: number; registered: number; delivered: number }[];
 	branches: {
@@ -849,6 +900,8 @@ type PeriodStats = {
 	delivered: number;
 	failed: number;
 	avgDeliveryHours: number;
+	/** shipments the average is actually over (delivered_at not null) */
+	avgSample: number;
 	cod: number;
 };
 
@@ -871,6 +924,7 @@ async function periodStats(
 			delivered: sql<number>`sum(case when ${shipments.status} = 'delivered' then 1 else 0 end)`,
 			failed: sql<number>`sum(case when ${shipments.status} = 'failed_delivery' then 1 else 0 end)`,
 			avgHours: sql<number>`coalesce(avg(case when ${shipments.deliveredAt} is not null then (${shipments.deliveredAt} - ${shipments.createdAt}) / 3600000.0 end), 0)`,
+		avgSample: sql<number>`sum(case when ${shipments.deliveredAt} is not null then 1 else 0 end)`,
 			cod: sql<number>`coalesce(sum(case when ${shipments.status} = 'delivered' then ${shipments.codAmount} else 0 end), 0)`
 		})
 		.from(shipments)
@@ -880,6 +934,7 @@ async function periodStats(
 		delivered: Number(row?.delivered ?? 0),
 		failed: Number(row?.failed ?? 0),
 		avgDeliveryHours: Number(row?.avgHours ?? 0),
+		avgSample: Number(row?.avgSample ?? 0),
 		cod: Number(row?.cod ?? 0)
 	};
 }
@@ -1023,14 +1078,19 @@ export async function getReportsPage(
 		to,
 		kpis: {
 			deliveryRate: Math.round(curRate * 10) / 10,
-			deliveryRateDeltaPts: Math.round((curRate - prevRate) * 10) / 10,
+			deliveryRateDeltaPts:
+				prev.total > 0 ? Math.round((curRate - prevRate) * 10) / 10 : null,
 			avgDeliveryHours: Math.round(cur.avgDeliveryHours * 10) / 10,
-			avgDeliveryDeltaHours: Math.round((cur.avgDeliveryHours - prev.avgDeliveryHours) * 10) / 10,
+			avgDeliveryDeltaHours:
+				prev.avgSample > 0 && cur.avgSample > 0
+					? Math.round((cur.avgDeliveryHours - prev.avgDeliveryHours) * 10) / 10
+					: null,
 			avgCod: cur.delivered > 0 ? Math.round(cur.cod / cur.delivered) : 0,
 			failureRate: Math.round(curFail * 10) / 10,
-			failureRateDeltaPts: Math.round((curFail - prevFail) * 10) / 10,
+			failureRateDeltaPts: prev.total > 0 ? Math.round((curFail - prevFail) * 10) / 10 : null,
 			totalShipments: cur.total,
-			deliveredCount: cur.delivered
+			deliveredCount: cur.delivered,
+			prevTotalShipments: prev.total
 		},
 		daily,
 		branches: branchStats,
@@ -1453,9 +1513,18 @@ export type MerchantBoard = {
 	}[];
 	wallet: {
 		monthLabel: string;
-		totalCollected: number;
+		/**
+		 * Two different collections, kept apart: COD of shipments created this month that are
+		 * delivered now, vs COD inside settlements created this month and already paid. The old
+		 * single totalCollected silently fell back from one to the other when the first was 0.
+		 */
+		collectedDeliveredThisMonth: number;
+		collectedInPaidSettlementsThisMonth: number;
+		/** total fees of shipments created this month, whatever their current status */
 		deliveryFees: number;
+		/** net of settlements created this month and paid */
 		settlementsPaid: number;
+		/** ledger payable right now, all periods */
 		payable: number;
 	};
 	settlements: {
@@ -1630,9 +1699,9 @@ export async function getMerchantBoard(db: Db, merchantId: string): Promise<Merc
 			createdAt: p.createdAt
 		})),
 		wallet: {
-			monthLabel: formatDayMonth(monthStart),
-			totalCollected:
-				Number(settlePaidRow[0]?.collected ?? 0) || Number(monthCollectedRow[0]?.cod ?? 0),
+			monthLabel: `${AR_MONTHS[baghdadParts(monthStart).month]} ${baghdadParts(monthStart).year}`,
+			collectedDeliveredThisMonth: Number(monthCollectedRow[0]?.cod ?? 0),
+			collectedInPaidSettlementsThisMonth: Number(settlePaidRow[0]?.collected ?? 0),
 			deliveryFees: Number(monthFeeRow[0]?.fees ?? 0),
 			settlementsPaid: Number(settlePaidRow[0]?.net ?? 0),
 			payable: payableMap.get(merchantId) ?? 0
@@ -1682,6 +1751,7 @@ export type CourierBoard = {
 	doneToday: number;
 	custody: number;
 	collectedToday: number;
+	/** net courier-wage expense (5020) posted today for this courier */
 	wageToday: number;
 	deliveredToday: number;
 	status: string;
@@ -1748,9 +1818,27 @@ export async function getCourierBoard(db: Db, courierId: string): Promise<Courie
 			)
 	]);
 
-	const wagePerDelivery =
-		courier.branchId === 'br_bsr' || courier.branchId === 'br_njf' ? 1500 : 1000;
 	const deliveredToday = Number(todayDelivered[0]?.n ?? 0);
+	// Wage actually posted today, not an estimate: net of account 5020 lines for this courier.
+	// The journal fee is per destination branch (courierFeeForBranch in shipments.ts), so
+	// deliveredToday * a rate picked from the courier's own branch disagreed with the ledger
+	// whenever a delivery went to a long-haul destination. Reversals net out here too.
+	const [wageRow] = await db
+		.select({
+			debit: sql<number>`coalesce(sum(${journalLines.debit}), 0)`,
+			credit: sql<number>`coalesce(sum(${journalLines.credit}), 0)`
+		})
+		.from(journalLines)
+		.innerJoin(journalEntries, eq(journalEntries.id, journalLines.entryId))
+		.where(
+			and(
+				eq(journalLines.accountCode, '5020'),
+				eq(journalLines.partyType, 'courier'),
+				eq(journalLines.partyId, courierId),
+				gte(journalEntries.postedAt, todayStart)
+			)
+		);
+	const wageToday = Number(wageRow?.debit ?? 0) - Number(wageRow?.credit ?? 0);
 
 	return {
 		courier,
@@ -1762,7 +1850,7 @@ export async function getCourierBoard(db: Db, courierId: string): Promise<Courie
 		doneToday: deliveredToday,
 		custody: custodyMap.get(courierId) ?? 0,
 		collectedToday: Number(todayDelivered[0]?.cod ?? 0),
-		wageToday: deliveredToday * wagePerDelivery,
+		wageToday,
 		deliveredToday,
 		status: courier.status
 	};

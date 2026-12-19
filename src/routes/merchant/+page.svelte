@@ -328,20 +328,28 @@
 					<section class="card">
 						<div class="card-hd">
 							<h3>ملخص المحفظة</h3>
-							<div class="r"><span class="tag">{formatDayMonth(Date.now())}</span></div>
+							<div class="r"><span class="tag">{wallet.monthLabel}</span></div>
 						</div>
 						<div class="card-bd">
 							<div style="display:flex;flex-direction:column">
 								<div class="kv">
-									<dt>إجمالي التحصيل</dt>
+									<dt>تحصيل شحنات هذا الشهر المسلمة</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
-											<bdi>{formatNumber(wallet.totalCollected)}</bdi><span class="cur">ج.م</span>
+											<bdi>{formatNumber(wallet.collectedDeliveredThisMonth)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</dd>
 								</div>
 								<div class="kv">
-									<dt>رسوم التوصيل</dt>
+									<dt>تحصيل داخل تسويات مدفوعة هذا الشهر</dt>
+									<dd style="margin-inline-start:auto" class="b">
+										<span class="amount">
+											<bdi>{formatNumber(wallet.collectedInPaidSettlementsThisMonth)}</bdi><span class="cur">ج.م</span>
+										</span>
+									</dd>
+								</div>
+								<div class="kv">
+									<dt>رسوم شحنات هذا الشهر</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
 											<bdi>{formatNumber(wallet.deliveryFees)}</bdi><span class="cur">ج.م</span>
@@ -349,7 +357,7 @@
 									</dd>
 								</div>
 								<div class="kv">
-									<dt>تسويات مدفوعة</dt>
+									<dt>صافي تسويات مدفوعة هذا الشهر</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
 											<bdi>{formatNumber(wallet.settlementsPaid)}</bdi><span class="cur">ج.م</span>
@@ -357,7 +365,7 @@
 									</dd>
 								</div>
 								<div class="kv" style="border-bottom:0">
-									<dt>المستحق</dt>
+									<dt>المستحق الآن (كل الفترات)</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										<span class="amount">
 											<bdi>{formatNumber(wallet.payable)}</bdi><span class="cur">ج.م</span>
@@ -544,25 +552,31 @@
 						<div class="card-bd">
 							<div style="display:flex;flex-direction:column">
 								<div class="kv">
-									<dt>إجمالي التحصيل</dt>
+									<dt>تحصيل شحنات هذا الشهر المسلمة</dt>
 									<dd style="margin-inline-start:auto" class="b">
-										{formatNumber(wallet.totalCollected)} ج.م
+										{formatNumber(wallet.collectedDeliveredThisMonth)} ج.م
 									</dd>
 								</div>
 								<div class="kv">
-									<dt>رسوم التوصيل</dt>
+									<dt>تحصيل داخل تسويات مدفوعة هذا الشهر</dt>
+									<dd style="margin-inline-start:auto" class="b">
+										{formatNumber(wallet.collectedInPaidSettlementsThisMonth)} ج.م
+									</dd>
+								</div>
+								<div class="kv">
+									<dt>رسوم شحنات هذا الشهر</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										{formatNumber(wallet.deliveryFees)} ج.م
 									</dd>
 								</div>
 								<div class="kv">
-									<dt>تسويات مدفوعة</dt>
+									<dt>صافي تسويات مدفوعة هذا الشهر</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										{formatNumber(wallet.settlementsPaid)} ج.م
 									</dd>
 								</div>
 								<div class="kv" style="border-bottom:0">
-									<dt>المستحق</dt>
+									<dt>المستحق الآن (كل الفترات)</dt>
 									<dd style="margin-inline-start:auto" class="b">
 										{formatNumber(wallet.payable)} ج.م
 									</dd>
@@ -575,9 +589,15 @@
 		{:else}
 			<div class="g4 grid" style="margin-bottom:12px">
 				<div class="kpi hero">
-					<div class="lab">إجمالي الشحنات</div>
+					<div class="lab">
+						{board.totalShipments >= 400 ? 'أحدث الشحنات المعروضة' : 'إجمالي الشحنات'}
+					</div>
 					<div class="val">{formatNumber(board.totalShipments)}<span class="u">شحنة</span></div>
-					<div class="foot"></div>
+					<div class="foot">
+						{#if board.totalShipments >= 400}
+							<span>العدادات من أحدث 400 شحنة فقط</span>
+						{/if}
+					</div>
 				</div>
 				<div class="kpi">
 					<div class="lab">تم التسليم</div>
@@ -774,6 +794,17 @@
 						<label class="field">
 							<span class="lb">رقم الطلب (اختياري)</span>
 							<div class="input"><input type="text" name="orderRef" maxlength="60" /></div>
+						</label>
+						<label class="field full">
+							<span class="lb">سبب قبول العنوان خارج قائمة المنطقة (عند الحاجة)</span>
+							<div class="input">
+								<input
+									type="text"
+									name="addressOverride"
+									maxlength="200"
+									placeholder="يُطلب فقط إن لم يكن العنوان في شوارع المنطقة المختارة"
+								/>
+							</div>
 						</label>
 					</div>
 				</div>

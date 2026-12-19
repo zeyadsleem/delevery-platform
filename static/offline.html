@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#16324b" />
+		<title>لا يوجد اتصال · شركة النور للتوصيل</title>
+		<style>
+			body {
+				margin: 0;
+				background: #f0ebe1;
+				color: #14110f;
+				font-family: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+				display: flex;
+				min-height: 100dvh;
+				align-items: center;
+				justify-content: center;
+				padding: 20px;
+				box-sizing: border-box;
+			}
+			.card {
+				background: #fffdfa;
+				border: 1px solid #e5dfd3;
+				border-radius: 14px;
+				padding: 22px 20px;
+				max-width: 360px;
+				width: 100%;
+				box-shadow: 0 1px 2px rgba(20, 17, 15, 0.05);
+			}
+			.mark {
+				width: 40px;
+				height: 40px;
+				border-radius: 10px;
+				background: #16324b;
+				color: #fff;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				font-weight: 700;
+				margin-bottom: 14px;
+			}
+			h1 {
+				font-size: 19px;
+				margin: 0 0 8px;
+			}
+			p {
+				font-size: 13.5px;
+				line-height: 1.8;
+				color: #3b342c;
+				margin: 0 0 10px;
+			}
+			a {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				height: 48px;
+				border-radius: 8px;
+				background: #16324b;
+				color: #fff;
+				text-decoration: none;
+				font-weight: 600;
+				font-size: 14px;
+				margin-top: 14px;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="card">
+			<div class="mark">ن</div>
+			<h1>لا يوجد اتصال بالإنترنت</h1>
+			<p>
+				هذه الصفحة محفوظة على الجهاز، لكن بيانات المهام والعهدة لا تعرض من نسخة قديمة. عند عودة
+				الاتصال افتح تطبيق المندوب من جديد لتظهر أحدث البيانات من الخادم.
+			</p>
+			<p id="queue"></p>
+			<a href="/courier">فتح تطبيق المندوب</a>
+		</div>
+		<script>
+			// Same device queue the courier screen writes: actions saved offline are
+			// replayed here too, so reopening the installed app while back online
+			// does not strand them. They are only recorded once the server accepts.
+			var KEY = 'alnour-courier-queue-v1';
+			function read() {
+				try {
+					return JSON.parse(localStorage.getItem(KEY) || '[]');
+				} catch (e) {
+					return [];
+				}
+			}
+			function show() {
+				var n = read().length;
+				document.getElementById('queue').textContent = n
+					? 'يوجد ' + n + ' إجراء محفوظ على هذا الجهاز ولم يسجل في النظام بعد. سيُرسل عند عودة الاتصال.'
+					: '';
+			}
+			async function replay() {
+				var items = read();
+				if (!items.length || !navigator.onLine) return;
+				var left = [];
+				for (var i = 0; i < items.length; i++) {
+					var item = items[i];
+					var body = new FormData();
+					Object.keys(item.fields || {}).forEach(function (k) {
+						body.set(k, item.fields[k]);
+					});
+					try {
+						var res = await fetch('/courier?/' + item.action, {
+							method: 'POST',
+							body: body,
+							headers: { 'x-sveltekit-action': 'true' }
+						});
+						var payload = await res.json().catch(function () {
+							return null;
+						});
+						if (!payload || payload.type !== 'success') left.push(item);
+					} catch (e) {
+						left.push(item);
+					}
+				}
+				try {
+					localStorage.setItem(KEY, JSON.stringify(left));
+				} catch (e) {}
+				show();
+				if (left.length < items.length) location.href = '/courier';
+			}
+			show();
+			window.addEventListener('online', replay);
+			replay();
+		</script>
+	</body>
+</html>

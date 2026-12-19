@@ -328,6 +328,13 @@
 				</div>
 			</div>
 
+			{#if rows.length >= 500}
+				<div class="banner warn" role="status">
+					تعرض اللوحة أحدث 500 شحنة مفتوحة فقط؛ العدادات ومجموع التحصيل أدناه من هذه الصفوف، وقد
+					توجد شحنات أقدم خارجها. اختر فرعا لتضييق النطاق.
+				</div>
+			{/if}
+
 			<form method="POST" action="?/detail" use:enhance={onPick} bind:this={pickForm} hidden>
 				<input type="hidden" name="code" value={pickCode} />
 			</form>

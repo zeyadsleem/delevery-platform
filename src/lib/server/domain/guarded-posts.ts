@@ -8,6 +8,12 @@ import { LedgerError, validateJournalLines, type DraftLine } from './ledger';
  * the same balance and both post. Each function here builds a single batch whose first statement
  * carries the guard in its WHERE, and whose later statements only fire if that statement matched.
  * Everything is typed; no other module writes raw SQL for money.
+ *
+ * Each function also takes the caller's audit statement (`auditStatement` in services/audit.ts)
+ * and appends it to the same batch, guarded so it lands only when the movement does. The audit
+ * row is therefore atomic with the money: if the audit insert fails, the batch rolls back and
+ * the movement does not post. That is deliberate - an unrecorded money movement is worse than
+ * a retryable failure - so no money caller may record its audit after the batch instead.
  */
 
 export type GuardedPostResult = { posted: boolean; entryId: string; entryNo: string };
@@ -43,6 +49,8 @@ export async function postCourierHandover(
 		toAccount: string;
 		/** credit side: the courier's custody (1020) */
 		fromAccount: string;
+		/** audit row for this handover, written in the same batch (see header) */
+		audit?: D1PreparedStatement;
 	}
 ): Promise<GuardedPostResult> {
 	const d1 = client(db);
@@ -98,6 +106,7 @@ export async function postCourierHandover(
 				input.entryId
 			)
 	];
+	if (input.audit) batch.push(input.audit);
 
 	const results = await d1.batch(batch);
 	const posted = Number((results[0] as { meta?: { changes?: number } })?.meta?.changes ?? 0) > 0;
@@ -165,6 +174,8 @@ export async function postShipmentTransition(
 			shipmentCode: string;
 			payload: Record<string, unknown>;
 		};
+		/** audit row for this move, written in the same batch (see header) */
+		audit?: D1PreparedStatement;
 	}
 ): Promise<GuardedTransitionResult> {
 	const d1 = client(db);
@@ -280,6 +291,7 @@ export async function postShipmentTransition(
 				input.at
 			)
 	);
+	if (input.audit) statements.push(input.audit);
 
 	const results = await d1.batch(statements);
 	const moved = Number((results[0] as { meta?: { changes?: number } })?.meta?.changes ?? 0) > 0;
@@ -322,6 +334,8 @@ export async function postReversal(
 		description: string;
 		postedBy: string;
 		postedAt: number;
+		/** audit row for this reversal, written in the same batch (see header) */
+		audit?: D1PreparedStatement;
 	}
 ): Promise<GuardedReversalResult> {
 	const d1 = client(db);
@@ -403,6 +417,7 @@ export async function postReversal(
 				)
 		)
 	];
+	if (input.audit) statements.push(input.audit);
 
 	const results = await d1.batch(statements);
 	const reversed = Number((results[0] as { meta?: { changes?: number } })?.meta?.changes ?? 0) > 0;

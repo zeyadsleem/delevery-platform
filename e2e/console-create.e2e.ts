@@ -20,7 +20,7 @@ test('the fee shown on the create form is the fee the shipment is charged', asyn
 
 	await page.locator('input[name="recipientName"]').fill('مستلم اختبار السعر');
 	await page.locator('input[name="recipientPhone"]').fill('0100 555 0199');
-	await page.locator('input[name="recipientAddress"]').fill('شارع الاختبار 7');
+	await page.locator('input[name="recipientAddress"]').fill('7 شارع مصدق، الدقي');
 	// the visible field, not the hidden one the quote form posts through
 	const cod = page.locator('.n-f input[name="codAmount"]');
 	const weight = page.locator('.n-f input[name="weightKg"]');

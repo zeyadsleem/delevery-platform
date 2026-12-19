@@ -1,7 +1,18 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { enhance } from '$app/forms';
 	import type { MoneyOverview, MoneyRange } from '#lib/server/services/reports.ts';
 	import { formatNumber, formatTime, formatDateTime } from '#lib/format.ts';
+
+	type ReversalFormState = {
+		error?: string;
+		code?: string;
+		ok?: boolean;
+		message?: string;
+		entryId?: string;
+		reversalEntryId?: string;
+		reversalEntryNo?: string;
+	} | null;
 
 	type Props = {
 		data: MoneyOverview;
@@ -9,9 +20,46 @@
 		subtitle: string;
 		basePath: '/admin' | '/admin/money';
 		rangeLabels: Record<MoneyRange, string>;
+		/** the ledger screen offers reversal; the dashboard that reuses this board does not */
+		canReverse?: boolean;
+		form?: ReversalFormState;
 	};
 
-	let { data, title, subtitle, basePath, rangeLabels }: Props = $props();
+	let {
+		data,
+		title,
+		subtitle,
+		basePath,
+		rangeLabels,
+		canReverse = false,
+		form = null
+	}: Props = $props();
+
+	let reverseOpen = $state(false);
+	let reversing = $state(false);
+
+	/**
+	 * The confirm dialog closes only on a reversal that actually posted. A refusal - already
+	 * reversed, a reversal itself, a missing reason - keeps the dialog open with the reason the
+	 * operator typed and the server's answer above it, so nothing on screen claims a correction
+	 * that did not land. The form action carries range and entry in its query: a bare ?/reverse
+	 * drops them, the reload then selects the newest entry - the reversal itself - and the success
+	 * banner scoped to the original would never be seen.
+	 */
+	const onReverse = () => {
+		reversing = true;
+		return async ({
+			result,
+			update
+		}: {
+			result: { type: string };
+			update: () => Promise<void>;
+		}) => {
+			reversing = false;
+			if (result.type === 'success') reverseOpen = false;
+			await update();
+		};
+	};
 
 	/**
 	 * A delta is only drawn when it can say what it is against: the previous window has to have
@@ -96,6 +144,8 @@
 					<span class="delta {data.kpis.revenueDeltaPct > 0 ? 'up' : 'down'}" dir="ltr">
 						{deltaLabel(data.kpis.revenueDeltaPct, data.kpis.revenuePrev)}
 					</span>
+				{:else if data.kpis.revenuePrev <= 0}
+					<span class="tiny muted">لا إيراد في الفترة السابقة للمقارنة</span>
 				{:else}
 					<span class="tiny muted">لا تغيّر عن الفترة السابقة</span>
 				{/if}
@@ -104,19 +154,21 @@
 		<div class="kpi">
 			<div class="lab"><span>مجموع المدين</span></div>
 			<div class="val">{formatNumber(data.kpis.totalDebit)}<span class="u">ج.م</span></div>
-			<div class="foot"></div>
+			<div class="foot"><span class="tiny muted">تراكمي، كل القيود لا الفترة فقط</span></div>
 		</div>
 		<div class="kpi">
 			<div class="lab"><span>مجموع الدائن</span></div>
 			<div class="val">{formatNumber(data.kpis.totalCredit)}<span class="u">ج.م</span></div>
-			<div class="foot"></div>
+			<div class="foot"><span class="tiny muted">تراكمي، كل القيود لا الفترة فقط</span></div>
 		</div>
 		<div class="kpi">
 			<div class="lab"><span>نقدية مع المناديب</span></div>
 			<div class="val">{formatNumber(data.kpis.custodyTotal)}<span class="u">ج.م</span></div>
 			<div class="foot">
 				<!-- this is a movement, not a trend: the balance minus what it was before today -->
-				<span class="tiny muted">صافي حركة اليوم <bdi>{formatNumber(data.kpis.custodyMoveToday)}</bdi> ج.م</span>
+				<span class="tiny muted">
+					صافي حركة اليوم <bdi>{formatNumber(data.kpis.custodyMoveToday)}</bdi> ج.م
+				</span>
 			</div>
 		</div>
 		<div class="kpi">
@@ -124,7 +176,7 @@
 			<div class="val">
 				{formatNumber(data.kpis.merchantPayableTotal)}<span class="u">ج.م</span>
 			</div>
-			<div class="foot"></div>
+			<div class="foot"><span class="tiny muted">رصيد حالي، كل الفترات</span></div>
 		</div>
 	</div>
 
@@ -169,16 +221,22 @@
 									<td><span class="code">{entry.entryNo.replace('JE-', '#')}</span></td>
 									<td>
 										<div class="b" style="font-size:12.5px">{entry.description}</div>
-										<div class="tiny muted">{entry.branchName || 'المقر الرئيسي'}</div>
+										<div class="tiny muted">
+											{entry.branchName || 'المقر الرئيسي'}{entry.reversesEntryId
+												? ' · قيد عكسي'
+												: entry.reversedByEntryId
+													? ' · معكوس'
+													: ''}
+										</div>
 									</td>
 									<td class="ta-end">
 										<span class="amount">
-											<bdi>{formatNumber(entry.total)}</bdi><span class="cur">ج.م</span>
+											<bdi>{formatNumber(entry.debitTotal)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</td>
 									<td class="ta-end">
 										<span class="amount">
-											<bdi>{formatNumber(entry.total)}</bdi><span class="cur">ج.م</span>
+											<bdi>{formatNumber(entry.creditTotal)}</bdi><span class="cur">ج.م</span>
 										</span>
 									</td>
 									<td class="ta-end muted">{formatTime(entry.postedAt)}</td>
@@ -336,6 +394,45 @@
 						<div class="tiny muted" style="margin-top:8px">
 							{actorLabel(entry.postedBy)}{formatDateTime(entry.postedAt)}
 						</div>
+
+						{#if form?.entryId === entry.id && form?.error && !reverseOpen}
+							<div class="banner danger" role="alert" style="margin-top:11px">
+								<div>{form.error}</div>
+							</div>
+						{:else if form?.entryId === entry.id && form?.ok && form?.message}
+							<div class="banner ok" role="status" style="margin-top:11px">
+								<div>{form.message}</div>
+							</div>
+						{/if}
+
+						{#if entry.reversesEntryId}
+							<div class="tiny muted" style="margin-top:11px">
+								{#if entry.reversesEntryNo}هذا قيد عكسي للقيد
+									<span class="code">{entry.reversesEntryNo}</span>{:else}هذا قيد عكسي{/if}، ولا
+								يمكن عكسه. تصحيح التصحيح يكون بقيد جديد يوضح الصواب.
+							</div>
+						{:else if entry.reversedByEntryId}
+							<div class="tiny muted" style="margin-top:11px">
+								عكس هذا القيد بالقيد
+								<a
+									class="code"
+									href={resolve(
+										`${basePath}?range=${data.range}&entry=${encodeURIComponent(entry.reversedByEntryId)}`
+									)}
+								>
+									{entry.reversedByEntryNo ?? 'العكسي'}
+								</a>، فلا يعكس مرة ثانية.
+							</div>
+						{:else if canReverse}
+							<div style="margin-top:11px">
+								<button class="btn sm danger" type="button" onclick={() => (reverseOpen = true)}>
+									عكس القيد
+								</button>
+								<span class="tiny muted" style="margin-inline-start:8px">
+									يرحل قيدا مقابلا يشير إلى هذا القيد. الأصل لا يعدل ولا يلغى.
+								</span>
+							</div>
+						{/if}
 					{:else}
 						<div class="empty">اختر قيدا لعرض تفاصيله.</div>
 					{/if}
@@ -347,12 +444,12 @@
 					<h3>عهدة المناديب</h3>
 					<div class="r">
 						<span class="tag">
-							{formatNumber(data.custodies.filter((c) => c.amount > 0).length)} مناديب
+							{formatNumber(data.custodies.filter((c) => c.amount !== 0).length)} مناديب
 						</span>
 					</div>
 				</div>
 				<div class="card-bd">
-					{#each data.custodies.filter((c) => c.amount > 0) as c (c.courierId)}
+					{#each data.custodies.filter((c) => c.amount !== 0) as c (c.courierId)}
 						<div class="kv">
 							<dt>{c.name} <span class="tiny muted">· {c.branchName}</span></dt>
 							<dd style="margin-inline-start:auto" class="b">
@@ -378,6 +475,77 @@
 		</div>
 	</div>
 </div>
+{#if canReverse && reverseOpen && data.selectedEntry}
+	{@const entry = data.selectedEntry}
+	<div
+		class="modal-backdrop"
+		role="presentation"
+		onclick={(e) => e.target === e.currentTarget && !reversing && (reverseOpen = false)}
+	>
+		<div class="modal" role="dialog" aria-modal="true" aria-label="عكس القيد">
+			<div class="modal-hd">
+				<h3>عكس القيد <span class="code">{entry.entryNo}</span></h3>
+				<button
+					class="btn sm"
+					type="button"
+					disabled={reversing}
+					onclick={() => (reverseOpen = false)}
+				>
+					إغلاق
+				</button>
+			</div>
+			<form
+				method="POST"
+				action="?/reverse&range={data.range}&entry={encodeURIComponent(entry.id)}"
+				use:enhance={onReverse}
+			>
+				<input type="hidden" name="entryId" value={entry.id} />
+				<div class="modal-bd">
+					{#if form?.entryId === entry.id && form?.error}
+						<div class="banner danger" role="alert" style="margin-bottom:12px">
+							<div>{form.error}</div>
+						</div>
+					{/if}
+					<p class="tiny muted" style="margin:0 0 12px">
+						{entry.description} · <bdi>{formatNumber(entry.total)}</bdi> ج.م. سيرحل قيد مقابل بسطور معكوسة
+						المدين والدائن ويشير إلى هذا القيد، ويبقى الأصل كما رحل. لا يمكن عكس القيد العكسي بعدها، ولا
+						عكس هذا القيد مرة ثانية.
+					</p>
+					<div class="form-grid">
+						<div class="field full">
+							<label class="lb" for="rev-reason">سبب العكس</label>
+							<div class="input">
+								<input
+									id="rev-reason"
+									name="reason"
+									type="text"
+									required
+									minlength="3"
+									maxlength="300"
+									placeholder="مثال: رحل على مندوب خطأ"
+								/>
+							</div>
+							<div class="hint">يظهر السبب في بيان القيد العكسي وفي سجل العمليات باسم من عكسه.</div>
+						</div>
+					</div>
+				</div>
+				<div class="modal-ft">
+					<button
+						class="btn"
+						type="button"
+						disabled={reversing}
+						onclick={() => (reverseOpen = false)}
+					>
+						إلغاء
+					</button>
+					<button class="btn danger" type="submit" disabled={reversing}>
+						{reversing ? 'جار ترحيل العكس…' : 'تأكيد عكس القيد'}
+					</button>
+				</div>
+			</form>
+		</div>
+	</div>
+{/if}
 <div
 	class="foot-note"
 	style="padding:0 22px 18px;font-size:11px;color:var(--ink-400);text-align:center"

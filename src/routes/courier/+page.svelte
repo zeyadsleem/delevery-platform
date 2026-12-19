@@ -2,9 +2,11 @@
 	import { resolve } from '$app/paths';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 	import { tonePill } from '#lib/status.ts';
-	import { formatDateTime, formatNumber, formatTime, countLabelAr } from '#lib/format.ts';
+	import { formatDateTime, formatNumber, countLabelAr } from '#lib/format.ts';
 
 	type FormState = {
 		error?: string;
@@ -17,19 +19,195 @@
 	const page = $derived(data);
 	const board = $derived(page.board);
 	const courier = $derived(board.courier);
-	const nextTask = $derived(board.nextTask);
-	const queue = $derived(board.queue);
 	const view = $derived(page.view);
 
-	let failOpen = $state(false);
-	let geoError = $state('');
+	// The board's task list mixes two states: shipments in the courier's hand and
+	// shipments whose delivery already failed. They are counted and labelled
+	// separately here so a failed shipment never reads as "no tasks" or as a
+	// task still to deliver.
+	const activeTasks = $derived(board.tasks.filter((t) => t.status === 'out_for_delivery'));
+	const failedTasks = $derived(board.tasks.filter((t) => t.status === 'failed_delivery'));
+	let selectedId = $state<string | null>(null);
+	const currentTask = $derived(
+		activeTasks.find((t) => t.id === selectedId) ?? board.nextTask ?? activeTasks[0] ?? null
+	);
+	const otherTasks = $derived(activeTasks.filter((t) => t.id !== currentTask?.id));
 
-	const afterSubmit =
-		(onSuccess?: () => void) =>
-		() =>
-		async ({ result, update }: { result: { type: string }; update: () => Promise<void> }) => {
-			if (result.type === 'success') onSuccess?.();
-			await update();
+	let failOpen = $state(false);
+	let deliverOpen = $state(false);
+	let collected = $state('');
+	let geoError = $state('');
+	let online = $state(true);
+	let queueMessage = $state('');
+	let installPrompt = $state<{ prompt: () => Promise<void> } | null>(null);
+	let installed = $state(false);
+
+	/* ------------------------------------------------------------------ */
+	/* Offline queue: deliver/fail actions taken with no connection are   */
+	/* stored on this device only, labelled as not yet recorded, and     */
+	/* replayed through the same form actions when the connection is      */
+	/* back. Nothing here claims the server has seen them before replay.  */
+	/* ------------------------------------------------------------------ */
+	type QueuedAction = {
+		id: string;
+		action: 'deliver' | 'fail';
+		code: string;
+		fields: Record<string, string>;
+		queuedAt: number;
+		error?: string;
+	};
+	const QUEUE_KEY = 'alnour-courier-queue-v1';
+	let queued = $state<QueuedAction[]>([]);
+	let replaying = $state(false);
+
+	function persistQueue() {
+		try {
+			localStorage.setItem(QUEUE_KEY, JSON.stringify(queued));
+		} catch {
+			/* storage unavailable: the in-memory list still shows for this session */
+		}
+	}
+	function loadQueue() {
+		try {
+			const raw = localStorage.getItem(QUEUE_KEY);
+			queued = raw ? (JSON.parse(raw) as QueuedAction[]) : [];
+		} catch {
+			queued = [];
+		}
+	}
+	function queueAction(action: 'deliver' | 'fail', code: string, formData: FormData) {
+		const fields: Record<string, string> = {};
+		for (const [k, v] of formData.entries()) if (typeof v === 'string') fields[k] = v;
+		queued = [
+			...queued.filter((q) => !(q.action === action && q.fields.shipmentId === fields.shipmentId)),
+			{ id: `${Date.now()}-${fields.shipmentId}`, action, code, fields, queuedAt: Date.now() }
+		];
+		persistQueue();
+		queueMessage = `لا يوجد اتصال. حفظ الإجراء على هذا الجهاز فقط ولم يسجل في النظام بعد: ${action === 'deliver' ? 'تسليم' : 'تعذر تسليم'} ${code}. سيُرسل تلقائيا عند عودة الاتصال.`;
+		deliverOpen = false;
+		failOpen = false;
+	}
+	async function replayQueue() {
+		if (replaying || !navigator.onLine || queued.length === 0) return;
+		replaying = true;
+		let sent = 0;
+		try {
+			for (const item of [...queued]) {
+				const body = new FormData();
+				for (const [k, v] of Object.entries(item.fields)) body.set(k, v);
+				let res: Response;
+				try {
+					res = await fetch(`/courier?/${item.action}`, {
+						method: 'POST',
+						body,
+						headers: { 'x-sveltekit-action': 'true' }
+					});
+				} catch {
+					break; // still offline in practice; keep the rest queued
+				}
+				const payload = (await res.json().catch(() => null)) as { type?: string } | null;
+				if (payload?.type === 'success') {
+					queued = queued.filter((q) => q.id !== item.id);
+					sent += 1;
+				} else {
+					queued = queued.map((q) =>
+						q.id === item.id
+							? {
+									...q,
+									error: `رفض الخادم الإجراء عند الإرسال (${res.status}). قد تكون حالة الشحنة تغيرت؛ راجعها ثم احذف الإجراء أو أعد المحاولة.`
+								}
+							: q
+					);
+				}
+				persistQueue();
+			}
+		} finally {
+			replaying = false;
+		}
+		if (sent > 0) {
+			queueMessage = `أُرسل ${sent} إجراء كان محفوظا على الجهاز وسجل في النظام.`;
+			await invalidateAll();
+		}
+	}
+	function discardQueued(id: string) {
+		queued = queued.filter((q) => q.id !== id);
+		persistQueue();
+	}
+
+	onMount(() => {
+		online = navigator.onLine;
+		installed = window.matchMedia('(display-mode: standalone)').matches;
+		loadQueue();
+		const onOnline = () => {
+			online = true;
+			void replayQueue();
+		};
+		const onOffline = () => (online = false);
+		const onInstall = (e: Event) => {
+			e.preventDefault();
+			installPrompt = e as unknown as { prompt: () => Promise<void> };
+		};
+		window.addEventListener('online', onOnline);
+		window.addEventListener('offline', onOffline);
+		window.addEventListener('beforeinstallprompt', onInstall);
+		void replayQueue();
+		return () => {
+			window.removeEventListener('online', onOnline);
+			window.removeEventListener('offline', onOffline);
+			window.removeEventListener('beforeinstallprompt', onInstall);
+		};
+	});
+
+	async function installApp() {
+		if (!installPrompt) return;
+		await installPrompt.prompt();
+		installPrompt = null;
+	}
+
+	// Deliver/fail go through the queue when offline; handover and position
+	// updates are never queued, because custody and location must be current.
+	const queueable =
+		(action: 'deliver' | 'fail', code: string, onSuccess?: () => void) =>
+		({ formData, cancel }: { formData: FormData; cancel: () => void }) => {
+			if (!navigator.onLine) {
+				queueAction(action, code, formData);
+				cancel();
+				return;
+			}
+			return async ({
+				result,
+				update
+			}: {
+				result: { type: string };
+				update: () => Promise<void>;
+			}) => {
+				if (result.type === 'error') {
+					queueAction(action, code, formData);
+					return;
+				}
+				if (result.type === 'success') onSuccess?.();
+				await update();
+			};
+		};
+
+	const onlineOnly =
+		(what: string, onSuccess?: () => void) =>
+		({ cancel }: { cancel: () => void }) => {
+			if (!navigator.onLine) {
+				queueMessage = `${what} يحتاج اتصالا ولا يحفظ في قائمة الانتظار. أعد المحاولة عند عودة الاتصال.`;
+				cancel();
+				return;
+			}
+			return async ({
+				result,
+				update
+			}: {
+				result: { type: string };
+				update: () => Promise<void>;
+			}) => {
+				if (result.type === 'success') onSuccess?.();
+				await update();
+			};
 		};
 
 	const pages = [
@@ -129,32 +307,6 @@
 
 <div class="phone-stage">
 	<div class="phone">
-		<div class="ph-status">
-			<span>9:41</span>
-			<span class="r">
-				<span class="mono" style="font-size:10px">4G</span>
-				<svg
-					width="17"
-					height="10"
-					viewBox="0 0 17 10"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.2"
-					aria-hidden="true"
-				>
-					<rect x="0.6" y="0.6" width="13" height="8.8" rx="2.4" /><rect
-						x="2"
-						y="2"
-						width="9.5"
-						height="6"
-						rx="1.4"
-						fill="currentColor"
-						stroke="none"
-					/><path d="M15.4 3.6v2.8" />
-				</svg>
-			</span>
-		</div>
-
 		<div class="ph-head">
 			<div class="avatar lg a1">{courier.name.trim().charAt(0) || 'م'}</div>
 			<div style="min-width:0">
@@ -162,10 +314,15 @@
 				<div class="sub">{courier.vehicle} · {board.branchName}</div>
 			</div>
 			<div style="margin-inline-start:auto;text-align:end">
-				<div class="tiny muted">المهام</div>
+				<div class="tiny muted">سلمت اليوم من المسند</div>
 				<div class="b" style="font-size:13px;font-variant-numeric:tabular-nums">
-					{board.doneToday} من {board.doneToday + board.totalTasks}
+					{board.doneToday} من {board.doneToday + activeTasks.length}
 				</div>
+				{#if failedTasks.length > 0}
+					<div class="tiny" style="color:var(--danger)">
+						{countLabelAr(failedTasks.length, 'تعذر واحد', 'تعذران', 'تعذرات', 'تعذر')}
+					</div>
+				{/if}
 			</div>
 		</div>
 
@@ -175,9 +332,56 @@
 			{:else if f?.ok}
 				<div class="banner ok" role="status" style="margin:0">{f.message}</div>
 			{/if}
+			{#if !online}
+				<div class="banner warn" role="status" style="margin:0">
+					أنت غير متصل الآن. التسليم والتعذر يحفظان على هذا الجهاز فقط ويرسلان عند عودة الاتصال؛
+					البيانات المعروضة هي آخر ما وصل من الخادم.
+				</div>
+			{/if}
+			{#if queueMessage}
+				<div class="banner warn" role="status" style="margin:0">{queueMessage}</div>
+			{/if}
+			{#if queued.length > 0}
+				<div class="ph-card" data-testid="courier-queue">
+					<div class="b" style="font-size:12.5px">
+						إجراءات محفوظة على الجهاز ولم تسجل بعد ({queued.length})
+					</div>
+					{#each queued as q (q.id)}
+						<div style="padding:7px 0;border-bottom:1px solid var(--line)">
+							<div style="display:flex;align-items:center;gap:8px">
+								<span style="font-size:12.5px">
+									{q.action === 'deliver' ? 'تسليم' : 'تعذر تسليم'}
+									<span class="code">{q.code}</span>
+								</span>
+								<span class="tiny muted">{formatDateTime(q.queuedAt)}</span>
+								<button
+									type="button"
+									class="linkbtn tiny"
+									style="margin-inline-start:auto;color:var(--danger)"
+									onclick={() => discardQueued(q.id)}
+								>
+									حذف
+								</button>
+							</div>
+							{#if q.error}
+								<div class="tiny" style="color:var(--danger);margin-top:3px">{q.error}</div>
+							{/if}
+						</div>
+					{/each}
+					<button
+						type="button"
+						class="ph-btn ghost"
+						style="height:40px;margin-top:9px;font-size:13px"
+						disabled={!online || replaying}
+						onclick={() => void replayQueue()}
+					>
+						{replaying ? 'جار الإرسال…' : online ? 'إرسال الآن' : 'بانتظار عودة الاتصال'}
+					</button>
+				</div>
+			{/if}
 
 			{#if view === 'tasks'}
-				{#if nextTask}
+				{#if currentTask}
 					<div class="ph-card hero">
 						<div
 							style="display:flex;align-items:center;gap:6px;font-size:11px;color:rgba(255,255,255,.7)"
@@ -196,63 +400,71 @@
 								<path
 									d="M2.5 5.2l5.5-2.7 5.5 2.7v5.6L8 13.5 2.5 10.8zM2.5 5.2L8 8l5.5-2.8M8 8v5.5"
 								/>
-							</svg><span>المهمة التالية</span>
-							<span style="margin-inline-start:auto;color:#fff" class="code">{nextTask.code}</span>
+							</svg><span>{selectedId ? 'الشحنة المختارة' : 'أقدم مهمة مسندة إليك'}</span>
+							<span style="margin-inline-start:auto;color:#fff" class="code">
+								{currentTask.code}
+							</span>
 						</div>
 						<div style="font-size:19px;font-weight:600;margin-top:8px">
-							{nextTask.recipientName}
+							{currentTask.recipientName}
 						</div>
 						<div style="font-size:12px;color:rgba(255,255,255,.72);margin-top:2px">
-							{nextTask.areaName} · {nextTask.recipientAddress}
+							{currentTask.areaName} · {currentTask.recipientAddress}
 						</div>
 						<div
 							style="display:flex;align-items:center;gap:14px;margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.16)"
 						>
 							<div>
-								<div style="font-size:10.5px;color:rgba(255,255,255,.6)">مبلغ التحصيل</div>
+								<div style="font-size:10.5px;color:rgba(255,255,255,.6)">
+									مبلغ التحصيل نقدا من العميل
+								</div>
 								<div style="font-size:16px;font-weight:600;font-variant-numeric:tabular-nums">
-									{formatNumber(nextTask.codAmount)}
+									{formatNumber(currentTask.codAmount)}
 									<span style="font-size:11px;font-weight:400">ج.م</span>
 								</div>
 							</div>
 							<div>
 								<div style="font-size:10.5px;color:rgba(255,255,255,.6)">الهاتف</div>
 								<div class="code" style="font-size:13px;color:#fff;margin-top:2px" dir="ltr">
-									{nextTask.recipientPhone}
+									{currentTask.recipientPhone}
 								</div>
 							</div>
 						</div>
 					</div>
 
 					<div style="display:flex;gap:8px">
-						<form
-							method="POST"
-							action="?/deliver"
+						<button
+							type="button"
+							class="ph-btn pri"
 							style="flex:1"
-							use:enhance={afterSubmit(() => (failOpen = false))}
+							onclick={() => {
+								collected = String(currentTask.codAmount);
+								deliverOpen = !deliverOpen;
+								failOpen = false;
+							}}
 						>
-							<input type="hidden" name="shipmentId" value={nextTask.id} />
-							<button type="submit" class="ph-btn pri">
-								<svg
-									width="18"
-									height="18"
-									viewBox="0 0 16 16"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="1.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"
-								>
-									<path d="M3.4 8.4l3 3 6.2-6.6" />
-								</svg> تم التسليم
-							</button>
-						</form>
+							<svg
+								width="18"
+								height="18"
+								viewBox="0 0 16 16"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d="M3.4 8.4l3 3 6.2-6.6" />
+							</svg> تم التسليم
+						</button>
 						<button
 							type="button"
 							class="ph-btn sec"
 							style="flex:0 0 116px"
-							onclick={() => (failOpen = !failOpen)}
+							onclick={() => {
+								failOpen = !failOpen;
+								deliverOpen = false;
+							}}
 						>
 							<svg
 								width="16"
@@ -270,15 +482,70 @@
 						</button>
 					</div>
 
+					{#if deliverOpen}
+						<form
+							method="POST"
+							action="?/deliver"
+							class="ph-card"
+							style="display:flex;flex-direction:column;gap:9px"
+							use:enhance={queueable('deliver', currentTask.code, () => {
+								deliverOpen = false;
+								selectedId = null;
+							})}
+						>
+							<input type="hidden" name="shipmentId" value={currentTask.id} />
+							<label class="field" style="margin:0">
+								<span class="lb">
+									{currentTask.codAmount > 0
+										? 'المبلغ الذي استلمته نقدا من العميل (ج.م)'
+										: 'هذه الشحنة بلا مبلغ تحصيل — أكد صفرا'}
+								</span>
+								<div class="input">
+									<input
+										type="number"
+										name="collectedAmount"
+										bind:value={collected}
+										min="0"
+										step="1"
+										required
+										dir="ltr"
+										inputmode="numeric"
+									/>
+								</div>
+							</label>
+							<div class="tiny muted" style="line-height:1.7">
+								تسجيل التسليم يضع مبلغ التحصيل كاملا ({formatNumber(currentTask.codAmount)} ج.م) في عهدتك.
+								التحصيل الجزئي غير مسجل في النظام: إن استلمت أقل من المبلغ كاملا فلا تؤكد التسليم وارجع
+								للفرع. صورة إثبات التسليم ورمز التحقق غير مفعلين حاليا (لا يوجد تخزين صور مربوط)، فلا
+								يطلبان ولا يحفظان.
+							</div>
+							<label class="field" style="margin:0">
+								<span class="lb">ملاحظة (اختياري)</span>
+								<div class="input">
+									<input
+										type="text"
+										name="note"
+										maxlength="160"
+										placeholder="مثال: سلمت لشخص آخر في العنوان"
+									/>
+								</div>
+							</label>
+							<button type="submit" class="ph-btn pri">تأكيد التسليم والتحصيل</button>
+						</form>
+					{/if}
+
 					{#if failOpen}
 						<form
 							method="POST"
 							action="?/fail"
 							class="ph-card"
 							style="display:flex;flex-direction:column;gap:9px"
-							use:enhance={afterSubmit(() => (failOpen = false))}
+							use:enhance={queueable('fail', currentTask.code, () => {
+								failOpen = false;
+								selectedId = null;
+							})}
 						>
-							<input type="hidden" name="shipmentId" value={nextTask.id} />
+							<input type="hidden" name="shipmentId" value={currentTask.id} />
 							<label class="field" style="margin:0">
 								<span class="lb">سبب تعذر التسليم</span>
 								<div class="input">
@@ -292,11 +559,14 @@
 									/>
 								</div>
 							</label>
+							<div class="tiny muted">
+								يسجل السبب على الشحنة ويظهر للفرع ليقرر إعادة المحاولة أو الإرجاع.
+							</div>
 							<button type="submit" class="ph-btn sec">تأكيد تعذر التسليم</button>
 						</form>
 					{/if}
 
-					<a class="ph-btn ghost" href={`tel:${nextTask.recipientPhone.replace(/\s+/g, '')}`}>
+					<a class="ph-btn ghost" href={`tel:${currentTask.recipientPhone.replace(/\s+/g, '')}`}>
 						<svg
 							width="16"
 							height="16"
@@ -315,9 +585,13 @@
 					</a>
 				{:else}
 					<div class="ph-card hero">
-						<div style="font-size:11px;color:rgba(255,255,255,.7)">المهمة التالية</div>
+						<div style="font-size:11px;color:rgba(255,255,255,.7)">المهام المسندة</div>
 						<div style="font-size:17px;font-weight:600;margin-top:6px">
-							{board.status === 'offline' ? 'أنت غير متصل حاليا' : 'لا توجد مهام مسندة إليك حاليا'}
+							{failedTasks.length > 0
+								? 'لا مهام للتسليم الآن، وعندك تعذرات بانتظار قرار الفرع'
+								: board.status === 'offline'
+									? 'حالتك في النظام: غير متصل، ولا مهام مسندة إليك'
+									: 'لا توجد مهام مسندة إليك حاليا'}
 						</div>
 						<div style="font-size:12px;color:rgba(255,255,255,.72);margin-top:3px">
 							{board.deliveredToday > 0
@@ -345,7 +619,7 @@
 							</div>
 						</div>
 						<div style="text-align:end">
-							<div class="tiny muted">أجارك اليوم</div>
+							<div class="tiny muted">أجر مرحّل اليوم</div>
 							<div class="b" style="font-size:15px;font-variant-numeric:tabular-nums">
 								{formatNumber(board.wageToday)}
 							</div>
@@ -355,14 +629,22 @@
 
 				<div class="ph-card">
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-						<span class="b" style="font-size:12.5px">بعدها على الطريق</span>
+						<span class="b" style="font-size:12.5px">مهام أخرى مسندة إليك</span>
 						<span class="tag" style="margin-inline-start:auto">
-							{countLabelAr(queue.length, 'محطة واحدة', 'محطتان', 'محطات', 'محطة')}
+							{countLabelAr(otherTasks.length, 'شحنة واحدة', 'شحنتان', 'شحنات', 'شحنة')}
 						</span>
 					</div>
-					{#each queue as t (t.id)}
-						<div
-							style="display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--line)"
+					{#each otherTasks as t (t.id)}
+						<button
+							type="button"
+							class="linkbtn"
+							style="display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--line);width:100%;text-align:start"
+							onclick={() => {
+								selectedId = t.id;
+								deliverOpen = false;
+								failOpen = false;
+							}}
+							aria-label={`اختيار الشحنة ${t.code}`}
 						>
 							<div style="min-width:0">
 								<div class="b" style="font-size:12.5px"><span class="code">{t.code}</span></div>
@@ -380,16 +662,43 @@
 									<span class="pill {tonePill(t.tone)}">{t.statusLabel}</span>
 								</div>
 							</div>
-						</div>
+						</button>
 					{:else}
-						<div class="tiny muted" style="padding:8px 0">لا توجد شحنات أخرى على الطريق.</div>
+						<div class="tiny muted" style="padding:8px 0">لا توجد مهام أخرى مسندة إليك.</div>
 					{/each}
 				</div>
+				{#if failedTasks.length > 0}
+					<div class="ph-card">
+						<div class="b" style="font-size:12.5px;margin-bottom:4px">
+							تعذر تسليمها وبانتظار قرار الفرع
+						</div>
+						{#each failedTasks as t (t.id)}
+							<div style="padding:7px 0;border-bottom:1px solid var(--line)">
+								<div style="display:flex;align-items:center;gap:8px">
+									<span class="b" style="font-size:12.5px"><span class="code">{t.code}</span></span>
+									<span class="pill {tonePill(t.tone)}" style="margin-inline-start:auto">
+										{t.statusLabel}
+									</span>
+								</div>
+								<div class="tiny muted">{t.areaName} · {t.recipientName}</div>
+								{#if t.failureReason}
+									<div class="tiny" style="margin-top:2px">السبب المسجل: {t.failureReason}</div>
+								{/if}
+							</div>
+						{/each}
+						<div class="tiny muted" style="margin-top:7px">
+							الفرع يقرر إعادة الإسناد للتسليم أو الإرجاع؛ لا إجراء مطلوبا منك هنا.
+						</div>
+					</div>
+				{/if}
 			{:else if view === 'map'}
 				<div class="ph-card">
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
 						<span class="b" style="font-size:12.5px">موقعك ومهامك</span>
-						<span class="tag" style="margin-inline-start:auto">{board.tasks.length} مهمة</span>
+						<span class="tag" style="margin-inline-start:auto">
+							{activeTasks.length} للتسليم{#if failedTasks.length > 0}
+								· {failedTasks.length} تعذر{/if}
+						</span>
 					</div>
 					<svg
 						viewBox="0 0 320 220"
@@ -423,15 +732,17 @@
 							{/if}
 						{/each}
 					</svg>
-					<div class="tiny muted" style="margin-top:7px">
-						آخر تحديث للموقع: {formatTime(courier.lastPingAt)}
+					<div class="tiny muted" style="margin-top:7px;line-height:1.7">
+						آخر موقع مسجل لك: {courier.lastPingAt
+							? formatDateTime(courier.lastPingAt)
+							: 'لا موقع مسجل بعد'}. نقاط المهام هي مراكز المناطق، لا عناوين المستلمين.
 					</div>
 				</div>
 				<form
 					method="POST"
 					action="?/updatePosition"
 					style="display:flex;flex-direction:column;gap:7px"
-					use:enhance={afterSubmit(() => (geoError = ''))}
+					use:enhance={onlineOnly('تحديث الموقع', () => (geoError = ''))}
 				>
 					<input type="hidden" name="lat" value={courier.lat} />
 					<input type="hidden" name="lng" value={courier.lng} />
@@ -457,7 +768,9 @@
 					{/if}
 				</form>
 				<div class="ph-card">
-					<div class="b" style="font-size:12.5px;margin-bottom:4px">مهام اليوم حسب المنطقة</div>
+					<div class="b" style="font-size:12.5px;margin-bottom:4px">
+						المهام المسندة حاليا حسب المنطقة
+					</div>
 					{#each board.tasks as t (t.id)}
 						<div
 							style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--line)"
@@ -479,7 +792,11 @@
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
 						<span class="b" style="font-size:12.5px">العهدة النقدية</span>
 						<span class="tag" style="margin-inline-start:auto">
-							{board.status === 'busy' ? 'في مهمة' : 'متاح'}
+							{board.status === 'busy'
+								? 'في مهمة'
+								: board.status === 'offline'
+									? 'غير متصل في النظام'
+									: 'متاح'}
 						</span>
 					</div>
 					<div style="display:flex;justify-content:space-between;margin-top:8px">
@@ -496,7 +813,7 @@
 							</div>
 						</div>
 						<div style="text-align:end">
-							<div class="tiny muted">أجارك اليوم</div>
+							<div class="tiny muted">أجر مرحّل اليوم</div>
 							<div class="b" style="font-size:15px;font-variant-numeric:tabular-nums">
 								{formatNumber(board.wageToday)}
 							</div>
@@ -509,7 +826,7 @@
 						action="?/handover"
 						class="ph-card"
 						style="display:flex;flex-direction:column;gap:9px"
-						use:enhance={afterSubmit()}
+						use:enhance={onlineOnly('توريد العهدة')}
 					>
 						<div class="b" style="font-size:12.5px">توريد عهدة للفرع</div>
 						<label class="field" style="margin:0">
@@ -520,7 +837,7 @@
 									name="amount"
 									min="1"
 									max={board.custody}
-									step="1000"
+									step="1"
 									value={board.custody}
 									required
 									dir="ltr"
@@ -540,7 +857,9 @@
 				<div class="ph-card">
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
 						<span class="b" style="font-size:12.5px">آخر التسليمات</span>
-						<span class="tag" style="margin-inline-start:auto">{page.recentDeliveries.length}</span>
+						<span class="tag" style="margin-inline-start:auto">
+							يعرض {page.recentDeliveries.length}
+						</span>
 					</div>
 					{#each page.recentDeliveries as d (d.code + d.createdAt)}
 						<div
@@ -567,7 +886,7 @@
 				<div class="ph-card">
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
 						<span class="b" style="font-size:12.5px">سجل التوريدات</span>
-						<span class="tag" style="margin-inline-start:auto">{page.handovers.length}</span>
+						<span class="tag" style="margin-inline-start:auto">يعرض {page.handovers.length}</span>
 					</div>
 					{#each page.handovers as h (h.entryNo)}
 						<div
@@ -632,9 +951,23 @@
 				<div class="ph-card">
 					<div class="b" style="font-size:12.5px;margin-bottom:4px">تطبيق المندوب</div>
 					<div class="tiny muted" style="line-height:1.7">
-						يمكنك تثبيت الشاشة كتطبيق على هاتفك والعمل بدون إنترنت مؤقتا؛ يتم إرسال التسليمات حين
-						يعود الاتصال.
+						{#if installed}
+							التطبيق مثبت على هذا الجهاز. عند انقطاع الاتصال يحفظ التسليم والتعذر على الجهاز
+							ويرسلان عند عودته؛ توريد العهدة وتحديث الموقع يحتاجان اتصالا ولا يحفظان.
+						{:else}
+							يمكن تثبيت هذه الشاشة كتطبيق على هاتفك. عند انقطاع الاتصال يحفظ التسليم والتعذر على
+							الجهاز ويرسلان عند عودته؛ توريد العهدة وتحديث الموقع يحتاجان اتصالا ولا يحفظان.
+						{/if}
 					</div>
+					{#if installPrompt && !installed}
+						<button type="button" class="ph-btn ink" style="margin-top:9px" onclick={installApp}>
+							تثبيت التطبيق
+						</button>
+					{:else if !installed}
+						<div class="tiny muted" style="margin-top:7px;line-height:1.7">
+							إن لم يظهر زر التثبيت، استخدم خيار «إضافة إلى الشاشة الرئيسية» في متصفح الهاتف.
+						</div>
+					{/if}
 				</div>
 				<form method="POST" action="/logout">
 					<button type="submit" class="ph-btn sec">تسجيل الخروج</button>

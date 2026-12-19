@@ -1,10 +1,10 @@
 import type { RequestHandler } from './$types';
-import { env } from 'cloudflare:workers';
+import { getEnv } from '#lib/server/cf-env.ts';
 import { createApiApp } from '#lib/server/api/app.ts';
 import { getDb } from '#lib/server/db/index.ts';
 
 const handle: RequestHandler = async ({ request }) => {
-	const app = createApiApp(getDb(env.DB));
+	const app = createApiApp(getDb(getEnv().DB));
 	return app.fetch(request);
 };
 

@@ -44,6 +44,11 @@
 				<div class="w-mono"><bdi>{s.recipientPhone}</bdi></div>
 				<div>{s.recipientAddress || '—'}</div>
 				<div class="w-mut">{d.area?.name ?? ''} · {d.area?.city ?? ''}</div>
+				{#if s.addressOverride}
+					<div class="w-mut">
+						قُبل العنوان خارج قائمة {d.area?.name ?? 'المنطقة'}: {s.addressOverride}
+					</div>
+				{/if}
 			</section>
 			<section>
 				<h3>المرسل</h3>

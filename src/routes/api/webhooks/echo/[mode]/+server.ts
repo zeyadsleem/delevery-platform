@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { env } from 'cloudflare:workers';
+import { getEnv } from '#lib/server/cf-env.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { webhookEndpoints } from '#lib/server/db/schema.ts';
 import { signWebhook } from '#lib/server/services/webhook-send.ts';
@@ -25,7 +25,7 @@ const handle: RequestHandler = async ({ request, params }) => {
 		return json({ error: 'missing signature headers' }, { status: 401 });
 	}
 
-	const db = getDb(env.DB);
+	const db = getDb(getEnv().DB);
 	const endpoints = await db.select().from(webhookEndpoints);
 	const here = endpoints.filter((ep) => ep.url.endsWith(`/api/webhooks/echo/${mode}`));
 	let verified = false;

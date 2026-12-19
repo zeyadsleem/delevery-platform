@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 	import AppShell from '#lib/components/AppShell.svelte';
-	import { formatDateTime, formatNumber, formatTime } from '#lib/format.ts';
+	import { formatDateTime, formatNumber } from '#lib/format.ts';
 
 	type FormState = { error?: string; ok?: boolean; message?: string } | null;
 	let { data, form }: Omit<PageProps, 'form'> & { form: FormState } = $props();
@@ -105,16 +105,22 @@
 						{Math.abs(page.kpis.todayDeltaPct).toFixed(1)}%
 					</em>
 				{:else}
-					<em class="nb-dim">لا تغيّر عن أمس</em>
+					<em class="nb-dim">
+						{page.kpis.yesterday === 0 ? 'لا رسائل أمس للمقارنة' : 'لا تغيّر عن أمس'}
+					</em>
 				{/if}
 			</div>
 			<div>
-				<span>تم الإرسال اليوم</span>
+				<span>تم الإرسال اليوم (محاكاة)</span>
 				<b class="nb-m">{formatNumber(page.kpis.sentToday)}</b>
-				<em class="up">{page.kpis.sentRate.toFixed(1)}% نسبة النجاح</em>
+				{#if page.kpis.today > 0}
+					<em class="up">{page.kpis.sentRate.toFixed(1)}% من رسائل اليوم وصلت للمحاكي</em>
+				{:else}
+					<em class="nb-dim">لا رسائل اليوم</em>
+				{/if}
 			</div>
 			<div>
-				<span>فشل نهائي</span>
+				<span>فشل نهائي (كل الفترات)</span>
 				<b class="nb-m">{formatNumber(page.kpis.failed)}</b>
 				{#if page.kpis.yesterdayFailed > 0 && page.kpis.failedDelta !== 0}
 					<em class={page.kpis.failedDelta > 0 ? 'down' : 'up'}>
@@ -122,11 +128,13 @@
 						{Math.abs(page.kpis.failedDelta)} عن أمس
 					</em>
 				{:else}
-					<em class="nb-dim">لا تغيّر عن أمس</em>
+					<em class="nb-dim">
+						{page.kpis.yesterdayFailed === 0 ? 'لا فشل أمس للمقارنة' : 'لا تغيّر عن أمس'}
+					</em>
 				{/if}
 			</div>
 			<div>
-				<span>قيد الانتظار</span>
+				<span>قيد الانتظار (كل الفترات)</span>
 				<b class="nb-m">{formatNumber(page.kpis.pending)}</b>
 				<em></em>
 			</div>
@@ -156,7 +164,7 @@
 										<span class="nb-dot" aria-label="غير مقروءة"></span>
 									{/if}
 								</td>
-								<td class="nb-m nb-dim">{formatTime(n.createdAt)}</td>
+								<td class="nb-m nb-dim">{formatDateTime(n.createdAt)}</td>
 								<td><span class="nb-tag">{channelLabel[n.channel] ?? n.channel}</span></td>
 								<td class="nb-rec">
 									<b>{n.recipientName || '—'}</b>

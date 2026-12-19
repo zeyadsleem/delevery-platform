@@ -1,5 +1,5 @@
 import type { LayoutServerLoad } from './$types';
-import { env } from 'cloudflare:workers';
+import { getEnv } from '#lib/server/cf-env.ts';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { getDb } from '#lib/server/db/index.ts';
 import { branches, linehauls, notifications, shipments } from '#lib/server/db/schema.ts';
@@ -18,7 +18,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 	const profile = locals.profile;
 	if (!profile) return { shell: null };
 
-	const db = getDb(env.DB);
+	const db = getDb(getEnv().DB);
 	const dispatchStatuses = DISPATCH_COLUMNS.flatMap((c) => [...c.statuses]);
 
 	const [branchRow, dispatchRow, linehaulRow, notifRow] = await Promise.all([

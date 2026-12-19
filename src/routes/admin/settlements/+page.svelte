@@ -109,22 +109,25 @@
 		{/if}
 
 		<div class="g4 grid" style="margin-bottom:12px">
+			<!-- KPIs sum the rows below, so under a status filter they are that filter's totals -->
 			<div class="kpi">
-				<div class="lab">عدد التسويات</div>
+				<div class="lab">عدد التسويات المعروضة</div>
 				<div class="val">{formatNumber(items.length)}<span class="u">تسوية</span></div>
+				<div class="foot">{status === 'all' ? 'كل الحالات' : (statusLabel[status] ?? status)}</div>
 			</div>
 			<div class="kpi">
-				<div class="lab">إجمالي الشحنات</div>
+				<div class="lab">شحنات التسويات المعروضة</div>
 				<div class="val">{formatNumber(totals.shipments)}<span class="u">شحنة</span></div>
 			</div>
 			<div class="kpi">
-				<div class="lab">التحصيل والرسوم</div>
+				<div class="lab">تحصيل التسويات المعروضة</div>
 				<div class="val">{formatNumber(totals.cod)}<span class="u">ج.م</span></div>
-				<div class="foot">رسوم {formatNumber(totals.fees)} ج.م</div>
+				<div class="foot">رسومها {formatNumber(totals.fees)} ج.م</div>
 			</div>
 			<div class="kpi brand">
-				<div class="lab">صافي المستحق للتجار</div>
+				<div class="lab">صافي التسويات المعروضة</div>
 				<div class="val">{formatNumber(totals.net)}<span class="u">ج.م</span></div>
+				<div class="foot">يشمل المدفوع وغير المدفوع حسب التصفية</div>
 			</div>
 		</div>
 

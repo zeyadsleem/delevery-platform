@@ -1,5 +1,5 @@
 import { fail } from '@sveltejs/kit';
-import { env } from 'cloudflare:workers';
+import { getEnv } from '#lib/server/cf-env.ts';
 import { getDb, type Db } from '#lib/server/db/index.ts';
 import type { profiles } from '#lib/server/db/schema.ts';
 import { LedgerError } from '#lib/server/domain/ledger.ts';
@@ -9,7 +9,7 @@ import { ServiceError, type Actor } from '#lib/server/services/types.ts';
 export type ProfileRow = typeof profiles.$inferSelect;
 
 export function appDb(): Db {
-	return getDb(env.DB);
+	return getDb(getEnv().DB);
 }
 
 /** Build a service actor from the signed-in staff profile and request metadata. */

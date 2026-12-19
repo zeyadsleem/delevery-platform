@@ -12,16 +12,12 @@ import {
 } from '../db/schema';
 import { HOUR_MS, formatDateTime } from '#lib/domain/clock.ts';
 import { generateTrackingToken, randomId } from '../domain/ids';
-import {
-	buildDeliveryLines,
-	buildReturnLines,
-	getCourierCustody,
-	postJournal
-} from '../domain/ledger';
+import { buildDeliveryLines, buildReturnLines, getCourierCustody } from '../domain/ledger';
 import { postCourierHandover, postShipmentTransition } from '../domain/guarded-posts';
 import { calculateQuote } from '../domain/pricing';
 import { assertTransition, statusLabel, type ShipmentStatus } from '#lib/domain/state-machine.ts';
-import { recordAudit } from './audit';
+import { auditStatement, recordAudit } from './audit';
+import { checkAddress } from './address';
 import { enqueueNotification } from './notifications';
 import { ServiceError, type Actor } from './types';
 import { outboxRow } from './webhook-dispatcher';
@@ -146,6 +142,13 @@ export type CreateShipmentInput = {
 	weightGrams?: number;
 	orderRef?: string;
 	idempotencyKey?: string | null;
+	/**
+	 * The reason for accepting an address the chosen area's street list does not contain
+	 * (or that belongs to another area). Without it a miss is refused here, in the service,
+	 * so no entry point — console, merchant screen, or API — can price an address on the
+	 * wrong area's card silently. Stored on the shipment and shown on the waybill.
+	 */
+	addressOverride?: string;
 };
 
 export async function createShipment(
@@ -202,6 +205,37 @@ export async function createShipment(
 	const [rate] = await db.select().from(rateCards).where(eq(rateCards.areaId, area.id)).limit(1);
 	if (!rate) throw new ServiceError('لا توجد تعريفة لهذه المنطقة', 'rate_missing', 422);
 
+	// The area prices the shipment, so the address must belong to it — or say why not.
+	// Enforced here, not only on the create screen, so the merchant screen and the API
+	// cannot register a Maadi address on Dokki's card either. An area with no street
+	// list yet ('unlisted') is not blocked: there is nothing honest to check against.
+	const overrideReason = (input.addressOverride ?? '').trim();
+	if (overrideReason && overrideReason.length < 3) {
+		throw new ServiceError('سبب قبول العنوان خارج قائمة المنطقة قصير جدًا', 'validation_error', 422);
+	}
+	const addressCheck = await checkAddress(db, area.id, recipientAddress);
+	const addressMiss = addressCheck?.kind === 'unknown' || addressCheck?.kind === 'other_area';
+	if (addressCheck && addressMiss && !overrideReason) {
+		const message =
+			addressCheck.kind === 'other_area' && addressCheck.otherArea
+				? `العنوان يبدو في ${addressCheck.otherArea.name} (${addressCheck.otherArea.hit}) لا في ${area.name}، والرسوم تُحسب من تعريفة ${area.name}. غيّر المنطقة، أو اكتب سبب قبول العنوان كما هو.`
+				: `العنوان لا يحتوي شارعًا أو معلمًا في قائمة ${area.name}، والرسوم تُحسب من تعريفتها. أضف الشارع إلى المنطقة، أو اكتب سبب قبول العنوان كما هو.`;
+		throw new ServiceError(message, 'address_mismatch', 422, {
+			verdict: {
+				kind: addressCheck.kind,
+				matched: false,
+				hit: addressCheck.match.hit,
+				unknown: addressCheck.match.unknown,
+				areaName: area.name,
+				otherArea: addressCheck.otherArea,
+				known: addressCheck.streets.slice(0, 10).map((s) => s.name)
+			}
+		});
+	}
+	// Recorded only when it was needed, so an ordinary matched shipment never carries
+	// an override flag it did not use.
+	const addressOverride = addressMiss ? overrideReason : '';
+
 	const quote = calculateQuote({
 		rate: {
 			baseFee: rate.baseFee,
@@ -245,6 +279,8 @@ export async function createShipment(
 		failureReason: null,
 		idempotencyKey,
 		createdBy: actor.name,
+		addressOverride,
+		addressOverrideBy: addressOverride ? actor.name : '',
 		createdAt: now,
 		pickedUpAt: null,
 		deliveredAt: null,
@@ -263,7 +299,12 @@ export async function createShipment(
 		actorRole: actor.role,
 		branchId: merchant.branchId,
 		courierId: null,
-		note: input.orderRef ? `مرجع الطلب ${input.orderRef}` : '',
+		note: [
+			input.orderRef ? `مرجع الطلب ${input.orderRef}` : '',
+			addressOverride ? `قُبل العنوان خارج قائمة ${area.name}: ${addressOverride}` : ''
+		]
+			.filter(Boolean)
+			.join(' · '),
 		payload: { totalFee, codAmount: quote.codAmount },
 		createdAt: now
 	});
@@ -272,8 +313,16 @@ export async function createShipment(
 		title: `تسجيل شحنة جديدة ${code}`,
 		pill: 'info',
 		actor,
-		note: `الشحنة ${code} — ${recipientName} · ${area.name}`,
-		after: { code, status: 'registered', codAmount, totalFee }
+		note: addressOverride
+			? `الشحنة ${code} — ${recipientName} · ${area.name} · قُبل العنوان خارج قائمة المنطقة: ${addressOverride}`
+			: `الشحنة ${code} — ${recipientName} · ${area.name}`,
+		after: {
+			code,
+			status: 'registered',
+			codAmount,
+			totalFee,
+			...(addressOverride ? { addressOverride, address: recipientAddress } : {})
+		}
 	});
 	await notifyForStatus(db, row, 'registered');
 	// Queued in the outbox like every other event: the dispatcher makes the request, so nothing is
@@ -283,7 +332,13 @@ export async function createShipment(
 			id: randomId('obx', 12),
 			eventType: 'order.created',
 			shipmentCode: code,
-			payload: { shipmentCode: code, status: 'registered', codAmount, totalFee, merchant: merchant.name },
+			payload: {
+				shipmentCode: code,
+				status: 'registered',
+				codAmount,
+				totalFee,
+				merchant: merchant.name
+			},
 			now
 		})
 	);
@@ -346,58 +401,94 @@ export async function transitionShipment(db: Db, input: TransitionInput): Promis
 	const courierActorId = courierId ?? null;
 	const eventId = randomId('evt', 10);
 
-	const journal = to === 'delivered'
-		? {
-				entryId: `je_${crypto.randomUUID()}`,
-				description: `تسليم الشحنة ${shipment.code} — ${shipment.recipientName}`,
-				refType: 'shipment_delivery',
-				refId: shipment.id,
-				branchId: shipment.destBranchId,
-				postedBy: input.actor.name,
-				lines: buildDeliveryLines({
-					cod: shipment.codAmount,
-					deliveryFee: shipment.deliveryFee,
-					codFee: shipment.codFee,
-					courierFee: courierFeeForBranch(shipment.destBranchId),
-					merchantId: shipment.merchantId,
-					courierId: shipment.assignedCourierId!,
+	const journal =
+		to === 'delivered'
+			? {
+					entryId: `je_${crypto.randomUUID()}`,
+					description: `تسليم الشحنة ${shipment.code} — ${shipment.recipientName}`,
+					refType: 'shipment_delivery',
+					refId: shipment.id,
 					branchId: shipment.destBranchId,
-					code: shipment.code
-				})
-			}
-		: to === 'returned'
-			? (() => {
-					const lines = buildReturnLines({
-						returnFee: shipment.returnFee,
+					postedBy: input.actor.name,
+					lines: buildDeliveryLines({
+						cod: shipment.codAmount,
+						deliveryFee: shipment.deliveryFee,
+						codFee: shipment.codFee,
+						courierFee: courierFeeForBranch(shipment.destBranchId),
 						merchantId: shipment.merchantId,
+						courierId: shipment.assignedCourierId!,
 						branchId: shipment.destBranchId,
 						code: shipment.code
-					});
-					return lines.length
-						? {
-								entryId: `je_${crypto.randomUUID()}`,
-								description: `أجرة إرجاع الشحنة ${shipment.code}`,
-								refType: 'shipment_return',
-								refId: shipment.id,
-								branchId: shipment.destBranchId,
-								postedBy: input.actor.name,
-								lines
-							}
-						: undefined;
-				})()
-			: undefined;
+					})
+				}
+			: to === 'returned'
+				? (() => {
+						const lines = buildReturnLines({
+							returnFee: shipment.returnFee,
+							merchantId: shipment.merchantId,
+							branchId: shipment.destBranchId,
+							code: shipment.code
+						});
+						return lines.length
+							? {
+									entryId: `je_${crypto.randomUUID()}`,
+									description: `أجرة إرجاع الشحنة ${shipment.code}`,
+									refType: 'shipment_return',
+									refId: shipment.id,
+									branchId: shipment.destBranchId,
+									postedBy: input.actor.name,
+									lines
+								}
+							: undefined;
+					})()
+				: undefined;
 
 	const webhookEvent =
 		to === 'delivered'
-			? { type: 'shipment.delivered', payload: { shipmentCode: shipment.code, status: 'delivered', codAmount: shipment.codAmount } }
+			? {
+					type: 'shipment.delivered',
+					payload: {
+						shipmentCode: shipment.code,
+						status: 'delivered',
+						codAmount: shipment.codAmount
+					}
+				}
 			: to === 'returned'
-				? { type: 'shipment.returned', payload: { shipmentCode: shipment.code, status: 'returned' } }
+				? {
+						type: 'shipment.returned',
+						payload: { shipmentCode: shipment.code, status: 'returned' }
+					}
 				: to === 'failed_delivery'
-					? { type: 'shipment.failed', payload: { shipmentCode: shipment.code, status: 'failed_delivery', reason: updated.failureReason ?? '' } }
+					? {
+							type: 'shipment.failed',
+							payload: {
+								shipmentCode: shipment.code,
+								status: 'failed_delivery',
+								reason: updated.failureReason ?? ''
+							}
+						}
 					: null;
 
-	// One batch: the claim, the event, the journal when the move carries money, and the outbox row.
-	// A racing request loses at the claim and writes nothing else.
+	// One batch: the claim, the event, the journal when the move carries money, the outbox row,
+	// and the audit row. A racing request loses at the claim and writes nothing else - the audit
+	// guard is the event this batch writes, which only exists if the claim landed. Recording the
+	// audit after the batch instead would let a delivered COD posting land with no row naming
+	// who delivered it if the audit insert failed; in the batch, that failure rolls the whole
+	// move back and the operator retries (see auditStatement).
+	const failed = to === 'failed_delivery';
+	const { statement: audit } = auditStatement(
+		db,
+		{
+			category: 'shipment',
+			title: `نقل الشحنة ${shipment.code} إلى «${statusLabel(to)}»`,
+			pill: to === 'delivered' ? 'success' : failed ? 'failed' : 'change',
+			actor: input.actor,
+			note: input.note ?? `الشحنة ${shipment.code} — ${shipment.recipientName}`,
+			before: { status: from },
+			after: { status: to }
+		},
+		{ guard: 'EXISTS (SELECT 1 FROM shipment_events WHERE id = ?)', guardParams: [eventId] }
+	);
 	const { moved } = await postShipmentTransition(db, {
 		shipmentId: shipment.id,
 		from,
@@ -427,7 +518,8 @@ export async function transitionShipment(db: Db, input: TransitionInput): Promis
 			eventType: webhookEvent?.type ?? `shipment.${to}`,
 			shipmentCode: shipment.code,
 			payload: webhookEvent?.payload ?? { shipmentCode: shipment.code, status: to }
-		}
+		},
+		audit
 	});
 	if (!moved) {
 		throw new ServiceError(
@@ -438,17 +530,6 @@ export async function transitionShipment(db: Db, input: TransitionInput): Promis
 	}
 
 	await notifyForStatus(db, updated, to);
-
-	const failed = to === 'failed_delivery';
-	await recordAudit(db, {
-		category: 'shipment',
-		title: `نقل الشحنة ${shipment.code} إلى «${statusLabel(to)}»`,
-		pill: to === 'delivered' ? 'success' : failed ? 'failed' : 'change',
-		actor: input.actor,
-		note: input.note ?? `الشحنة ${shipment.code} — ${shipment.recipientName}`,
-		before: { status: from },
-		after: { status: to }
-	});
 
 	return updated;
 }
@@ -541,6 +622,33 @@ export async function courierHandover(
 		);
 	}
 	const entryId = `je_${crypto.randomUUID()}`;
+	// The audit rides in the handover batch, guarded on the entry this batch writes: the loser
+	// of a custody race writes no entry and no audit row, and an audit failure rolls the
+	// handover back rather than leaving cash moved with nobody named (see auditStatement). The
+	// entry number is allocated inside the batch, so the note/meta read it back in-statement.
+	const { statement: audit } = auditStatement(
+		db,
+		{
+			category: 'money',
+			title: `توريد عهدة من المندوب ${courier.name}`,
+			pill: 'sensitive',
+			actor
+		},
+		{
+			guard: 'EXISTS (SELECT 1 FROM journal_entries WHERE id = ?)',
+			guardParams: [entryId],
+			sqlFields: {
+				note: {
+					sql: '? || (SELECT entry_no FROM journal_entries WHERE id = ?)',
+					params: [`مبلغ ${amount} ج.م — قيد `, entryId]
+				},
+				meta: {
+					sql: "json_object('courierId', ?, 'amount', ?, 'entryNo', (SELECT entry_no FROM journal_entries WHERE id = ?))",
+					params: [courier.id, amount, entryId]
+				}
+			}
+		}
+	);
 	// The guard is inside the statement: the entry only lands if the courier is holding the amount
 	// at the instant it runs, so two handovers racing cannot spend the same custody twice.
 	const posted = await postCourierHandover(db, {
@@ -552,7 +660,8 @@ export async function courierHandover(
 		postedAt: Date.now(),
 		amount,
 		toAccount: '1010',
-		fromAccount: '1020'
+		fromAccount: '1020',
+		audit
 	});
 	if (!posted.posted) {
 		const nowHeld = (await getCourierCustody(db)).get(courier.id) ?? 0;
@@ -562,16 +671,7 @@ export async function courierHandover(
 			422
 		);
 	}
-	const entry = { entryNo: posted.entryNo, id: entryId };
-	await recordAudit(db, {
-		category: 'money',
-		title: `توريد عهدة من المندوب ${courier.name}`,
-		pill: 'sensitive',
-		actor,
-		note: `مبلغ ${amount} ج.م — قيد ${entry.entryNo}`,
-		meta: { courierId: courier.id, amount, entryNo: entry.entryNo }
-	});
-	return { entryNo: entry.entryNo, amount };
+	return { entryNo: posted.entryNo, amount };
 }
 
 export async function updateCourierPosition(

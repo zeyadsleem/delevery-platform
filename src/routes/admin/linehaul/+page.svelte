@@ -26,7 +26,7 @@
 	const destCity = $derived((lh?.destName ?? '').replace(/^فرع\s+/, ''));
 	const loadedCount = $derived(lh?.loadedCount ?? 0);
 	const shipmentCount = $derived(lh?.shipmentCount ?? 0);
-	const weightKg = $derived(Math.round((lh?.totalWeightG ?? 0) / 1000));
+	const weightKg = $derived(((lh?.totalWeightG ?? 0) / 1000).toFixed(1));
 	const lastDoneActor = $derived(
 		[...events].reverse().find((e) => e.kind === 'done' && e.actorName)?.actorName ??
 			lh?.createdByName ??
@@ -61,8 +61,8 @@
 					{#if lh}
 						شاحنة واحدة · {formatNumber(shipmentCount)} شحنة · {lh.departedAt
 							? `غادرت ${formatTime(lh.departedAt)}`
-							: 'بانتظار المغادرة'} · الوصول المتوقع {lh.expectedArrivalAt
-							? formatTime(lh.expectedArrivalAt)
+							: 'بانتظار المغادرة'} · الوصول التقديري {lh.expectedArrivalAt
+							? formatDateTime(lh.expectedArrivalAt)
 							: '—'}
 					{:else}
 						لا توجد رحلات نقل مسجلة بعد.
@@ -267,7 +267,7 @@
 					<div>
 						<div class="tiny muted">الوزن</div>
 						<div class="b" style="font-size:12.5px;margin-top:2px">
-							{formatNumber(weightKg)} كجم
+							<bdi>{weightKg}</bdi> كجم
 						</div>
 					</div>
 					<div>
@@ -534,7 +534,7 @@
 								<div class="kv">
 									<dt>إجمالي الوزن</dt>
 									<dd style="margin-inline-start:auto" class="b">
-										{formatNumber(weightKg)} كجم
+										<bdi>{weightKg}</bdi> كجم
 									</dd>
 								</div>
 								<div class="kv" style="border-bottom:0">

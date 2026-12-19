@@ -45,8 +45,8 @@
 			<div>
 				<h2>التقارير</h2>
 				<div class="sub">
-					آخر {formatNumber(days)} يوم · {formatNumber(branchCount)} فروع · كل الأرقام من القيود والشحنات
-					المسجلة
+					آخر {formatNumber(days)} يوم · {formatNumber(branchCount)} فرع به شحنات في الفترة · المعدلات
+					من الشحنات المسجلة في الفترة
 				</div>
 			</div>
 			<div class="act no-print">
@@ -75,7 +75,7 @@
 					>
 						<path d="M8 3v7M5 7.4L8 10.4l3-3M3 12.8h10" />
 					</svg>
-					PDF
+					طباعة
 				</button>
 			</div>
 		</div>
@@ -85,9 +85,16 @@
 				<div class="lab">معدل التسليم</div>
 				<div class="val">{r.kpis.deliveryRate.toFixed(1)}<span class="u">%</span></div>
 				<div class="foot">
-					<span class="delta {r.kpis.deliveryRateDeltaPts >= 0 ? 'up' : 'down'}">
-						{Math.abs(r.kpis.deliveryRateDeltaPts).toFixed(1)} نقطة
-					</span><span>عن الفترة السابقة</span>
+					{#if r.kpis.deliveryRateDeltaPts === null}
+						<span>لا شحنات في الفترة السابقة للمقارنة</span>
+					{:else if r.kpis.deliveryRateDeltaPts === 0}
+						<span>لا تغيّر عن الفترة السابقة</span>
+					{:else}
+						<span class="delta {r.kpis.deliveryRateDeltaPts > 0 ? 'up' : 'down'}">
+							{r.kpis.deliveryRateDeltaPts > 0 ? '▲' : '▼'}
+							{Math.abs(r.kpis.deliveryRateDeltaPts).toFixed(1)} نقطة
+						</span><span>عن الفترة السابقة</span>
+					{/if}
 				</div>
 			</div>
 			<div class="kpi">
@@ -97,9 +104,15 @@
 				</div>
 				<div class="foot">
 					<span>
-						{r.kpis.avgDeliveryDeltaHours <= 0
-							? `أسرع بـ ${Math.abs(r.kpis.avgDeliveryDeltaHours).toFixed(1)} ساعة من الفترة السابقة`
-							: `أبطأ بـ ${r.kpis.avgDeliveryDeltaHours.toFixed(1)} ساعة من الفترة السابقة`}
+						{#if r.kpis.avgDeliveryDeltaHours === null}
+							لا تسليمات موقوتة في إحدى الفترتين للمقارنة
+						{:else if r.kpis.avgDeliveryDeltaHours === 0}
+							نفس متوسط الفترة السابقة
+						{:else if r.kpis.avgDeliveryDeltaHours < 0}
+							أسرع بـ {Math.abs(r.kpis.avgDeliveryDeltaHours).toFixed(1)} ساعة من الفترة السابقة
+						{:else}
+							أبطأ بـ {r.kpis.avgDeliveryDeltaHours.toFixed(1)} ساعة من الفترة السابقة
+						{/if}
 					</span>
 				</div>
 			</div>
@@ -117,7 +130,7 @@
 						aria-hidden="true"
 					>
 						<path d="M2.2 4.6h11.6v6.8H2.2zM8 9.6a1.6 1.6 0 100-3.2 1.6 1.6 0 000 3.2z" />
-					</svg><span>متوسط التحصيل</span>
+					</svg><span>متوسط التحصيل لكل شحنة مسلمة</span>
 				</div>
 				<div class="val">{formatNumber(r.kpis.avgCod)}<span class="u">ج.م</span></div>
 				<div class="foot">
@@ -127,13 +140,19 @@
 				</div>
 			</div>
 			<div class="kpi">
-				<div class="lab">معدل تعذر التسليم</div>
+				<div class="lab">نسبة حالتها الآن تعذر التسليم</div>
 				<div class="val">{r.kpis.failureRate.toFixed(1)}<span class="u">%</span></div>
 				<div class="foot">
 					<span>
-						{r.kpis.failureRateDeltaPts <= 0
-							? `أقل بـ ${Math.abs(r.kpis.failureRateDeltaPts).toFixed(1)} نقطة عن الفترة السابقة`
-							: `أعلى بـ ${r.kpis.failureRateDeltaPts.toFixed(1)} نقطة عن الفترة السابقة`}
+						{#if r.kpis.failureRateDeltaPts === null}
+							لا شحنات في الفترة السابقة للمقارنة
+						{:else if r.kpis.failureRateDeltaPts === 0}
+							لا تغيّر عن الفترة السابقة
+						{:else if r.kpis.failureRateDeltaPts < 0}
+							أقل بـ {Math.abs(r.kpis.failureRateDeltaPts).toFixed(1)} نقطة عن الفترة السابقة
+						{:else}
+							أعلى بـ {r.kpis.failureRateDeltaPts.toFixed(1)} نقطة عن الفترة السابقة
+						{/if}
 					</span>
 				</div>
 			</div>
@@ -182,7 +201,7 @@
 						<div class="legend" style="margin-top:10px">
 							<span><i style="background:var(--primary)"></i>شحنات مسجلة</span>
 							<span><i style="background:var(--brand)"></i>اليوم</span>
-							<span>الجمعة والسبت صفر · الفرع مغلق</span>
+							<span>اليوم بلا تسجيل يظهر صفرا</span>
 						</div>
 					</div>
 				</section>
@@ -234,10 +253,13 @@
 			<div class="grid" style="gap:12px">
 				<section class="card">
 					<div class="card-hd">
-						<h3>توزيع المناطق</h3>
+						<h3>أعلى المناطق وجهة</h3>
 						<div class="r"><span class="tag">حسب الوجهة</span></div>
 					</div>
 					<div class="card-bd">
+						<div class="tiny muted" style="margin-bottom:8px">
+							النسبة من مجموع شحنات أعلى 8 مناطق في الفترة، لا من كل الشحنات.
+						</div>
 						<div style="display:flex;flex-direction:column;gap:10px">
 							{#each topAreas as a, i (a.name)}
 								<div>
@@ -269,7 +291,7 @@
 								<tr>
 									<th>التاجر</th>
 									<th class="ta-end">شحنات</th>
-									<th class="ta-end">مستحق</th>
+									<th class="ta-end">مستحق حاليا (كل الفترات)</th>
 									<th class="ta-end">معدل التسليم</th>
 								</tr>
 							</thead>

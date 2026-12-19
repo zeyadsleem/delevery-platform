@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { hashPassword } from 'better-auth/crypto';
 import type { Db } from './index';
 import * as t from './schema';
+import { ensureAreaStreets } from './area-streets-seed';
 import {
 	DAY_MS,
 	HOUR_MS,
@@ -339,6 +340,10 @@ export async function seedDatabase(
 			updatedAt: now - 30 * DAY_MS
 		}))
 	);
+	// The streets/landmarks each area contains: what a typed address is checked against
+	// before the area's tariff prices it. Same backfill existing databases get on boot.
+	await ensureAreaStreets(db);
+
 	const areaById = new Map(areaSeeds.map((a) => [a.id, a]));
 
 	/* ---------------------------------------------------------------- */

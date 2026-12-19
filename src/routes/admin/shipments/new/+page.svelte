@@ -6,9 +6,20 @@
 	import { formatMoney } from '#lib/format.ts';
 	import { press } from '#lib/motion.ts';
 
+	type Verdict = {
+		kind: 'match' | 'other_area' | 'unknown' | 'unlisted';
+		matched: boolean;
+		hit: string | null;
+		unknown: string[];
+		areaName: string;
+		otherArea: { id: string; name: string; hit: string } | null;
+		known: string[];
+	};
 	type FormState = {
 		error?: string;
 		code?: string;
+		verdict?: Verdict | null;
+		notice?: string;
 		quote?: {
 			lines: { key: string; label: string; amount: number }[];
 			totalFee: number;
@@ -34,22 +45,93 @@
 	let qForm: HTMLFormElement | undefined = $state();
 	let qTimer: ReturnType<typeof setTimeout> | undefined;
 
+	/** what the chosen area's street list says about the typed address, asked before the save */
+	let verdict = $state<Verdict | null>(null);
+	let streetName = $state('');
+	let streetKind = $state<'street' | 'landmark'>('street');
+	let overrideReason = $state('');
+	let notice = $state('');
+	let cForm: HTMLFormElement | undefined = $state();
+
+	/** the chosen area's own streets: the address field's suggestions depend on the area */
+	const areaStreets = $derived(areaId ? (data.streetsByArea[areaId] ?? []) : []);
+	const addressMiss = $derived(verdict?.kind === 'unknown' || verdict?.kind === 'other_area');
+
+	function askAboutAddress() {
+		if (!areaId || recipientAddress.trim().length < 3) {
+			verdict = null;
+			return;
+		}
+		cForm?.requestSubmit();
+	}
+
+	const onCheck =
+		() =>
+		({ result }: { result: { type: string; data?: unknown } }) => {
+			if (result.type === 'success' && result.data && typeof result.data === 'object') {
+				const payload = result.data as { verdict?: Verdict | null };
+				verdict = payload.verdict ?? null;
+			}
+		};
+
+	const onAddStreet =
+		() =>
+		({ result }: { result: { type: string; data?: unknown } }) => {
+			if (result.type !== 'success' || !result.data || typeof result.data !== 'object') return;
+			const payload = result.data as { verdict?: Verdict | null; notice?: string };
+			if (payload.verdict) verdict = payload.verdict;
+			notice = payload.notice ?? '';
+			streetName = '';
+		};
+
+	/**
+	 * A refusal keeps the operator's typing on screen and shows the verdict that caused it.
+	 * update() still runs, or the redirect to the waybill (and the error banner) never lands.
+	 */
+	const onCreate =
+		() =>
+		async ({
+			result,
+			update
+		}: {
+			result: { type: string; data?: unknown };
+			update: () => Promise<void>;
+		}) => {
+			if (result.type === 'failure' && result.data && typeof result.data === 'object') {
+				const payload = result.data as { verdict?: Verdict };
+				if (payload.verdict) verdict = payload.verdict;
+			}
+			await update();
+		};
+
 	/**
 	 * Ask for the fee whenever the three things that change it change, including while the operator
 	 * is still typing: waiting for blur meant the box could show the price of the previous weight.
+	 *
+	 * The old quote is dropped the moment an input changes, not when the new one lands. The panel
+	 * used to keep showing the previous total through the debounce and the request, so an operator
+	 * who typed a COD amount and saved at once was shown the delivery fee alone (45) while the
+	 * shipment was charged delivery plus the COD fee (85). A panel that shows nothing while it
+	 * requotes cannot promise a number the shipment will not be charged.
 	 */
 	function requote() {
-		if (!areaId) {
-			quote = null;
-			return;
-		}
+		quote = null;
 		clearTimeout(qTimer);
+		if (!areaId) return;
 		qTimer = setTimeout(() => qForm?.requestSubmit(), 300);
 	}
 
-	const onQuote =
-		() =>
-		({ result }: { result: { type: string; data?: unknown } }) => {
+	const onQuote = ({ formData }: { formData: FormData }) => {
+		// What this request quoted. If the inputs moved on while it was in flight, its answer
+		// describes a shipment the operator is no longer entering, so it is dropped and the
+		// requote already queued for the new inputs is the one that fills the panel.
+		const field = (key: string) => {
+			const value = formData.get(key);
+			return typeof value === 'string' ? value : '';
+		};
+		const asked = `${field('areaId')}|${field('codAmount')}|${field('weightKg')}`;
+		return ({ result }: { result: { type: string; data?: unknown } }) => {
+			if (asked !== `${areaId}|${codAmount}|${weightKg}`) return;
 			if (result.type === 'success' && result.data && typeof result.data === 'object') {
 				const payload = result.data as { quote?: Quote };
 				quote = payload.quote ?? null;
@@ -57,6 +139,7 @@
 				quote = null;
 			}
 		};
+	};
 </script>
 
 <AppShell title="شحنة جديدة" crumb="التشغيل · الشحنات · جديدة" active="shipments">
@@ -72,7 +155,7 @@
 		{/if}
 
 		<div class="n-cols">
-			<form method="POST" action="?/create" class="n-form">
+			<form method="POST" action="?/create" class="n-form" use:enhance={onCreate}>
 				<div class="n-h2">بيانات الشحنة</div>
 
 				<label class="n-f">
@@ -87,7 +170,15 @@
 
 				<label class="n-f">
 					<span>المنطقة</span>
-					<select name="areaId" bind:value={areaId} required onchange={requote}>
+					<select
+						name="areaId"
+						bind:value={areaId}
+						required
+						onchange={() => {
+							requote();
+							askAboutAddress();
+						}}
+					>
 						<option value="" disabled>اختر المنطقة</option>
 						{#each data.areas as a (a.id)}
 							<option value={a.id}>{a.name}</option>
@@ -114,17 +205,58 @@
 
 				<label class="n-f">
 					<span>العنوان</span>
-					<input name="recipientAddress" bind:value={recipientAddress} required minlength="3" />
+					<input
+						name="recipientAddress"
+						bind:value={recipientAddress}
+						required
+						minlength="3"
+						list="area-streets"
+						placeholder={areaId ? 'شارع أو معلم داخل المنطقة المختارة' : 'اختر المنطقة أولًا'}
+						onblur={askAboutAddress}
+					/>
+					<datalist id="area-streets">
+						{#each areaStreets as s (s.id)}
+							<option value={s.name}></option>
+						{/each}
+					</datalist>
+					{#if areaId && areaStreets.length > 0}
+						<small class="n-hint">
+							يُتحقق من العنوان مقابل شوارع المنطقة ومعالمها، لأن الرسوم تُحسب من تعريفتها:
+							{areaStreets
+								.slice(0, 6)
+								.map((s) => s.name)
+								.join('، ')}…
+						</small>
+					{:else if areaId}
+						<small class="n-hint">
+							لا قائمة شوارع لهذه المنطقة بعد، فلا يُتحقق من العنوان مقابلها.
+						</small>
+					{/if}
 				</label>
+
+				{#if addressMiss}
+					<label class="n-f n-override">
+						<span>سبب قبول العنوان كما هو</span>
+						<input
+							name="addressOverride"
+							bind:value={overrideReason}
+							placeholder="مثال: الشارع جديد ولم يُضف إلى قائمة المنطقة بعد"
+						/>
+						<small class="n-hint">
+							بدون سبب لن تُحفظ الشحنة: إما غيّر المنطقة، أو أضف الشارع إلى قائمتها من اللوحة
+							الجانبية، أو اكتب السبب فيُسجَّل على الشحنة ويظهر على البوليصة.
+						</small>
+					</label>
+				{/if}
 
 				<div class="n-row">
 					<label class="n-f">
 						<span>مبلغ التحصيل (ج.م)</span>
-						<input name="codAmount" bind:value={codAmount} inputmode="numeric" onchange={requote} />
+						<input name="codAmount" bind:value={codAmount} inputmode="numeric" oninput={requote} />
 					</label>
 					<label class="n-f">
 						<span>الوزن (كجم)</span>
-						<input name="weightKg" bind:value={weightKg} inputmode="decimal" onchange={requote} />
+						<input name="weightKg" bind:value={weightKg} inputmode="decimal" oninput={requote} />
 					</label>
 				</div>
 
@@ -163,8 +295,60 @@
 						الرسوم محسوبة من تعريفة المنطقة الحالية. البوليصة تحمل لقطة السعر، فلا يتغير مبلغ الشحنة
 						إذا تغيرت التعريفة بعدها.
 					</p>
+				{:else if areaId}
+					<p class="n-note">جار حساب الرسوم من تعريفة المنطقة ومبلغ التحصيل والوزن الحاليين…</p>
 				{:else}
 					<p class="n-note">اختر المنطقة لعرض الرسوم. لا تُحفظ شحنة بلا تعريفة.</p>
+				{/if}
+
+				<div class="n-h2">العنوان والمنطقة</div>
+				<form method="POST" action="?/checkAddress" bind:this={cForm} use:enhance={onCheck} hidden>
+					<input type="hidden" name="areaId" value={areaId} />
+					<input type="hidden" name="addressText" value={recipientAddress} />
+				</form>
+				{#if verdict?.kind === 'match'}
+					<p class="n-verdict n-ok" role="status">
+						العنوان داخل قائمة {verdict.areaName}{verdict.hit ? ` (${verdict.hit})` : ''}، والرسوم
+						من تعريفتها.
+					</p>
+				{:else if verdict?.kind === 'other_area' && verdict.otherArea}
+					<p class="n-verdict n-warn" role="alert">
+						العنوان يبدو في {verdict.otherArea.name} ({verdict.otherArea.hit}) لا في
+						{verdict.areaName}. غيّر المنطقة حتى تُسعَّر الشحنة بتعريفة مكانها، أو اكتب سبب القبول كما
+						هو.
+					</p>
+				{:else if verdict?.kind === 'unknown'}
+					<p class="n-verdict n-warn" role="alert">
+						العنوان لا يحتوي شارعًا أو معلمًا في قائمة {verdict.areaName}{verdict.unknown.length
+							? ` (غير المعروف: ${verdict.unknown.join('، ')})`
+							: ''}. أضف الشارع إلى القائمة إن كان فيها فعلًا، أو اكتب سبب القبول كما هو.
+					</p>
+				{:else if verdict?.kind === 'unlisted'}
+					<p class="n-verdict" role="status">
+						لا قائمة شوارع لـ{verdict.areaName} بعد، فالعنوان غير مُتحقق منه مقابل المنطقة.
+					</p>
+				{:else}
+					<p class="n-note">اختر المنطقة واكتب العنوان ليُتحقق منه مقابل شوارعها ومعالمها.</p>
+				{/if}
+				{#if notice}
+					<p class="n-verdict n-ok" role="status">{notice}</p>
+				{/if}
+				{#if areaId}
+					<form method="POST" action="?/addStreet" class="n-add" use:enhance={onAddStreet}>
+						<input type="hidden" name="areaId" value={areaId} />
+						<input type="hidden" name="addressText" value={recipientAddress} />
+						<label class="n-f">
+							<span>إضافة شارع أو معلم إلى قائمة المنطقة</span>
+							<input name="streetName" bind:value={streetName} placeholder="اسم الشارع أو المعلم" />
+						</label>
+						<div class="n-row">
+							<select name="streetKind" bind:value={streetKind} aria-label="النوع">
+								<option value="street">شارع</option>
+								<option value="landmark">معلم</option>
+							</select>
+							<button class="n-btn" type="submit" use:press>إضافة إلى المنطقة</button>
+						</div>
+					</form>
 				{/if}
 			</aside>
 		</div>
@@ -324,6 +508,36 @@
 		font-size: 11px;
 		line-height: 1.7;
 		color: var(--tx-3);
+	}
+	.n-hint {
+		font-size: 11px;
+		line-height: 1.7;
+		color: var(--tx-3);
+	}
+	.n-override input {
+		border-color: var(--st-fail);
+	}
+	.n-verdict {
+		margin: 0;
+		font-size: var(--fs-meta);
+		line-height: 1.7;
+		color: var(--tx-2);
+	}
+	.n-warn {
+		color: var(--st-fail-tx);
+	}
+	.n-add {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.n-add select {
+		font: inherit;
+		font-size: var(--fs-meta);
+		background: none;
+		color: var(--tx-1);
+		border: 1px solid var(--line-2);
+		padding: 7px 9px;
 	}
 	@media (max-width: 900px) {
 		.n-cols {

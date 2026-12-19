@@ -171,7 +171,12 @@
 						style="display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:10.5px;color:var(--ink-500)"
 					>
 						<span>
-							نجاح <b style="color:var(--ink-800)">{ep.successRate.toFixed(1)}%</b>
+							{#if ep.totalDeliveries > 0}
+								نجاح <b style="color:var(--ink-800)">{ep.successRate.toFixed(1)}%</b>
+								من {formatNumber(ep.totalDeliveries)} محاولة
+							{:else}
+								لا محاولات إرسال بعد
+							{/if}
 						</span>
 						<span>آخر إرسال {ep.lastDeliveryAt ? relativeAge(ep.lastDeliveryAt) : '—'}</span>
 					</div>
@@ -220,10 +225,9 @@
 		<div
 			style="margin:14px 20px 0;padding:10px 12px;border:1px solid var(--line-2);font-size:12px;line-height:1.7;color:var(--ink-700)"
 		>
-			<b>الطلبات تخرج من هذا النظام فعلًا.</b> كل صف أدناه طلب أُرسل إلى عنوان نقطة النهاية وموقّع
-			بـ X-Nour-Signature، والرمز والمدة هما ما ردّ به الخادم. نقاط الاختبار المهيّأة في البيانات
-			التجريبية تشير إلى صدى محلي على هذا الجهاز، فنجاحها يعني أن الطلب خرج ووصل إلى ذلك الصدى، لا أن
-			خادم تاجر استلمه.
+			<b>الطلبات تخرج من هذا النظام فعلًا.</b> كل صف أدناه طلب أُرسل إلى عنوان نقطة النهاية وموقّع بـ X-Nour-Signature،
+			والرمز والمدة هما ما ردّ به الخادم. نقاط الاختبار المهيّأة في البيانات التجريبية تشير إلى صدى محلي
+			على هذا الجهاز، فنجاحها يعني أن الطلب خرج ووصل إلى ذلك الصدى، لا أن خادم تاجر استلمه.
 		</div>
 
 		<div class="split">
@@ -232,7 +236,8 @@
 					<div class="card-hd">
 						<h3>آخر المحاولات</h3>
 						<span class="sub">
-							{formatNumber(deliveries.length)} من {formatNumber(page.totalDeliveries)}
+							يعرض {formatNumber(deliveries.length)} من أحدث المحاولات · الإجمالي المسجل
+							{formatNumber(page.totalDeliveries)}
 						</span>
 						<div class="r"></div>
 					</div>
@@ -243,8 +248,7 @@
 									<th style="width:60px">الوقت</th><th>الحدث</th><th class="w-code">الشحنة</th><th>
 										نقطة النهاية
 									</th>
-									<th class="ta-center">المدة</th><th>النتيجة</th><th>ملاحظة</th><th
-										class="w-act"
+									<th class="ta-center">المدة</th><th>النتيجة</th><th>ملاحظة</th><th class="w-act"
 									></th>
 								</tr>
 							</thead>
