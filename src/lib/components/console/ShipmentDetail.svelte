@@ -414,6 +414,11 @@
 		padding: 14px 20px 12px;
 		border-bottom: 1px solid var(--line-1);
 		flex: none;
+		/* the header stays put and stays opaque: no content may show through it */
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		background: var(--bg-1);
 	}
 	.s-code {
 		font-family: var(--f-mono);
@@ -532,12 +537,15 @@
 	.s-pane {
 		overflow: auto;
 		padding: 18px 20px;
+		/* a section heading lands below the header, never half under it */
+		scroll-padding-top: 12px;
 	}
 	.s-side {
 		border-inline-start: 1px solid var(--line-2);
 		background: var(--bg-2);
 	}
 	.s-h2 {
+		scroll-margin-top: 12px;
 		font-size: var(--fs-meta);
 		color: var(--tx-3);
 		padding-bottom: 8px;

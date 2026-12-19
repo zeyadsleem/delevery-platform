@@ -13,4 +13,17 @@ export type ShipmentDetailData = {
 	hasRateCard: boolean;
 	next: readonly ShipmentStatus[];
 	couriers: { id: string; name: string; load: number; capacity: number }[];
+	ledger: ShipmentLedgerEntry[];
+};
+
+/** The journal entries a shipment wrote, with their lines and account names. */
+export type ShipmentLedgerEntry = {
+	id: string;
+	entryNo: string;
+	description: string;
+	postedAt: number;
+	postedBy: string;
+	lines: { accountCode: string; accountName: string; debit: number; credit: number }[];
+	debitTotal: number;
+	creditTotal: number;
 };

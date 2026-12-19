@@ -229,11 +229,23 @@
 		pickForm?.requestSubmit();
 	}
 
+	/** Esc closes the detail or clears the search; nothing else claims a key yet. */
+	function onKey(e: KeyboardEvent) {
+		if (e.key !== 'Escape') return;
+		if (picked) {
+			picked = null;
+			return;
+		}
+		if (q) q = '';
+	}
+
 	function pickBranch(v: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		void goto(v ? `${resolve('/admin/dispatch')}?branch=${v}` : resolve('/admin/dispatch'));
 	}
 </script>
+
+<svelte:window on:keydown={onKey} />
 
 <AppShell title="لوحة التوزيع" crumb="التشغيل · التوزيع" active="dispatch">
 	{#if picked}
@@ -461,13 +473,25 @@
 				</table>
 			</div>
 		</section>
+
+		<div class="d-bar" aria-label="حالة اللوحة واختصاراتها">
+			<span>عرض {formatNumber(shown.length)} من {formatNumber(rows.length)}</span>
+			<span class="d-sep">·</span>
+			<span>{data.board.branchName}</span>
+			<span class="d-keys">
+				<kbd>Esc</kbd> إغلاق
+				<kbd>Ctrl K</kbd> بحث
+			</span>
+		</div>
 	</div>
 	{/if}
 </AppShell>
 
 <style>
 	.d-detail {
-		overflow: auto;
+		flex: 1;
+		min-height: 0;
+		display: flex;
 	}
 	.d-page {
 		flex: 1;
@@ -953,5 +977,31 @@
 			text-align: start;
 			margin-top: 4px;
 		}
+	}
+
+	/* the loaded set and the keys that work, along the bottom like the reference */
+	.d-bar {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 0 20px;
+		height: 30px;
+		border-top: 1px solid var(--line-1);
+		font-size: var(--fs-label);
+		color: var(--tx-3);
+		flex: none;
+	}
+	.d-keys {
+		margin-inline-start: auto;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.d-keys kbd {
+		font-family: var(--f-mono);
+		font-size: 10px;
+		padding: 1px 5px;
+		border: 1px solid var(--line-2);
+		color: var(--tx-2);
 	}
 </style>
