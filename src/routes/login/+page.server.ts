@@ -185,33 +185,7 @@ export const load: PageServerLoad = async ({ cookies }) => {
 			};
 		}
 	}
-	const now = Date.now();
-	const todayStart = startOfBaghdadDay(now);
-	const [todayRow, totalRow, deliveredRow, couriersRow] = await Promise.all([
-		db
-			.select({ n: sql<number>`count(*)` })
-			.from(shipments)
-			.where(sql`${shipments.createdAt} >= ${todayStart}`),
-		db.select({ n: sql<number>`count(*)` }).from(shipments),
-		db
-			.select({ n: sql<number>`count(*)` })
-			.from(shipments)
-			.where(eq(shipments.status, 'delivered')),
-		db
-			.select({ n: sql<number>`count(*)` })
-			.from(couriers)
-			.where(sql`${couriers.status} in ('available', 'busy')`)
-	]);
-	const total = Number(totalRow[0]?.n ?? 0);
-	const delivered = Number(deliveredRow[0]?.n ?? 0);
-	return {
-		challenge,
-		stats: {
-			todayShipments: Number(todayRow[0]?.n ?? 0),
-			deliveryRate: total > 0 ? Math.round((delivered / total) * 1000) / 10 : 0,
-			onRoute: Number(couriersRow[0]?.n ?? 0)
-		}
-	};
+	return { challenge };
 };
 
 export const actions: Actions = {

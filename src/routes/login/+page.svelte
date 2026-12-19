@@ -392,26 +392,6 @@
 			>
 				لوحة واحدة للتوزيع والتحصيل والتسويات. الأرقام تأتي من الدفتر مباشرة.
 			</div>
-			<div style="display:flex;gap:26px;margin-top:26px">
-				<div>
-					<div style="font-size:22px;font-weight:600;font-variant-numeric:tabular-nums">
-						{data.stats.todayShipments}
-					</div>
-					<div style="font-size:11px;color:rgba(255,255,255,.55)">شحنة اليوم</div>
-				</div>
-				<div>
-					<div style="font-size:22px;font-weight:600;font-variant-numeric:tabular-nums">
-						{data.stats.deliveryRate}%
-					</div>
-					<div style="font-size:11px;color:rgba(255,255,255,.55)">معدل التسليم</div>
-				</div>
-				<div>
-					<div style="font-size:22px;font-weight:600;font-variant-numeric:tabular-nums">
-						{data.stats.onRoute}
-					</div>
-					<div style="font-size:11px;color:rgba(255,255,255,.55)">مناديب على الطريق</div>
-				</div>
-			</div>
 		</div>
 		<div style="position:relative;font-size:11px;color:rgba(255,255,255,.42)">
 			الإصدار 2.4 · بيئة التشغيل · القاهرة
