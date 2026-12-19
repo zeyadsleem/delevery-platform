@@ -105,11 +105,23 @@
 	);
 
 	const custodyTotal = $derived(couriers.reduce((s, c) => s + c.custody, 0));
+	// the panel beside this number lists this branch's couriers, so the number counts them
+	const withCouriersOwn = $derived(couriers.reduce((s, c) => s + c.shipmentsOut, 0));
+	const withCouriersOther = $derived(
+		Math.max(0, (board?.kpis.withCouriers ?? 0) - withCouriersOwn)
+	);
 
 	const kpis = $derived([
 		{ k: 'نقدية الصندوق (ج.م)', v: board?.kpis.cash ?? 0, alert: false },
 		{ k: 'داخل الفرع', v: board?.kpis.insideBranch ?? 0, alert: false },
-		{ k: 'مع المناديب', v: board?.kpis.withCouriers ?? 0, alert: false },
+		{
+			k:
+				withCouriersOther > 0
+					? `مع المناديب (و${withCouriersOther} مع مناديب خارج الفرع)`
+					: 'مع المناديب',
+			v: withCouriersOwn,
+			alert: false
+		},
 		{ k: 'بانتظار الاستلام من التاجر', v: board?.kpis.awaitingPickup ?? 0, alert: false },
 		{ k: 'مرتجعة', v: counts.returned, alert: counts.returned > 0 },
 		{ k: 'عهدة مع المناديب (ج.م)', v: custodyTotal, alert: false }
