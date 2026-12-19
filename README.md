@@ -1,54 +1,155 @@
-# sv
+# شركة النور للتوصيل — delivery operations platform
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+An Arabic, right-to-left operations console for a courier company: shipments through a 12-stage
+state machine, a double-entry ledger with branch cash custody, a courier app, a merchant surface,
+public shipment tracking, webhooks and API keys.
 
-## Creating a project
+The interface is being rebuilt to the approved design on the `rebuild/console-ui` branch. `main`
+still carries the earlier build.
 
-If you're seeing this, you've probably already done this step. Congrats!
+**Status: in progress.** This is not a finished product and it is not deployed. What has been
+rebuilt and verified is under [State of the rebuild](#state-of-the-rebuild); what is still missing
+or still simulated is under [Known gaps](#known-gaps).
 
-```sh
-# create a new project
-npx sv create my-app
-```
+## Stack
 
-To recreate this project with the same configuration:
+| Layer     | Choice                                                                               |
+| --------- | ------------------------------------------------------------------------------------ |
+| Framework | SvelteKit 3 with Svelte 5 (runes), TypeScript in strict mode                         |
+| Styling   | Tailwind 4 plus design tokens; bits-ui primitives; IBM Plex Sans Arabic, self-hosted |
+| Data      | Cloudflare D1 through drizzle-orm; schema in `src/lib/server/db/schema.ts`           |
+| Auth      | better-auth (email + password) with a per-request code step, sessions in D1          |
+| Runtime   | `@sveltejs/adapter-cloudflare` (Workers), `vite-plugin-pwa` for the courier app      |
+| API       | Hono under `/v1`, API-key authenticated; see `src/lib/server/api/app.ts`             |
+| Tests     | Vitest for units, Playwright for e2e                                                 |
 
-```sh
-# recreate this project
-npx sv@1.10.0 create --template minimal --types ts --add prettier eslint vitest="usages:unit" playwright="demo:no" tailwindcss="plugins:none" sveltekit-adapter="adapter:cloudflare" drizzle="database:d1" better-auth="demo:password" --no-install .
-```
+## Local setup
 
-## Adding features
-
-Add features to your project with `sv add`:
-
-```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
-
-```sh
-npx sv add tailwindcss
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+Requires Node 22 and pnpm 12 (`pnpm --version`; the lockfile is pnpm 12).
 
 ```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+git clone https://github.com/zeyadsleem/delevery-platform
+cd delevery-platform
+git checkout rebuild/console-ui
+pnpm install
+cp .env.example .env
+pnpm dev
 ```
 
-## Building
+Then open <http://localhost:5173/login>.
 
-To create a production version of your app:
+`ORIGIN` and `BETTER_AUTH_SECRET` are required. `ORIGIN` must be the exact URL you open the app on
+(`http://localhost:5173` for `pnpm dev`), and `BETTER_AUTH_SECRET` must be at least 32 characters.
+If either is empty, the app refuses to start and every page answers `500 env_invalid`; that is the
+validator in `src/env.ts`, not a bug.
 
-```sh
-npm run build
-```
+`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_DATABASE_ID` and `CLOUDFLARE_D1_TOKEN` in `.env.example` are
+only used by the drizzle-kit commands that talk to a remote D1. Local development does not need them.
 
-You can preview the production build with `npm run preview`.
+### The local database
+
+There is no migration step to run locally. The first request creates the schema and seeds the demo
+dataset: `src/hooks.server.ts` calls `ensureBootstrapped()` in `src/lib/server/db/bootstrap.ts`. On a
+clean database that produces 32 tables, 216 shipments, 190 journal entries and 5 staff and merchant
+accounts. It takes a few seconds on the first page load and nothing on later ones.
+
+The seed defines one demo password for all five accounts (`DEMO_PASSWORD` in
+`src/lib/server/db/seed.ts`). Those accounts are demo data. Do not let them reach a public
+deployment; see [Deployment prerequisites](#deployment-prerequisites-not-done).
+
+Miniflare keeps the local D1 state under `.cloudflare/state/v3/d1/`. To start from an empty
+database again, stop the dev server and delete `.cloudflare/state/`.
+
+Note that `drizzle.local.config.ts` points at `./.cloudflare/local-dev.sqlite`, which is **not**
+the file the dev server uses. `pnpm db:push` therefore does not modify the database your dev server
+is reading. Treat the dev server's own bootstrap as the source of the local schema.
+
+## Commands
+
+Verified on `rebuild/console-ui` at commit `d759877`, Node 22.24.0, pnpm 12.30.1:
+
+| Command                          | Result                                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile` | passes                                                                                                              |
+| `pnpm run check`                 | passes, 0 errors, 0 warnings                                                                                        |
+| `pnpm run test:unit -- --run`    | passes, 15 tests in 3 files                                                                                         |
+| `pnpm run build`                 | passes with `ORIGIN` and `BETTER_AUTH_SECRET` set; fails `env_invalid` without them                                 |
+| `npx prettier --check .`         | passes                                                                                                              |
+| `pnpm run lint`                  | prettier passes; the eslint half runs out of memory on a 2 GB machine, so the full command is **not** verified      |
+| `pnpm test:e2e`                  | not verified here; needs Google Chrome (Playwright is configured with `channel: 'chrome'`) and a running dev server |
+
+`pnpm run build` writes a Worker to `.svelte-kit/cloudflare/`.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every push, every pull request, and on demand. It installs with
+`--frozen-lockfile`, then runs `check`, `test:unit -- --run` and `build`. Permissions are
+`contents: read` and the checkout does not persist credentials. It deploys nothing and uses no
+repository secrets: `ORIGIN` and `BETTER_AUTH_SECRET` are inline placeholders that exist only so the
+build-time validator passes.
+
+CI does not run the Playwright suite. Those tests drive a real Chrome channel against a dev server
+and the auth flow depends on the seeded database; wiring them into CI needs a stable local database
+and Chrome provisioning first. It does not run `pnpm lint` either, because the eslint half of that
+command is unverified (see the table above). Both are candidates for a follow-up.
+
+## Deployment prerequisites (not done)
+
+Nothing in this repository deploys today. Before it can run on Cloudflare:
+
+- **Create the D1 database and name it.** `cloudflare.config.ts` binds `DB: bindings.d1()` with no
+  database name, so the generated `.svelte-kit/cloudflare/wrangler.json` carries a binding with no
+  `database_id`. Create the database and wire its id before deploying.
+- **Set the real `ORIGIN`** to the public HTTPS URL. Tracking links, the waybill QR code and
+  better-auth's callbacks all read it.
+- **Set a real `BETTER_AUTH_SECRET`**, 32+ random characters, as a Worker secret rather than in
+  the repository.
+- **Decide how the schema reaches production.** Today it is created by runtime DDL behind
+  `SCHEMA_VERSION` in `src/lib/server/db/bootstrap.ts`, and there is no `drizzle/` migration
+  directory, so `pnpm db:migrate` has nothing to apply. Any schema change means bumping that
+  constant, and existing databases will not receive new columns.
+- **Stop the demo seed from running in production.** The same bootstrap seeds the demo dataset,
+  including the five demo accounts, whenever the `shipments` table is empty. A fresh public
+  deployment would therefore come up with demo logins. This has to be gated before the first
+  deploy.
+- **Add a deploy step.** There is no `deploy` script in `package.json` and no CI deploy job.
+
+## Known gaps
+
+These are read from the code at `d759877`, not guesses:
+
+- **Messaging and webhooks are simulated.** SMS and WhatsApp are marked sent by a local simulator
+  (`src/lib/server/services/notifications.ts`) and webhook deliveries are recorded without any
+  network call (`simulateEndpoint` in `src/lib/server/services/webhooks.ts`). Nothing leaves the
+  process. The retry timestamps are written but no worker reads them, and there is no cron trigger.
+- **No rate limiting** on `/v1` or on public tracking. `/v1/public/track/:code` accepts the
+  sequential shipment code as well as the random token.
+- **No password change or reset flow.** "Forgot password" on the login page is a mailto link.
+- **No migrations, no backups, no observability** beyond `console.error`, and no licence file (see
+  below).
+- **Money paths are not transactional.** Journal entries are numbered from `count(*) + 1` and the
+  header and lines are inserted separately, so concurrent writes can collide or leave an unbalanced
+  header. See `postJournal` in `src/lib/server/domain/ledger.ts`.
+
+## State of the rebuild
+
+Rebuilt against the approved design on `rebuild/console-ui`: the app shell (rail, topbar, status
+bar, light and dark), the dispatch board, the shipment detail page with real transition actions, and
+the printable A4 waybill with QR. The shared console classes mean every other route already sits
+inside the new shell. Type-check, unit tests and the production build pass at the head of that
+branch.
+
+Not yet rebuilt to the reference layouts: the operations dashboard, money and reports, branch,
+linehaul, merchant surface, courier app, notifications, webhooks, API keys, audit, settlements and
+tariffs. `PLAN.md` holds the ordering and the remaining steps.
+
+## Design pack
+
+`designs/` holds the static design pack (fifteen screens plus `assets/app.css`), `screens/` holds
+one PNG per screen, and `DESIGN.md` documents the tokens, the component provenance and the RTL
+rules. The pack is a reference: it is not built or served by the app.
+
+## Licence
+
+No licence has been chosen and there is no `LICENSE` file. Until one is added, treat the code as
+all rights reserved.
