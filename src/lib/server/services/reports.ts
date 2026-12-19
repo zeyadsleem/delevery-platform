@@ -237,7 +237,8 @@ export async function getMoneyOverview(
 
 	const totals = summarizeTrial(trial);
 	const revenue = await revenueBetween(db, from, to);
-	const prevRevenue = await revenueBetween(db, prevFrom, from);
+	// the previous window must end at the same elapsed offset, or a partial day is compared to a whole one
+	const prevRevenue = await revenueBetween(db, prevFrom, to - span);
 
 	const entries = await db
 		.select({ id: journalEntries.id })
