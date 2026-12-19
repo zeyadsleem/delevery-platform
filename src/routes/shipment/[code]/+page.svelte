@@ -14,6 +14,10 @@
 	const detail = $derived(data.detail);
 	const s = $derived(detail.shipment);
 	const recomputed = $derived(data.recomputed);
+	// 'seed' and 'system' are bookkeeping, not an operator; the field only names a person
+	const createdByLabel = $derived(
+		s.createdBy && !['seed', 'system'].includes(s.createdBy) ? s.createdBy : ''
+	);
 	const events = $derived(detail.events);
 	const diff = $derived(recomputed ? recomputed.totalFee - s.totalFee : 0);
 	const weightKg = $derived((s.weightGrams / 1000).toFixed(s.weightGrams % 1000 === 0 ? 0 : 1));
@@ -213,7 +217,10 @@
 					<dt>فرع الوجهة</dt>
 					<dd>{detail.destBranch?.name ?? '—'}</dd>
 					<dt>سُجّلت</dt>
-					<dd>{formatDateTime(s.createdAt)} · {s.createdBy}</dd>
+					<dd>
+						{formatDateTime(s.createdAt)}{#if createdByLabel}
+							· {createdByLabel}{/if}
+					</dd>
 					<dt>آخر تغيير</dt>
 					<dd>{formatDateTime(s.statusChangedAt)}</dd>
 					<dt>التسليم</dt>
