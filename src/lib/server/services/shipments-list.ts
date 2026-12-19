@@ -62,6 +62,22 @@ export async function listShipments(db: Db, input: ShipmentListQuery): Promise<S
 	}
 	const where = scope.length ? and(...scope) : undefined;
 
+	// The header's «N شحنة مفتوحة» has to be the open count of what is on screen, not of the whole
+	// network: same branch, same search, and open whether or not the closed ones are being shown.
+	const openScope = [notInArray(shipments.status, [...CLOSED_STATUSES])];
+	if (input.branchId) openScope.push(eq(shipments.branchId, input.branchId));
+	if (q) {
+		const needle = `%${q}%`;
+		const match = or(
+			like(shipments.code, needle),
+			like(shipments.recipientName, needle),
+			like(shipments.recipientPhone, needle),
+			like(shipments.orderRef, needle)
+		);
+		if (match) openScope.push(match);
+	}
+	const openWhere = and(...openScope);
+
 	const [rows, totalRow, openRow, branchRows] = await Promise.all([
 		db
 			.select({
@@ -93,7 +109,7 @@ export async function listShipments(db: Db, input: ShipmentListQuery): Promise<S
 		db
 			.select({ n: sql<number>`count(*)` })
 			.from(shipments)
-			.where(notInArray(shipments.status, [...CLOSED_STATUSES])),
+			.where(openWhere),
 		db
 			.select({
 				id: branches.id,
