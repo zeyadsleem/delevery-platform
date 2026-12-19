@@ -11,10 +11,9 @@ for (const theme of ['light', 'dark'] as const) {
 		await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
 		await page.goto('/admin/dispatch');
 		await page.waitForLoadState('networkidle');
-		const link = page.locator('tbody .d-id a').first();
-		const code = (await link.innerText()).trim();
-		await link.click();
-		await page.waitForURL(/\/shipment\//);
+		// the board opens the detail in place now, so the deep link is what this spec is about
+		const code = (await page.locator('tbody .d-id a').first().innerText()).trim();
+		await page.goto(`/shipment/${code}`);
 		await page.waitForLoadState('networkidle');
 		await expect(page.locator('.s-code')).toHaveText(code);
 		await expect(page.getByText('لقطة السعر وقت الإنشاء')).toBeVisible();
@@ -51,9 +50,12 @@ test('shipment detail at 390px: settled, readable, and every section reachable a
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/admin/dispatch');
 	await page.waitForLoadState('networkidle');
+	// 390 keeps the deep link rather than opening in place
+	const narrowCode = (await page.locator('tbody .d-id a').first().innerText()).trim();
 	await page.locator('tbody .d-id a').first().click();
 	await page.waitForURL(/\/shipment\//);
 	await page.waitForLoadState('networkidle');
+	await expect(page.locator('.s-code')).toHaveText(narrowCode);
 	await page.waitForTimeout(1200);
 	const over = await page.evaluate(
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
