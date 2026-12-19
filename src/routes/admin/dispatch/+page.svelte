@@ -112,7 +112,7 @@
 		// every open shipment past 24 hours, whatever its stage: the label says what it counts
 		{ k: 'عمرها أكثر من 24 ساعة', v: counts.late, alert: counts.late > 0 },
 		{ k: 'تعذر التسليم', v: counts.failed, alert: counts.failed > 0 },
-		{ k: 'تحصيل معلّق عند التسليم (ج.م)', v: cod, alert: false }
+		{ k: 'تحصيل معلق عند التسليم (ج.م)', v: cod, alert: false }
 	]);
 
 	const features = tableFeatures({
@@ -184,7 +184,7 @@
 			update: () => Promise<void>;
 		}) => {
 			busy = false;
-			if (result.type === 'failure') toast.error(result.data?.error ?? 'تعذّر تنفيذ العملية');
+			if (result.type === 'failure') toast.error(result.data?.error ?? 'تعذر تنفيذ العملية');
 			else if (result.type === 'success')
 				toast.success(
 					result.data?.assigned
@@ -216,11 +216,11 @@
 		<div class="d-head">
 			<h2>لوحة التوزيع</h2>
 			<span class="d-sub">
-				{data.board.branchName} · {formatNumber(data.board.pendingCount)} شحنة مفتوحة، الأقدم أولاً
+				{data.board.branchName} · {formatNumber(data.board.pendingCount)} شحنة مفتوحة، الأقدم أولا
 			</span>
 			<div class="d-acts">
 				<form method="POST" action="?/auto" use:enhance={onResult}>
-					<button class="d-btn d-a" type="submit" disabled={busy} use:press>وزّع آلياً</button>
+					<button class="d-btn d-a" type="submit" disabled={busy} use:press>وزع آليا</button>
 				</form>
 				<a class="d-btn" href={resolve('/admin/search')} use:press>كل الشحنات</a>
 			</div>
@@ -406,7 +406,7 @@
 											href={resolve('/shipment/[code]', { code: r.code })}
 											use:press
 										>
-											تتبّع
+											تتبع
 										</a>
 									{/if}
 									<a

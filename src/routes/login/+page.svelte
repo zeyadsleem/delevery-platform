@@ -99,7 +99,7 @@
 			}
 		} else if (result.type === 'failure') {
 			const d = (result.data ?? {}) as Record<string, unknown>;
-			error = asString(d.error) || 'تعذّر إكمال الطلب.';
+			error = asString(d.error) || 'تعذر إكمال الطلب.';
 			if (d.step === 'credentials') step = 'credentials';
 			if (typeof d.expiresAt === 'number') expiresAt = d.expiresAt;
 		} else {
@@ -123,12 +123,12 @@
 
 	const enhanceVerify: SubmitFunction = ({ cancel }) => {
 		if (code.length !== 6) {
-			error = 'أدخل رمز التحقق المكوّن من 6 أرقام.';
+			error = 'أدخل رمز التحقق المكون من 6 أرقام.';
 			cancel();
 			return;
 		}
 		if (expired) {
-			error = 'انتهت صلاحية الرمز. اطلب رمزاً جديداً.';
+			error = 'انتهت صلاحية الرمز. اطلب رمزا جديدا.';
 			cancel();
 			return;
 		}
@@ -147,7 +147,7 @@
 			resending = false;
 			if (result.type === 'failure') {
 				const d = (result.data ?? {}) as Record<string, unknown>;
-				error = asString(d.error) || 'تعذّر إرسال رمز جديد.';
+				error = asString(d.error) || 'تعذر إرسال رمز جديد.';
 				if (d.step === 'credentials') step = 'credentials';
 				return;
 			}
@@ -272,7 +272,7 @@
 						</label>
 					</div>
 					<button class="btn pri lg block" type="submit" disabled={submitting}>
-						{submitting ? 'جارٍ التحقق…' : 'دخول'}
+						{submitting ? 'قيد التحقق…' : 'دخول'}
 					</button>
 				</form>
 				<div style="display:flex;justify-content:space-between;margin-top:12px;font-size:11.5px">
@@ -326,7 +326,7 @@
 					<div class="hint" style="margin-bottom:14px">
 						{#if expired}
 							<span style="color:var(--danger, #b42318)">انتهت صلاحية الرمز.</span>
-							اطلب رمزاً جديداً.
+							اطلب رمزا جديدا.
 						{:else}
 							الرمز يصل على تطبيق المصادقة. صالح {remaining} ثانية.
 						{/if}
@@ -338,14 +338,14 @@
 						{/if}
 					</div>
 					<button class="btn pri lg block" type="submit" disabled={submitting || expired}>
-						{submitting ? 'جارٍ التحقق…' : 'تأكيد الدخول'}
+						{submitting ? 'قيد التحقق…' : 'تأكيد الدخول'}
 					</button>
 				</form>
 				<form method="POST" action="?/resend" use:enhance={enhanceResend} style="margin-top:10px">
 					<input type="hidden" name="email" value={email} />
 					<input type="hidden" name="next" value={next} />
 					<button class="btn lg block" type="submit" disabled={resending}>
-						{resending ? 'جارٍ الإرسال…' : 'إرسال رمز جديد'}
+						{resending ? 'قيد الإرسال…' : 'إرسال رمز جديد'}
 					</button>
 				</form>
 			{/if}

@@ -317,7 +317,7 @@
 					<div class="ph-card hero">
 						<div style="font-size:11px;color:rgba(255,255,255,.7)">المهمة التالية</div>
 						<div style="font-size:17px;font-weight:600;margin-top:6px">
-							{board.status === 'offline' ? 'أنت غير متصل حالياً' : 'لا توجد مهام مسندة إليك حالياً'}
+							{board.status === 'offline' ? 'أنت غير متصل حاليا' : 'لا توجد مهام مسندة إليك حاليا'}
 						</div>
 						<div style="font-size:12px;color:rgba(255,255,255,.72);margin-top:3px">
 							{board.deliveredToday > 0
@@ -330,7 +330,7 @@
 				<div class="ph-card">
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
 						<span class="b" style="font-size:12.5px">العهدة والفلوس</span>
-						<span class="tag" style="margin-inline-start:auto">تُغلق آخر الوردية</span>
+						<span class="tag" style="margin-inline-start:auto">إغلاق آخر الوردية</span>
 					</div>
 					<div style="display:flex;justify-content:space-between;margin-top:8px">
 						<div>
@@ -533,7 +533,7 @@
 					</form>
 				{:else}
 					<div class="ph-card tiny muted" style="text-align:center">
-						لا توجد عهدة نقدية معك حالياً.
+						لا توجد عهدة نقدية معك حاليا.
 					</div>
 				{/if}
 				<div class="ph-card">
@@ -631,7 +631,7 @@
 				<div class="ph-card">
 					<div class="b" style="font-size:12.5px;margin-bottom:4px">تطبيق المندوب</div>
 					<div class="tiny muted" style="line-height:1.7">
-						يمكنك تثبيت الشاشة كتطبيق على هاتفك والعمل بدون إنترنت مؤقتاً؛ تُرسل التسليمات حين يعود
+						يمكنك تثبيت الشاشة كتطبيق على هاتفك والعمل بدون إنترنت مؤقتا؛ يتم إرسال التسليمات حين يعود
 						الاتصال.
 					</div>
 				</div>

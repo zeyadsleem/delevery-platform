@@ -501,7 +501,7 @@
 							{:else}
 								<div class="card-bd">
 									<div class="empty">
-										لا توجد شحنات جاهزة على مسار {originCity} ← {destCity} حالياً.
+										لا توجد شحنات جاهزة على مسار {originCity} ← {destCity} حاليا.
 									</div>
 								</div>
 							{/if}

@@ -583,7 +583,7 @@
 					<div class="foot"><span>معدل التسليم {kpis.deliveryRate.toFixed(1)}%</span></div>
 				</div>
 				<div class="kpi">
-					<div class="lab">تحصيل الشحنات المسلّمة</div>
+					<div class="lab">تحصيل الشحنات المسلمة</div>
 					<div class="val">{formatNumber(page.reports.totalCod)}<span class="u">ج.م</span></div>
 					<div class="foot"></div>
 				</div>
@@ -605,7 +605,7 @@
 							<table class="tbl">
 								<thead>
 									<tr>
-										<th>المنطقة</th><th>الشحنات</th><th class="ta-end">تحصيل المسلّم</th><th
+										<th>المنطقة</th><th>الشحنات</th><th class="ta-end">تحصيل من استلم</th><th
 											class="ta-end"
 										>
 											الرسوم

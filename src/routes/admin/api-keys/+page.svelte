@@ -310,7 +310,7 @@
 					</div>
 					<div class="card-bd">
 						<div class="tiny muted">
-							إلغاء المفتاح يمنع كل الطلبات التي تستخدمه فوراً. لا يمكن التراجع.
+							إلغاء المفتاح يمنع كل الطلبات التي تستخدمه فورا. لا يمكن التراجع.
 						</div>
 						{#if keys.length > 0}
 							<button
@@ -403,7 +403,7 @@
 				<div class="modal-bd">
 					<p style="margin:0;font-size:12.5px">
 						هل تريد إلغاء المفتاح <b>{page.keys.find((k) => k.id === revokeId)?.name ?? ''}</b>؟
-						ستفشل كل الطلبات التي تستخدمه فوراً.
+						ستفشل كل الطلبات التي تستخدمه فورا.
 					</p>
 					<input type="hidden" name="id" value={revokeId} />
 				</div>

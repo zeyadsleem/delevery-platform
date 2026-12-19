@@ -95,7 +95,7 @@
 				<div class="sub">
 					{formatNumber(data.board.onRouteCount)} مناديب على الطريق · آخر تحديث
 					{relativeAge(data.board.lastUpdatedAt, now)}
-					{refreshing ? ' · جارٍ التحديث…' : ''}
+					{refreshing ? ' · قيد التحديث…' : ''}
 				</div>
 			</div>
 			<div class="act">

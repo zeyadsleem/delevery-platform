@@ -204,7 +204,7 @@
 		busy = true;
 		return async ({ result, update }) => {
 			busy = false;
-			if (result.type === 'failure') toast.error(result.data?.error ?? 'تعذّر تسجيل التسليم');
+			if (result.type === 'failure') toast.error(result.data?.error ?? 'تعذر تسجيل التسليم');
 			else if (result.type === 'success') {
 				toast.success(result.data?.message ?? 'تم تسجيل تسليم العهدة');
 				handoverOpen = false;
@@ -216,7 +216,7 @@
 		busy = true;
 		return async ({ result, update }) => {
 			busy = false;
-			if (result.type === 'failure') toast.error(result.data?.error ?? 'تعذّر تنفيذ العملية');
+			if (result.type === 'failure') toast.error(result.data?.error ?? 'تعذر تنفيذ العملية');
 			else if (result.type === 'success') {
 				toast.success(result.data?.message ?? 'تم تحديث طلب الاستلام');
 				pickupOpen = false;

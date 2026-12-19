@@ -243,7 +243,7 @@
 								<div class="banner info" style="margin-top:10px"><div>{selected.note}</div></div>
 							{/if}
 						{:else}
-							<div class="empty">اختر حدثاً من القائمة.</div>
+							<div class="empty">اختر حدثا من القائمة.</div>
 						{/if}
 					</div>
 				</section>

@@ -57,7 +57,7 @@
 			update: () => Promise<void>;
 		}) => {
 			busy = false;
-			if (result.type === 'failure') toast.error(result.data?.error ?? 'تعذّر تنفيذ العملية');
+			if (result.type === 'failure') toast.error(result.data?.error ?? 'تعذر تنفيذ العملية');
 			else if (result.type === 'success') toast.success('تم تحديث حالة الشحنة');
 			await update();
 		};
@@ -139,7 +139,7 @@
 				<div class="s-h2">لقطة السعر وقت الإنشاء</div>
 				{#if !recomputed}
 					<p class="s-note">
-						لا توجد تعريفة مسجلة حالياً لمنطقة {detail.area?.name ?? 'الشحنة'}، لذا تعذّرت إعادة حساب
+						لا توجد تعريفة مسجلة حاليا لمنطقة {detail.area?.name ?? 'الشحنة'}، لذا تعذرت إعادة حساب
 						السعر.
 					</p>
 				{:else if diff !== 0 || s.codFee !== recomputed.codFee || s.returnFee !== recomputed.returnFee}
@@ -216,7 +216,7 @@
 					<dd>{detail.originBranch?.name ?? '—'}</dd>
 					<dt>فرع الوجهة</dt>
 					<dd>{detail.destBranch?.name ?? '—'}</dd>
-					<dt>سُجّلت</dt>
+					<dt>تاريخ التسجيل</dt>
 					<dd>
 						{formatDateTime(s.createdAt)}{#if createdByLabel}
 							· {createdByLabel}{/if}
@@ -234,7 +234,7 @@
 					<div class="s-cn">{detail.courier.name}</div>
 					<div class="m s-cp"><bdi>{detail.courier.phone}</bdi></div>
 				{:else}
-					<div class="s-none">لم يُسند بعد</div>
+					<div class="s-none">لم يتم إسناده بعد</div>
 				{/if}
 
 				<div class="s-h2">الإجراءات</div>
@@ -290,7 +290,7 @@
 									تسجيل تعذر التسليم
 								</button>
 								{#if !reason.trim()}
-									<p class="s-why">الزر معطّل حتى تكتب سبب التعذر أعلاه.</p>
+									<p class="s-why">الزر معطل حتى تكتب سبب التعذر أعلاه.</p>
 								{/if}
 							</div>
 						{:else}
@@ -309,7 +309,7 @@
 				</div>
 
 				<div class="s-h2">الرابط العام</div>
-				<p class="s-help">يُشارك رابط التتبع بالرمز فقط، لا برقم الشحنة المتسلسل.</p>
+				<p class="s-help">رابط التتبع يحمل الرمز فقط، لا رقم الشحنة المتسلسل.</p>
 				<div class="m s-tok"><bdi>{s.trackingToken}</bdi></div>
 			</aside>
 		</div>

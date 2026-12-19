@@ -52,7 +52,7 @@
 			<dl>
 				<dt>الوزن</dt>
 				<dd class="w-mono"><bdi>{weightKg}</bdi> كجم</dd>
-				<dt>سُجّلت</dt>
+				<dt>تاريخ التسجيل</dt>
 				<dd>{formatDateTime(s.createdAt)}</dd>
 				<dt>رمز التتبع</dt>
 				<dd class="w-mono"><bdi>{s.trackingToken}</bdi></dd>

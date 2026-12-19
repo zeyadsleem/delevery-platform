@@ -80,7 +80,7 @@
 
 		<p class="nb-note">
 			الإرسال في هذه النسخة محاكاة محلية: لا يخرج شيء إلى مزود SMS أو WhatsApp. «تم الإرسال» يعني أن
-			المحاكي قبِل الرسالة، لا أن المستلم استلمها.
+			المحاكي استقبل الرسالة، لا أن المستلم استلمها.
 		</p>
 
 		{#if f?.error}
@@ -198,7 +198,7 @@
 							</div>
 						{/if}
 						<div>
-							<dt>أُنشئت</dt>
+							<dt>تاريخ الإنشاء</dt>
 							<dd class="nb-m">{formatDateTime(selected.createdAt)}</dd>
 						</div>
 						{#if selected.sentAt}

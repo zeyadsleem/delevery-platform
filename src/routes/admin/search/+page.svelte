@@ -63,7 +63,7 @@
 				<div class="card-bd" style="padding:0">
 					{#if results.length === 0}
 						<div class="empty" style="padding:26px 16px;text-align:center">
-							لا توجد شحنات مطابقة. جرّب كود الشحنة كاملاً، أو جزءاً من رقم الهاتف، أو اسم المستلم.
+							لا توجد شحنات مطابقة. جرب كود الشحنة كاملا، أو جزءا من رقم الهاتف، أو اسم المستلم.
 						</div>
 					{:else}
 						<table class="tbl">

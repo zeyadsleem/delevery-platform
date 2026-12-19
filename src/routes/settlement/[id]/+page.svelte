@@ -236,7 +236,7 @@
 							{#if journal}
 								<span class="code">{journal.entry.entryNo}</span>
 							{:else}
-								<span class="muted">لم يُرحّل بعد</span>
+								<span class="muted">لم يتم ترحيله بعد</span>
 							{/if}
 						</dd>
 					</div>
@@ -292,9 +292,9 @@
 				<div class="card-bd">
 					<div class="empty">
 						{#if settlement.status === 'paid'}
-							لم يُرحّل قيد لهذه التسوية (التحصيل صفر أو لم يُسجّل بعد).
+							لم يتم ترحيل قيد لهذه التسوية (التحصيل صفر أو لم يتم تسجيله بعد).
 						{:else}
-							لم يُرحّل قيد بعد — يُرحّل القيد المحاسبي تلقائياً عند دفع التسوية.
+							لم يتم ترحيل قيد بعد — يتم ترحيل القيد المحاسبي تلقائيا عند دفع التسوية.
 						{/if}
 					</div>
 				</div>

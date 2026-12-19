@@ -315,7 +315,7 @@
 							بواسطة {entry.postedBy} · {formatDateTime(entry.postedAt)}
 						</div>
 					{:else}
-						<div class="empty">اختر قيداً لعرض تفاصيله.</div>
+						<div class="empty">اختر قيدا لعرض تفاصيله.</div>
 					{/if}
 				</div>
 			</section>
@@ -340,7 +340,7 @@
 							</dd>
 						</div>
 					{:else}
-						<div class="empty">لا توجد عهد نقدية حالياً.</div>
+						<div class="empty">لا توجد عهد نقدية حاليا.</div>
 					{/each}
 					<div class="divider"></div>
 					<div class="kv">

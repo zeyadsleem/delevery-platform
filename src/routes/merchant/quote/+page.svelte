@@ -42,7 +42,7 @@
 			<div>
 				<h2>حاسبة تكلفة التوصيل</h2>
 				<div class="sub">
-					قدّر أجرة الشحن قبل إنشائه وفق التعريفة الحالية: أجرة الأساس + الوزن الإضافي + عمولة
+					احسب أجرة الشحن قبل إنشائه وفق التعريفة الحالية: أجرة الأساس + الوزن الإضافي + عمولة
 					التحصيل.
 				</div>
 			</div>
@@ -82,7 +82,7 @@
 										{#if selectedArea.hasCard}
 											الأجرة الأساسية لهذه المنطقة {formatNumber(selectedArea.baseFee)} ج.م.
 										{:else}
-											لم تُحدَّد تعريفة لهذه المنطقة بعد — اختر منطقة أخرى.
+											لا توجد تعريفة لهذه المنطقة بعد — اختر منطقة أخرى.
 										{/if}
 									</div>
 								{/if}
@@ -160,7 +160,7 @@
 							<dd>{formatNumber(success.codAmount)} ج.م</dd>
 						</div>
 						<div class="kv" style="border-bottom:0">
-							<dt>الوزن المُدخل</dt>
+							<dt>الوزن المدخل</dt>
 							<dd>{formatNumber(success.weightGrams)} غ</dd>
 						</div>
 
@@ -187,7 +187,7 @@
 						</div>
 						<div class="hint" style="margin-top:10px">
 							أجرة الإرجاع عند تعذر التسليم: {formatNumber(success.quote.returnFee)} ج.م (لا تدخل ضمن
-							الأجرة الأساسية). تُحفظ هذه القيم كلقطة سعر عند إنشاء الشحنة.
+							الأجرة الأساسية). يتم حفظ هذه القيم كلقطة سعر عند إنشاء الشحنة.
 						</div>
 					{:else}
 						<div class="empty">

@@ -79,7 +79,7 @@
 
 		<div class="g4 grid" style="margin-bottom:12px">
 			<div class="kpi">
-				<div class="lab">المناطق المسعّرة</div>
+				<div class="lab">المناطق المسعرة</div>
 				<div class="val">{formatNumber(summary.areas)}<span class="u">منطقة</span></div>
 			</div>
 			<div class="kpi">
@@ -199,7 +199,7 @@
 										dir="ltr"
 									/>
 								</div>
-								<div class="hint">تُحتسب كنسبة من مبلغ التحصيل عند الاستلام.</div>
+								<div class="hint">يتم احتسابها كنسبة من مبلغ التحصيل عند الاستلام.</div>
 							</div>
 							<div class="field">
 								<label class="lb" for="tf-return">أجرة الإرجاع (ج.م)</label>
@@ -249,7 +249,7 @@
 									/>
 								</div>
 								<div class="hint">
-									تُطبَّق على كل كيلو أو جزء منه يتجاوز الوزن المشمول. الشحنات المسجلة سابقاً تحتفظ
+									تسري على كل كيلو أو جزء منه يتجاوز الوزن المشمول. الشحنات المسجلة سابقا تحتفظ
 									بلقطة سعرها.
 								</div>
 							</div>
