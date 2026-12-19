@@ -15,7 +15,10 @@ const STAFF_ROLES = new Set(['admin', 'dispatcher', 'branch']);
 const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	if (building) return resolve(event);
 
-	await ensureBootstrapped(env.DB);
+	// demo seeding is opt-in: an empty database must not publish the demo accounts
+	await ensureBootstrapped(env.DB, {
+		seedDemoData: (env as unknown as Record<string, string | undefined>).SEED_DEMO_DATA
+	});
 
 	event.locals.auth = createAuth();
 

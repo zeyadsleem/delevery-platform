@@ -308,11 +308,7 @@
 		{@render content()}
 	</AppShell>
 {:else}
-	<MerchantShell
-		merchantName={detail.merchant?.name ?? settlement.merchantName}
-		active="wallet"
-		initials={data.shell?.initials ?? 'ت'}
-	>
+	<MerchantShell merchantName={detail.merchant?.name ?? settlement.merchantName} active="wallet">
 		{@render content()}
 	</MerchantShell>
 {/if}

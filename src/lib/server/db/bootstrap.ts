@@ -4,6 +4,7 @@ import { getDb } from './index';
 import { DDL_STATEMENTS } from './ddl';
 import { shipments } from './schema';
 import { seedDatabase } from './seed';
+import { shouldSeedDemoData } from '#lib/domain/bootstrap.ts';
 
 const SCHEMA_VERSION = '1';
 
@@ -35,9 +36,21 @@ export async function ensureSchema(d1: D1Database): Promise<void> {
 		.run();
 }
 
-/** Applies DDL and the initial demo dataset once per database. */
-export async function bootstrapDatabase(d1: D1Database): Promise<void> {
+export type BootstrapOptions = {
+	/** raw SEED_DEMO_DATA value; demo rows are only written when it is exactly "true" */
+	seedDemoData?: string | null;
+};
+
+/**
+ * Applies DDL always, and the demo dataset only when seeding is explicitly enabled.
+ * An empty production database stays empty instead of publishing the demo accounts.
+ */
+export async function bootstrapDatabase(
+	d1: D1Database,
+	options: BootstrapOptions = {}
+): Promise<void> {
 	await ensureSchema(d1);
+	if (!shouldSeedDemoData(options.seedDemoData)) return;
 	const db = getDb(d1);
 	const [row] = await db.select({ n: sql<number>`count(*)` }).from(shipments);
 	if (Number(row?.n ?? 0) > 0) return;
@@ -45,9 +58,9 @@ export async function bootstrapDatabase(d1: D1Database): Promise<void> {
 }
 
 /** Called from hooks; failures reset the cached promise so the next request retries. */
-export function ensureBootstrapped(d1: D1Database): Promise<void> {
+export function ensureBootstrapped(d1: D1Database, options: BootstrapOptions = {}): Promise<void> {
 	if (!bootstrapPromise) {
-		bootstrapPromise = bootstrapDatabase(d1).catch((error: unknown) => {
+		bootstrapPromise = bootstrapDatabase(d1, options).catch((error: unknown) => {
 			bootstrapPromise = null;
 			throw error;
 		});

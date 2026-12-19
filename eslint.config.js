@@ -42,7 +42,6 @@ export default defineConfig(
 		files: ['e2e/**/*.ts'],
 		rules: { ...ts.configs.disableTypeChecked.rules },
 		languageOptions: {
-			...ts.configs.disableTypeChecked.languageOptions,
 			parserOptions: { projectService: false, project: false }
 		}
 	},
