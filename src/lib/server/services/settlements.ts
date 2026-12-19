@@ -231,18 +231,23 @@ export async function generateSettlement(
 		paidAt: null,
 		createdAt: now
 	};
-	await db.insert(settlements).values(row);
-	await db.insert(settlementLines).values(
-		eligible.map((r) => ({
-			id: randomId('stln', 10),
-			settlementId: row.id,
-			shipmentId: r.id,
-			code: r.code,
-			cod: r.cod,
-			fee: r.fee,
-			net: r.cod - r.fee
-		}))
-	);
+	const lines = eligible.map((r) => ({
+		id: randomId('stln', 10),
+		settlementId: row.id,
+		shipmentId: r.id,
+		code: r.code,
+		cod: r.cod,
+		fee: r.fee,
+		net: r.cod - r.fee
+	}));
+	// One insert per 14 lines, in one batch: D1 caps a statement at 100 bound parameters and a line
+	// carries 7, so a merchant with more than fourteen un-settled shipments used to fail outright.
+	const CHUNK = 14;
+	const statements: unknown[] = [db.insert(settlements).values(row)];
+	for (let i = 0; i < lines.length; i += CHUNK) {
+		statements.push(db.insert(settlementLines).values(lines.slice(i, i + CHUNK)));
+	}
+	await db.batch(statements as unknown as Parameters<Db['batch']>[0]);
 	await recordAudit(db, {
 		category: 'money',
 		title: `إنشاء تسوية ${row.code} — ${merchant.name}`,
