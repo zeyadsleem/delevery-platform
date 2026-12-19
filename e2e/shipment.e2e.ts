@@ -23,12 +23,14 @@ for (const theme of ['light', 'dark'] as const) {
 			// a shipment that is out for delivery can be marked delivered; that is a real write
 			await page.goto('/admin/dispatch');
 			await page.waitForLoadState('networkidle');
-			await page
-				.getByRole('radio', { name: /قيد النقل/ })
-				.or(page.getByRole('button', { name: /قيد النقل/ }))
-				.first()
-				.click();
-			await page.locator('tbody .d-id a').first().click();
+			// the board now filters by what the operator has to do, not by in-transit, so pick
+			// the first row whose own stage word is "مع المندوب": only those can be delivered
+			const row = page
+				.locator('tbody tr')
+				.filter({ has: page.locator('.d-stage', { hasText: 'مع المندوب' }) })
+				.first();
+			await expect(row).toBeVisible();
+			await row.locator('.d-id a').click();
 			await page.waitForURL(/\/shipment\//);
 			await page.waitForLoadState('networkidle');
 			const before = (await page.locator('.s-st').innerText()).trim();
