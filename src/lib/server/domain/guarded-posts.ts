@@ -1,5 +1,5 @@
 import type { Db } from '../db/index';
-import { LedgerError } from './ledger';
+import { LedgerError, validateJournalLines, type DraftLine } from './ledger';
 
 /**
  * The one place where a money write is guarded inside SQL.
@@ -108,4 +108,192 @@ export async function postCourierHandover(
 				.first<{ entry_no: string }>()
 		: null;
 	return { posted, entryId: input.entryId, entryNo: row?.entry_no ?? '' };
+}
+
+/* ------------------------------------------------------------------ */
+/* Shipment status transitions                                          */
+/* ------------------------------------------------------------------ */
+
+export type GuardedTransitionResult = { moved: boolean; entryNo: string };
+
+/**
+ * One status move, written whole: the status claim, the shipment event, the journal entry and its
+ * lines when the move carries money, and the webhook outbox row.
+ *
+ * The claim is the first statement and carries the guard in its WHERE, so two requests that race
+ * the same move cannot both win. Every later statement is guarded by `changes() > 0`, which is the
+ * row count of the statement immediately before it on the same connection: the loser's claim
+ * matches nothing, so its event, its journal and its outbox row are never written either. The
+ * webhook is not fired from here at all; a dispatcher reads the outbox.
+ */
+export async function postShipmentTransition(
+	db: Db,
+	input: {
+		shipmentId: string;
+		from: string;
+		to: string;
+		at: number;
+		set: {
+			assignedCourierId?: string | null;
+			pickedUpAt?: number;
+			deliveredAt?: number;
+			failureReason?: string | null;
+			attempts?: number;
+		};
+		event: {
+			id: string;
+			type: string;
+			actorId: string | null;
+			actorName: string;
+			actorRole: string;
+			branchId: string | null;
+			courierId: string | null;
+			note: string;
+		};
+		journal?: {
+			entryId: string;
+			description: string;
+			refType: string;
+			refId: string;
+			branchId: string | null;
+			postedBy: string;
+			lines: DraftLine[];
+		};
+		outbox: {
+			id: string;
+			eventType: string;
+			shipmentCode: string;
+			payload: Record<string, unknown>;
+		};
+	}
+): Promise<GuardedTransitionResult> {
+	const d1 = client(db);
+	if (input.journal) validateJournalLines(input.journal.lines);
+
+	// The extra columns are a closed, typed set: no caller-supplied column name reaches the SQL.
+	const extras: string[] = [];
+	const extraValues: (string | number | null)[] = [];
+	const set = input.set;
+	if (set.assignedCourierId !== undefined) {
+		extras.push('assigned_courier_id = ?');
+		extraValues.push(set.assignedCourierId);
+	}
+	if (set.pickedUpAt !== undefined) {
+		extras.push('picked_up_at = ?');
+		extraValues.push(set.pickedUpAt);
+	}
+	if (set.deliveredAt !== undefined) {
+		extras.push('delivered_at = ?');
+		extraValues.push(set.deliveredAt);
+	}
+	if (set.failureReason !== undefined) {
+		extras.push('failure_reason = ?');
+		extraValues.push(set.failureReason);
+	}
+	if (set.attempts !== undefined) {
+		extras.push('attempts = ?');
+		extraValues.push(set.attempts);
+	}
+
+	const claimSql = `UPDATE shipments
+		SET status = ?, status_changed_at = ?, updated_at = ?${extras.length ? ', ' + extras.join(', ') : ''}
+		WHERE id = ? AND status = ?`;
+
+	const eventSql = `INSERT INTO shipment_events
+		(id, shipment_id, type, from_status, to_status, actor_id, actor_name, actor_role,
+		 branch_id, courier_id, note, payload, created_at)
+		SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?
+		WHERE changes() > 0`;
+
+	const statements = [
+		d1
+			.prepare(claimSql)
+			.bind(input.to, input.at, input.at, ...extraValues, input.shipmentId, input.from),
+		d1
+			.prepare(eventSql)
+			.bind(
+				input.event.id,
+				input.shipmentId,
+				input.event.type,
+				input.from,
+				input.to,
+				input.event.actorId,
+				input.event.actorName,
+				input.event.actorRole,
+				input.event.branchId,
+				input.event.courierId,
+				input.event.note,
+				input.at
+			)
+	];
+
+	if (input.journal) {
+		const j = input.journal;
+		statements.push(
+			d1
+				.prepare(
+					`INSERT INTO journal_entries
+					(id, entry_no, description, ref_type, ref_id, branch_id, memo, posted_at, posted_by, created_at)
+					SELECT ?, 'JE-' || printf('%06d', (SELECT COALESCE(MAX(CAST(SUBSTR(entry_no, 4) AS INTEGER)), 0) + 1 FROM journal_entries)), ?, ?, ?, ?, '', ?, ?, ?
+					WHERE changes() > 0`
+				)
+				.bind(j.entryId, j.description, j.refType, j.refId, j.branchId, input.at, j.postedBy, input.at)
+		);
+		for (const line of j.lines) {
+			statements.push(
+				d1
+					.prepare(
+						`INSERT INTO journal_lines
+						(entry_id, account_code, debit, credit, memo, branch_id, party_type, party_id)
+						SELECT ?, ?, ?, ?, ?, ?, ?, ?
+						WHERE changes() > 0`
+					)
+					.bind(
+						j.entryId,
+						line.accountCode,
+						line.debit,
+						line.credit,
+						line.memo ?? '',
+						line.branchId ?? j.branchId,
+						line.partyType ?? null,
+						line.partyId ?? null
+					)
+			);
+		}
+	}
+
+	statements.push(
+		d1
+			.prepare(
+				`INSERT INTO webhook_outbox
+				(id, event_type, shipment_code, payload, state, attempts, next_attempt_at, last_response_code, last_error, created_at, updated_at)
+				SELECT ?, ?, ?, ?, 'pending', 0, ?, NULL, '', ?, ?
+				WHERE changes() > 0`
+			)
+			.bind(
+				input.outbox.id,
+				input.outbox.eventType,
+				input.outbox.shipmentCode,
+				JSON.stringify(input.outbox.payload),
+				input.at,
+				input.at,
+				input.at
+			)
+	);
+
+	const results = await d1.batch(statements);
+	const moved = Number((results[0] as { meta?: { changes?: number } })?.meta?.changes ?? 0) > 0;
+	const entryNo =
+		moved && input.journal
+			? ((
+					await d1
+						.prepare('SELECT entry_no FROM journal_entries WHERE id = ?')
+						.bind(input.journal.entryId)
+						.first<{ entry_no: string }>()
+				)?.entry_no ?? '')
+			: '';
+	if (moved && input.journal && !entryNo) {
+		throw new LedgerError('لم يُقرأ رقم القيد بعد كتابته', 'entry_no_unreadable', 500);
+	}
+	return { moved, entryNo };
 }

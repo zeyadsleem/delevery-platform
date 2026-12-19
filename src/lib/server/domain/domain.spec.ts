@@ -159,18 +159,19 @@ describe('postJournal atomicity', () => {
 		{ accountCode: '2050', debit: 0, credit: 5000 }
 	];
 
-	// The entry number is allocated inside the INSERT, so postJournal reads the row back to
-	// learn it. The stub answers that read with the number the test expects the row to carry;
-	// it cannot evaluate the SQL expression, and atomicity is what this block is about.
-	function stubDb(
-		batch: (statements: unknown[]) => Promise<unknown>,
-		row: { entryNo: string } | null = { entryNo: 'JE-000001' }
-	) {
-		const select = () => ({
-			from: () => ({ where: () => ({ limit: () => Promise.resolve(row ? [row] : []) }) })
-		});
+	function stubDb(batch: (statements: unknown[]) => Promise<unknown>) {
 		return {
-			select,
+			// The read-back after the batch is a where+limit; the count is a bare from. One thenable
+			// that also carries .where models both without the test knowing the query shape.
+			// A bare from() is the count query and answers only a count; the read-back has to filter,
+			// so a postJournal that stopped filtering would get no row and throw. The double answers
+			// no more than the real query it stands in for.
+			select: () => ({
+				from: () =>
+					Object.assign(Promise.resolve([{ n: 0 }]), {
+						where: () => ({ limit: () => Promise.resolve([{ entryNo: 'JE-000001' }]) })
+					})
+			}),
 			insert: () => ({ values: () => ({ __statement: true }) }),
 			batch
 		} as unknown as Parameters<typeof postJournal>[0];

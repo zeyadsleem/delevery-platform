@@ -11,13 +11,8 @@ import {
 } from '../db/schema';
 import { HOUR_MS, formatDateTime } from '#lib/domain/clock.ts';
 import { generateTrackingToken, randomId } from '../domain/ids';
-import {
-	buildDeliveryLines,
-	buildReturnLines,
-	getCourierCustody,
-	postJournal
-} from '../domain/ledger';
-import { postCourierHandover } from '../domain/guarded-posts';
+import { buildDeliveryLines, buildReturnLines, getCourierCustody } from '../domain/ledger';
+import { postCourierHandover, postShipmentTransition } from '../domain/guarded-posts';
 import { calculateQuote } from '../domain/pricing';
 import { assertTransition, statusLabel, type ShipmentStatus } from '#lib/domain/state-machine.ts';
 import { recordAudit } from './audit';
@@ -346,105 +341,99 @@ export async function transitionShipment(db: Db, input: TransitionInput): Promis
 		updates.failureReason = input.failureReason?.trim() || 'تعذر التسليم';
 	}
 
-	await db.update(shipments).set(updates).where(eq(shipments.id, shipment.id));
 	const updated: Shipment = { ...shipment, ...updates };
 	const courierActorId = courierId ?? null;
+	const eventId = randomId('evt', 10);
 
-	await db.insert(shipmentEvents).values({
-		id: randomId('evt', 10),
-		shipmentId: shipment.id,
-		type: to,
-		fromStatus: from,
-		toStatus: to,
-		actorId: input.actor.id ?? null,
-		actorName: input.actor.name,
-		actorRole: input.actor.role,
-		branchId:
-			to === 'delivered' || to === 'failed_delivery' ? shipment.destBranchId : shipment.branchId,
-		courierId: courierActorId,
-		note: input.note ?? (to === 'failed_delivery' ? (updated.failureReason ?? '') : ''),
-		payload: null,
-		createdAt: now
-	});
-
-	if (to === 'delivered') {
-		const courierFee = courierFeeForBranch(shipment.destBranchId);
-		const lines = buildDeliveryLines({
-			cod: shipment.codAmount,
-			deliveryFee: shipment.deliveryFee,
-			codFee: shipment.codFee,
-			courierFee,
-			merchantId: shipment.merchantId,
-			courierId: shipment.assignedCourierId!,
-			branchId: shipment.destBranchId,
-			code: shipment.code
-		});
-		await postJournal(db, {
-			description: `تسليم الشحنة ${shipment.code} — ${shipment.recipientName}`,
-			refType: 'shipment_delivery',
-			refId: shipment.id,
-			branchId: shipment.destBranchId,
-			postedBy: input.actor.name,
-			postedAt: now,
-			lines
-		});
-		try {
-			await dispatchWebhookEvent(
-				db,
-				'shipment.delivered',
-				{ shipmentCode: shipment.code, status: 'delivered', codAmount: shipment.codAmount },
-				shipment.code
-			);
-		} catch (error) {
-			console.error('[shipments] webhook failed', error);
-		}
-	}
-
-	if (to === 'returned') {
-		const lines = buildReturnLines({
-			returnFee: shipment.returnFee,
-			merchantId: shipment.merchantId,
-			branchId: shipment.destBranchId,
-			code: shipment.code
-		});
-		if (lines.length) {
-			await postJournal(db, {
-				description: `أجرة إرجاع الشحنة ${shipment.code}`,
-				refType: 'shipment_return',
+	const journal = to === 'delivered'
+		? {
+				entryId: `je_${crypto.randomUUID()}`,
+				description: `تسليم الشحنة ${shipment.code} — ${shipment.recipientName}`,
+				refType: 'shipment_delivery',
 				refId: shipment.id,
 				branchId: shipment.destBranchId,
 				postedBy: input.actor.name,
-				postedAt: now,
-				lines
-			});
-		}
-		try {
-			await dispatchWebhookEvent(
-				db,
-				'shipment.returned',
-				{ shipmentCode: shipment.code, status: 'returned' },
-				shipment.code
-			);
-		} catch (error) {
-			console.error('[shipments] webhook failed', error);
-		}
-	}
+				lines: buildDeliveryLines({
+					cod: shipment.codAmount,
+					deliveryFee: shipment.deliveryFee,
+					codFee: shipment.codFee,
+					courierFee: courierFeeForBranch(shipment.destBranchId),
+					merchantId: shipment.merchantId,
+					courierId: shipment.assignedCourierId!,
+					branchId: shipment.destBranchId,
+					code: shipment.code
+				})
+			}
+		: to === 'returned'
+			? (() => {
+					const lines = buildReturnLines({
+						returnFee: shipment.returnFee,
+						merchantId: shipment.merchantId,
+						branchId: shipment.destBranchId,
+						code: shipment.code
+					});
+					return lines.length
+						? {
+								entryId: `je_${crypto.randomUUID()}`,
+								description: `أجرة إرجاع الشحنة ${shipment.code}`,
+								refType: 'shipment_return',
+								refId: shipment.id,
+								branchId: shipment.destBranchId,
+								postedBy: input.actor.name,
+								lines
+							}
+						: undefined;
+				})()
+			: undefined;
 
-	if (to === 'failed_delivery') {
-		try {
-			await dispatchWebhookEvent(
-				db,
-				'shipment.failed',
-				{
-					shipmentCode: shipment.code,
-					status: 'failed_delivery',
-					reason: updated.failureReason ?? ''
-				},
-				shipment.code
-			);
-		} catch (error) {
-			console.error('[shipments] webhook failed', error);
+	const webhookEvent =
+		to === 'delivered'
+			? { type: 'shipment.delivered', payload: { shipmentCode: shipment.code, status: 'delivered', codAmount: shipment.codAmount } }
+			: to === 'returned'
+				? { type: 'shipment.returned', payload: { shipmentCode: shipment.code, status: 'returned' } }
+				: to === 'failed_delivery'
+					? { type: 'shipment.failed', payload: { shipmentCode: shipment.code, status: 'failed_delivery', reason: updated.failureReason ?? '' } }
+					: null;
+
+	// One batch: the claim, the event, the journal when the move carries money, and the outbox row.
+	// A racing request loses at the claim and writes nothing else.
+	const { moved } = await postShipmentTransition(db, {
+		shipmentId: shipment.id,
+		from,
+		to,
+		at: now,
+		set: {
+			assignedCourierId: updates.assignedCourierId,
+			pickedUpAt: updates.pickedUpAt ?? undefined,
+			deliveredAt: updates.deliveredAt ?? undefined,
+			failureReason: updates.failureReason,
+			attempts: updates.attempts
+		},
+		event: {
+			id: eventId,
+			type: to,
+			actorId: input.actor.id ?? null,
+			actorName: input.actor.name,
+			actorRole: input.actor.role,
+			branchId:
+				to === 'delivered' || to === 'failed_delivery' ? shipment.destBranchId : shipment.branchId,
+			courierId: courierActorId,
+			note: input.note ?? (to === 'failed_delivery' ? (updated.failureReason ?? '') : '')
+		},
+		journal,
+		outbox: {
+			id: randomId('obx', 12),
+			eventType: webhookEvent?.type ?? `shipment.${to}`,
+			shipmentCode: shipment.code,
+			payload: webhookEvent?.payload ?? { shipmentCode: shipment.code, status: to }
 		}
+	});
+	if (!moved) {
+		throw new ServiceError(
+			`الشحنة ${shipment.code} تغيّرت حالتها قبل هذا الطلب، أعد تحميل الصفحة`,
+			'stale_state',
+			409
+		);
 	}
 
 	await notifyForStatus(db, updated, to);

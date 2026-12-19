@@ -409,7 +409,12 @@ export async function postJournal(
 		.from(journalEntries)
 		.where(eq(journalEntries.id, built.id))
 		.limit(1);
-	return { id: built.id, entryNo: row?.entryNo ?? '', total };
+	// The entry is committed by now; a blank number here would be a payload that lies about a row
+	// that is correct, so it is an error rather than an empty string.
+	if (!row?.entryNo) {
+		throw new LedgerError('لم يُقرأ رقم القيد بعد ترحيله', 'entry_no_unreadable', 500);
+	}
+	return { id: built.id, entryNo: row.entryNo, total };
 }
 
 /** A unique-index violation on the document reference (ref_type + ref_id). */
