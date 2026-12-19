@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 	import AppShell from '#lib/components/AppShell.svelte';
-	import { formatNumber, formatTime } from '#lib/format.ts';
+	import { formatDateTime, formatNumber, formatTime } from '#lib/format.ts';
 
 	type FormState = { error?: string; ok?: boolean; message?: string } | null;
 	let { data, form }: Omit<PageProps, 'form'> & { form: FormState } = $props();
@@ -19,12 +19,23 @@
 		whatsapp: 'WhatsApp',
 		webhook: 'Webhook'
 	};
-	const statusPill: Record<string, string> = { sent: 'ok', failed: 'danger', pending: 'warn' };
 	const statusLabel: Record<string, string> = {
 		sent: 'تم الإرسال',
 		failed: 'فشل',
 		pending: 'قيد الانتظار'
 	};
+	const statusKind: Record<string, string> = {
+		sent: 'ok',
+		failed: 'fail',
+		pending: 'wait'
+	};
+
+	const FILTERS = [
+		{ key: 'all', label: 'الكل' },
+		{ key: 'failed', label: 'فشل' },
+		{ key: 'pending', label: 'قيد الانتظار' },
+		{ key: 'sent', label: 'تم الإرسال' }
+	] as const;
 
 	function filterHref(key: string): `/admin/notifications?${string}` {
 		const id = selectedId ? `&id=${selectedId}` : '';
@@ -40,306 +51,706 @@
 </svelte:head>
 
 <AppShell title="صندوق الرسائل" crumb="النظام · الرسائل" active="notifications">
-	<div class="page">
-		<div class="phead">
+	<div class="nb-page">
+		<div class="nb-head">
 			<div>
-				<h2>صندوق الرسائل</h2>
-				<div class="sub">قناة الإرسال، عدد المحاولات، وآخر خطأ لكل رسالة</div>
+				<h2 class="nb-title">صندوق الرسائل</h2>
+				<div class="nb-sub">القناة، وعدد المحاولات، وآخر خطأ لكل رسالة</div>
 			</div>
-			<div class="act">
-				<div class="seg">
-					<a href={resolve(filterHref('all'))}>
-						<button class={page.filter === 'all' ? 'on' : ''}>الكل</button>
-					</a>
-					<a href={resolve(filterHref('failed'))}>
-						<button class={page.filter === 'failed' ? 'on' : ''}>فشل {page.counts.failed}</button>
-					</a>
-					<a href={resolve(filterHref('pending'))}>
-						<button class={page.filter === 'pending' ? 'on' : ''}>
-							قيد الانتظار {page.counts.pending}
-						</button>
-					</a>
-					<a href={resolve(filterHref('sent'))}>
-						<button class={page.filter === 'sent' ? 'on' : ''}>تم الإرسال</button>
-					</a>
-				</div>
-				<form method="POST" action="?/resendAll" use:enhance>
-					<button class="btn" type="submit" disabled={page.counts.failed === 0}>
-						<svg
-							width="14"
-							height="14"
-							viewBox="0 0 16 16"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
+			<div class="nb-acts">
+				<nav class="nb-tabs" aria-label="تصفية الرسائل">
+					{#each FILTERS as tab (tab.key)}
+						<a
+							href={resolve(filterHref(tab.key))}
+							class:on={page.filter === tab.key}
+							aria-current={page.filter === tab.key ? 'page' : undefined}
 						>
-							<path d="M13.2 8a5.2 5.2 0 11-1.6-3.7M13.4 2.6v3.2h-3.2" />
-						</svg> إعادة الفاشل
+							{tab.label}
+							<span class="nb-count">{page.counts[tab.key]}</span>
+						</a>
+					{/each}
+				</nav>
+				<form method="POST" action="?/resendAll" use:enhance>
+					<button class="nb-btn" type="submit" disabled={page.counts.failed === 0}>
+						إعادة الفاشل
 					</button>
 				</form>
 			</div>
 		</div>
 
+		<p class="nb-note">
+			الإرسال في هذه النسخة محاكاة محلية: لا يخرج شيء إلى مزود SMS أو WhatsApp. «تم الإرسال» يعني أن
+			المحاكي قبِل الرسالة، لا أن المستلم استلمها.
+		</p>
+
 		{#if f?.error}
-			<div class="banner danger" role="alert" style="margin-bottom:12px"><div>{f.error}</div></div>
+			<div class="nb-banner nb-bad" role="alert">{f.error}</div>
 		{:else if f?.ok && f?.message}
-			<div class="banner ok" role="status" style="margin-bottom:12px"><div>{f.message}</div></div>
+			<div class="nb-banner" role="status">{f.message}</div>
 		{/if}
 
-		<div class="g4 grid" style="margin-bottom:12px">
-			<div class="kpi">
-				<div class="lab">رسائل اليوم</div>
-				<div class="val">{formatNumber(page.kpis.today)}<span class="u">رسالة</span></div>
-				<div class="foot">
-					<span class="delta {page.kpis.todayDeltaPct >= 0 ? 'up' : 'down'}" dir="ltr">
-						{page.kpis.todayDeltaPct >= 0 ? '▲' : '▼'}
-						{Math.abs(page.kpis.todayDeltaPct).toFixed(1)}%
-					</span>
-				</div>
+		<div class="nb-kpis">
+			<div>
+				<span>رسائل اليوم</span>
+				<b class="nb-m">{formatNumber(page.kpis.today)}</b>
+				<em class={page.kpis.todayDeltaPct >= 0 ? 'up' : 'down'}>
+					{page.kpis.todayDeltaPct >= 0 ? '▲' : '▼'}
+					{Math.abs(page.kpis.todayDeltaPct).toFixed(1)}%
+				</em>
 			</div>
-			<div class="kpi">
-				<div class="lab">تم الإرسال</div>
-				<div class="val">{formatNumber(page.kpis.sentToday)}<span class="u">رسالة</span></div>
-				<div class="foot">
-					<span class="delta up" dir="ltr">▲ {page.kpis.sentRate.toFixed(1)}%</span><span>
-						نسبة النجاح
-					</span>
-				</div>
+			<div>
+				<span>تم الإرسال اليوم</span>
+				<b class="nb-m">{formatNumber(page.kpis.sentToday)}</b>
+				<em class="up">▲ {page.kpis.sentRate.toFixed(1)}% نسبة النجاح</em>
 			</div>
-			<div class="kpi">
-				<div class="lab">فشل نهائي</div>
-				<div class="val">{formatNumber(page.kpis.failed)}<span class="u">رسالة</span></div>
-				<div class="foot">
-					<span class="delta {page.kpis.failedDelta > 0 ? 'down' : 'flat'}" dir="ltr">
-						• {page.kpis.failedDelta}
-					</span><span>عن أمس</span>
-				</div>
+			<div>
+				<span>فشل نهائي</span>
+				<b class="nb-m">{formatNumber(page.kpis.failed)}</b>
+				<em class={page.kpis.failedDelta > 0 ? 'down' : ''}>
+					{page.kpis.failedDelta > 0 ? '▲' : '•'}
+					{Math.abs(page.kpis.failedDelta)} عن أمس
+				</em>
 			</div>
-			<div class="kpi">
-				<div class="lab">
-					<svg
-						width="13"
-						height="13"
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="M8 2.6a5.4 5.4 0 100 10.8 5.4 5.4 0 000-10.8zM8 5v3.2l2.2 1.4" />
-					</svg><span>قيد الانتظار</span>
-				</div>
-				<div class="val">{formatNumber(page.kpis.pending)}<span class="u">رسالة</span></div>
-				<div class="foot"></div>
+			<div>
+				<span>قيد الانتظار</span>
+				<b class="nb-m">{formatNumber(page.kpis.pending)}</b>
+				<em></em>
 			</div>
 		</div>
 
-		<div class="split">
-			<div class="grid" style="gap:12px">
-				<section class="card">
-					<div class="card-hd">
-						<h3>الرسائل</h3>
-						<span class="sub">{formatNumber(items.length)} من {formatNumber(page.total)}</span>
-						<div class="r"></div>
-					</div>
-					<div class="card-bd flush">
-						<table class="tbl compact">
-							<thead>
-								<tr>
-									<th style="width:60px">الوقت</th><th>القناة</th><th>المستلم</th><th>القالب</th>
-									<th>الحالة</th><th class="ta-center">المحاولات</th><th>آخر خطأ</th><th
-										class="w-act"
-									></th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each items as n (n.id)}
-									<tr class:selected={n.id === selectedId}>
-										<td class="code">{formatTime(n.createdAt)}</td>
-										<td><span class="tag">{channelLabel[n.channel] ?? n.channel}</span></td>
-										<td>
-											<div class="cell-2">
-												<div class="avatar sm a6">{n.recipientName.slice(0, 1) || '؟'}</div>
-												<div class="txt">
-													<b>{n.recipientName || '—'}</b><span class="code">{n.recipient}</span>
-												</div>
-											</div>
-										</td>
-										<td>{n.templateName}</td>
-										<td>
-											<span class="pill {statusPill[n.status]}">{statusLabel[n.status]}</span>
-										</td>
-										<td class="ta-center">{n.attempts}</td>
-										<td class="muted tiny">{n.lastError ?? '—'}</td>
-										<td>
-											<a class="btn sm" href={resolve(rowHref(n.id))} aria-label="تفاصيل الرسالة">
-												عرض
-											</a>
-										</td>
-									</tr>
-								{:else}
-									<tr>
-										<td colspan="8"><div class="empty">لا توجد رسائل في هذا التصنيف.</div></td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				</section>
-			</div>
-
-			<div class="grid" style="gap:12px">
-				<section class="card">
-					<div class="card-hd">
-						<h3>تفصيل الرسالة</h3>
-						<div class="r"></div>
-					</div>
-					<div class="card-bd">
-						{#if selected}
-							<div style="display:flex;align-items:center;gap:7px">
-								<span class="code" style="font-size:11.5px">{selected.msgId}</span>
-								<span class="tag">{channelLabel[selected.channel] ?? selected.channel}</span>
-								<span style="margin-inline-start:auto">
-									<span class="pill {statusPill[selected.status]}">
-										{statusLabel[selected.status]}
+		<div class="nb-grid">
+			<section class="nb-list">
+				<table class="nb-tbl">
+					<thead>
+						<tr>
+							<th class="w-t">الوقت</th>
+							<th class="w-ch">القناة</th>
+							<th>المستلم</th>
+							<th class="w-tpl">القالب</th>
+							<th class="w-st">الحالة</th>
+							<th class="w-n">المحاولات</th>
+							<th class="w-err">آخر خطأ</th>
+							<th class="w-a"></th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each items as n (n.id)}
+							<tr class:on={n.id === selectedId}>
+								<td class="nb-m nb-dim">{formatTime(n.createdAt)}</td>
+								<td><span class="nb-tag">{channelLabel[n.channel] ?? n.channel}</span></td>
+								<td class="nb-rec">
+									<b>{n.recipientName || '—'}</b>
+									<span class="nb-m nb-dim">{n.recipient}</span>
+								</td>
+								<td class="nb-tpl">{n.templateName}</td>
+								<td>
+									<span class="nb-st nb-{statusKind[n.status]}">
+										<i aria-hidden="true"></i>{statusLabel[n.status]}
 									</span>
-								</span>
-							</div>
-							<div style="margin-top:9px">
-								<div class="tiny muted">النص المرسل</div>
-								<div
-									style="font-size:12px;line-height:1.7;background:var(--surface-2);border:1px solid var(--line);
-       border-radius:10px;padding:9px 11px;margin-top:4px;white-space:pre-wrap"
-								>
-									{selected.body}
-								</div>
-							</div>
-							<div style="margin-top:10px">
-								<div class="tiny muted">سجل المحاولات</div>
-								{#if page.attempts.length === 0}
-									<div class="tiny muted" style="margin-top:6px">لا توجد محاولات مسجلة بعد.</div>
-								{:else}
-									<ul class="tl" style="margin-top:7px">
-										{#each page.attempts as a (a.id)}
-											<li>
-												<span
-													class="node {a.status === 'success'
-														? 'done'
-														: a.status === 'failed'
-															? 'fail'
-															: ''}"
-												>
-													{#if a.status === 'success'}
-														<svg
-															width="12"
-															height="12"
-															viewBox="0 0 16 16"
-															fill="none"
-															stroke="currentColor"
-															stroke-width="1.5"
-															stroke-linecap="round"
-															stroke-linejoin="round"
-															aria-hidden="true"
-														>
-															<path d="M3.4 8.4l3 3 6.2-6.6" />
-														</svg>
-													{:else if a.status === 'failed'}
-														<svg
-															width="11"
-															height="11"
-															viewBox="0 0 16 16"
-															fill="none"
-															stroke="currentColor"
-															stroke-width="1.5"
-															stroke-linecap="round"
-															stroke-linejoin="round"
-															aria-hidden="true"
-														>
-															<path d="M4 4l8 8M12 4l-8 8" />
-														</svg>
-													{:else}
-														<svg
-															width="11"
-															height="11"
-															viewBox="0 0 16 16"
-															fill="none"
-															stroke="currentColor"
-															stroke-width="1.5"
-															stroke-linecap="round"
-															stroke-linejoin="round"
-															aria-hidden="true"
-														>
-															<path
-																d="M8 2.6a5.4 5.4 0 100 10.8 5.4 5.4 0 000-10.8zM8 5v3.2l2.2 1.4"
-															/>
-														</svg>
-													{/if}
-												</span>
-												<h4>
-													{a.status === 'success'
-														? 'تم الإرسال'
-														: a.status === 'failed'
-															? 'فشل'
-															: 'قيد الانتظار'}
-													{a.error ? ` · ${a.error}` : ''}
-												</h4>
-												<div class="when">
-													<bdi>{formatTime(a.createdAt)}</bdi> · محاولة {a.attemptNo}
-													{#if a.response}
-														· {a.response}{/if}
-												</div>
-											</li>
-										{/each}
-									</ul>
-								{/if}
-							</div>
-							{#if selected.status !== 'sent'}
-								<form method="POST" action="?/resend" use:enhance style="margin-top:10px">
-									<input type="hidden" name="id" value={selected.id} />
-									<button class="btn sm pri" type="submit">إعادة إرسال هذه الرسالة</button>
-								</form>
-							{/if}
+								</td>
+								<td class="nb-m nb-c">{n.attempts}</td>
+								<td class="nb-err">{n.lastError ?? '—'}</td>
+								<td class="nb-a">
+									<a class="nb-btn sm" href={resolve(rowHref(n.id))} aria-label="تفاصيل الرسالة">
+										عرض
+									</a>
+								</td>
+							</tr>
 						{:else}
-							<div class="empty">اختر رسالة من القائمة لعرض تفاصيلها.</div>
-						{/if}
-					</div>
-				</section>
-				<section class="card">
-					<div class="card-hd">
-						<h3>قنوات الإرسال</h3>
-						<div class="r"><span class="tag">{page.channels.length}</span></div>
-					</div>
-					<div class="card-bd">
-						{#each page.channels as c (c.key)}
-							<div class="kv">
-								<dt>{c.label}</dt>
-								<dd style="margin-inline-start:auto">
-									<span
-										class="pill {c.status === 'ok'
-											? 'ok'
-											: c.status === 'warn'
-												? 'warn'
-												: 'danger'}"
-									>
-										{c.status === 'ok' ? 'مفعل' : c.status === 'warn' ? 'قيد الانتظار' : 'فشل جزئي'}
-									</span>
-								</dd>
-							</div>
+							<tr>
+								<td colspan="8"><div class="nb-empty">لا توجد رسائل في هذا التصنيف.</div></td>
+							</tr>
 						{/each}
+					</tbody>
+				</table>
+				<div class="nb-foot">
+					{formatNumber(items.length)} من {formatNumber(page.total)} رسالة
+				</div>
+			</section>
+
+			<aside class="nb-side">
+				{#if selected}
+					<div class="nb-side-top">
+						<span class="nb-m nb-id">{selected.msgId}</span>
+						<span class="nb-tag">{channelLabel[selected.channel] ?? selected.channel}</span>
+						<span class="nb-st nb-{statusKind[selected.status]} push">
+							<i aria-hidden="true"></i>{statusLabel[selected.status]}
+						</span>
 					</div>
-				</section>
-			</div>
+
+					<dl class="nb-kv">
+						<div>
+							<dt>المستلم</dt>
+							<dd>{selected.recipientName || '—'}</dd>
+						</div>
+						<div>
+							<dt>الرقم</dt>
+							<dd class="nb-m">{selected.recipient}</dd>
+						</div>
+						<div>
+							<dt>القالب</dt>
+							<dd>{selected.templateName}</dd>
+						</div>
+						{#if selected.shipmentCode}
+							<div>
+								<dt>الشحنة</dt>
+								<dd class="nb-m">{selected.shipmentCode}</dd>
+							</div>
+						{/if}
+						<div>
+							<dt>أُنشئت</dt>
+							<dd class="nb-m">{formatDateTime(selected.createdAt)}</dd>
+						</div>
+						{#if selected.sentAt}
+							<div>
+								<dt>آخر إرسال</dt>
+								<dd class="nb-m">{formatDateTime(selected.sentAt)}</dd>
+							</div>
+						{/if}
+					</dl>
+
+					<div class="nb-h2">النص المرسل</div>
+					<div class="nb-body">{selected.body}</div>
+
+					<div class="nb-h2">سجل المحاولات</div>
+					{#if page.attempts.length === 0}
+						<p class="nb-none">لا توجد محاولات مسجلة بعد.</p>
+					{:else}
+						<ol class="nb-tl">
+							{#each page.attempts as a (a.id)}
+								<li class:fail={a.status === 'failed'}>
+									<span class="nb-d" aria-hidden="true"></span>
+									<div>
+										<div class="nb-row">
+											<b>محاولة {a.attemptNo}</b>
+											<span class="nb-m nb-dim">{formatDateTime(a.createdAt)}</span>
+										</div>
+										{#if a.error}
+											<p class="nb-err-t">{a.error}</p>
+										{/if}
+									</div>
+								</li>
+							{/each}
+						</ol>
+					{/if}
+
+					{#if selected.lastError}
+						<div class="nb-last">آخر خطأ: {selected.lastError}</div>
+					{/if}
+
+					<form method="POST" action="?/resend" use:enhance class="nb-resend">
+						<input type="hidden" name="id" value={selected.id} />
+						<button class="nb-btn pri" type="submit">إعادة إرسال هذه الرسالة</button>
+					</form>
+				{:else}
+					<p class="nb-none">اختر رسالة من الجدول لعرض نصها وسجل محاولاتها.</p>
+				{/if}
+			</aside>
 		</div>
-	</div>
-	<div
-		class="foot-note"
-		style="padding:0 22px 18px;font-size:11px;color:var(--ink-400);text-align:center"
-	>
-		كل الأوقات بتوقيت القاهرة · البيانات المعروضة من قاعدة بيانات التشغيل
 	</div>
 </AppShell>
+
+<style>
+	.nb-page {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		flex: 1;
+	}
+
+	.nb-head {
+		display: flex;
+		align-items: flex-end;
+		flex-wrap: wrap;
+		gap: 12px;
+		padding: 14px 20px 12px;
+		border-bottom: 1px solid var(--line-1);
+	}
+	.nb-title {
+		margin: 0;
+		font-size: var(--fs-h1);
+		font-weight: 600;
+		line-height: 1.25;
+	}
+	.nb-sub {
+		font-size: var(--fs-meta);
+		color: var(--tx-3);
+		margin-top: 2px;
+	}
+	.nb-acts {
+		margin-inline-start: auto;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+	}
+
+	.nb-tabs {
+		display: flex;
+		align-items: center;
+	}
+	.nb-tabs a {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 5px 10px;
+		font-size: var(--fs-meta);
+		color: var(--tx-2);
+		text-decoration: none;
+		border: 1px solid transparent;
+		border-bottom-color: var(--line-2);
+	}
+	.nb-tabs a:hover {
+		color: var(--tx-1);
+		background: var(--state-hover);
+	}
+	.nb-tabs a.on {
+		color: var(--tx-1);
+		border-color: var(--line-2);
+		border-bottom-color: transparent;
+	}
+	.nb-count {
+		font-family: var(--f-mono);
+		font-size: 10px;
+		color: var(--tx-3);
+	}
+	.nb-tabs a.on .nb-count {
+		color: var(--accent);
+	}
+
+	.nb-note {
+		margin: 0;
+		padding: 8px 20px;
+		font-size: var(--fs-meta);
+		line-height: 1.6;
+		color: var(--tx-2);
+		background: var(--bg-3);
+		border-bottom: 1px solid var(--line-1);
+	}
+
+	.nb-banner {
+		margin: 10px 20px 0;
+		padding: 8px 12px;
+		font-size: var(--fs-body);
+		border: 1px solid var(--line-2);
+		border-inline-start: 3px solid var(--accent);
+		background: var(--bg-2);
+	}
+	.nb-bad {
+		border-inline-start-color: var(--st-fail);
+		color: var(--st-fail-tx);
+	}
+
+	.nb-kpis {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		border-bottom: 1px solid var(--line-1);
+		padding: 0 20px;
+	}
+	.nb-kpis > div {
+		padding: 10px 0 12px;
+		border-inline-start: 1px solid var(--line-1);
+		padding-inline-start: 14px;
+		min-width: 0;
+	}
+	.nb-kpis > div:first-child {
+		border-inline-start: 0;
+		padding-inline-start: 0;
+	}
+	.nb-kpis span {
+		display: block;
+		font-size: var(--fs-label);
+		color: var(--tx-3);
+		margin-bottom: 4px;
+	}
+	.nb-kpis b {
+		display: inline-block;
+		font-size: var(--fs-kpi);
+		font-weight: 500;
+		line-height: 1.05;
+		margin-inline-end: 8px;
+	}
+	.nb-kpis em {
+		display: inline;
+		vertical-align: 2px;
+		font-style: normal;
+		font-size: 10px;
+		color: var(--tx-3);
+	}
+	.nb-kpis em.up {
+		color: var(--st-ok);
+	}
+	.nb-kpis em.down {
+		color: var(--st-fail-tx);
+	}
+
+	.nb-grid {
+		flex: 1;
+		min-height: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 380px;
+	}
+	.nb-list {
+		min-width: 0;
+		overflow: auto;
+		padding: 0 0 8px;
+	}
+	.nb-side {
+		border-inline-start: 1px solid var(--line-2);
+		background: var(--bg-2);
+		padding: 14px 16px 18px;
+		overflow: auto;
+	}
+
+	.nb-tbl {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 11.5px;
+	}
+	.nb-tbl th {
+		position: sticky;
+		top: 0;
+		background: var(--bg-2);
+		text-align: start;
+		font-weight: var(--label-weight);
+		font-size: var(--fs-label);
+		color: var(--tx-3);
+		padding: 7px 10px;
+		border-bottom: 1px solid var(--line-2);
+		white-space: nowrap;
+	}
+	.nb-tbl td {
+		padding: 7px 10px;
+		border-bottom: 1px solid var(--line-1);
+		vertical-align: middle;
+	}
+	.nb-tbl tbody tr:hover {
+		background: var(--state-hover);
+	}
+	.nb-tbl tr.on {
+		background: var(--state-selected);
+	}
+	.nb-tbl tr.on td {
+		border-bottom-color: var(--line-2);
+	}
+	.w-t {
+		width: 62px;
+	}
+	.w-ch {
+		width: 74px;
+	}
+	.w-tpl {
+		width: 150px;
+	}
+	.w-st {
+		width: 108px;
+	}
+	.w-n {
+		width: 62px;
+	}
+	.w-err {
+		width: 190px;
+	}
+	.w-a {
+		width: 62px;
+	}
+
+	.nb-m {
+		font-family: var(--f-mono);
+		direction: ltr;
+		unicode-bidi: isolate;
+		font-variant-numeric: tabular-nums;
+	}
+	.nb-dim {
+		color: var(--tx-3);
+	}
+	.nb-c {
+		text-align: center;
+	}
+	.nb-rec {
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+		min-width: 0;
+	}
+	.nb-rec b {
+		font-weight: 500;
+	}
+	.nb-rec span {
+		font-size: 10px;
+	}
+	.nb-tpl {
+		color: var(--tx-2);
+		max-width: 150px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.nb-err {
+		color: var(--tx-2);
+		font-size: 11px;
+		max-width: 190px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.nb-a {
+		text-align: end;
+	}
+
+	.nb-tag {
+		display: inline-block;
+		padding: 1px 6px;
+		border: 1px solid var(--line-2);
+		font-size: 10px;
+		color: var(--tx-2);
+		white-space: nowrap;
+	}
+
+	.nb-st {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 11px;
+		white-space: nowrap;
+	}
+	.nb-st i {
+		width: 7px;
+		height: 7px;
+		display: block;
+		flex: none;
+	}
+	.nb-ok i {
+		border: 1px solid var(--st-ok);
+		border-radius: 50%;
+		box-shadow:
+			inset 0 0 0 1.5px var(--bg-2),
+			inset 0 0 0 4px var(--st-ok);
+	}
+	.nb-fail {
+		color: var(--st-fail-tx);
+	}
+	.nb-fail i {
+		background: var(--st-fail);
+		clip-path: polygon(
+			45% 0,
+			55% 0,
+			55% 45%,
+			100% 45%,
+			100% 55%,
+			55% 55%,
+			55% 100%,
+			45% 100%,
+			45% 55%,
+			0 55%,
+			0 45%,
+			45% 45%
+		);
+	}
+	.nb-wait i {
+		border: 1px solid var(--tx-2);
+	}
+
+	.nb-btn {
+		font: inherit;
+		font-size: var(--fs-meta);
+		padding: 6px 11px;
+		border: 1px solid var(--line-2);
+		background: none;
+		color: var(--tx-2);
+		cursor: pointer;
+		white-space: nowrap;
+	}
+	.nb-btn:hover:not(:disabled) {
+		color: var(--tx-1);
+		border-color: var(--line-3);
+		background: var(--state-hover);
+	}
+	.nb-btn:disabled {
+		color: var(--state-disabled);
+		cursor: not-allowed;
+	}
+	.nb-btn.sm {
+		padding: 3px 9px;
+		font-size: 11px;
+		text-decoration: none;
+		display: inline-block;
+	}
+	.nb-btn.pri {
+		width: 100%;
+		padding: 8px 11px;
+		color: var(--accent);
+		border-color: var(--accent);
+	}
+	.nb-btn.pri:hover {
+		background: var(--accent-bg);
+	}
+
+	.nb-foot {
+		padding: 9px 10px;
+		font-size: var(--fs-label);
+		color: var(--tx-3);
+		border-top: 1px solid var(--line-1);
+	}
+	.nb-empty {
+		padding: 26px 10px;
+		text-align: center;
+		color: var(--tx-3);
+		font-size: var(--fs-body);
+	}
+
+	.nb-side-top {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding-bottom: 9px;
+		border-bottom: 1px solid var(--line-1);
+	}
+	.nb-id {
+		font-size: 11.5px;
+	}
+	.push {
+		margin-inline-start: auto;
+	}
+	.nb-kv {
+		margin: 8px 0 0;
+	}
+	.nb-kv > div {
+		display: grid;
+		grid-template-columns: 78px minmax(0, 1fr);
+		gap: 10px;
+		padding: 5px 0;
+		border-bottom: 1px solid var(--line-1);
+		font-size: 11.5px;
+	}
+	.nb-kv > div:last-child {
+		border-bottom: 0;
+	}
+	.nb-kv dt {
+		color: var(--tx-3);
+		font-size: var(--fs-label);
+	}
+	.nb-kv dd {
+		margin: 0;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.nb-h2 {
+		font-size: var(--fs-meta);
+		color: var(--tx-3);
+		padding-bottom: 6px;
+		border-bottom: 1px solid var(--line-2);
+		margin: 16px 0 8px;
+	}
+	.nb-body {
+		font-size: 11.5px;
+		line-height: 1.75;
+		white-space: pre-wrap;
+		border: 1px solid var(--line-1);
+		background: var(--bg-3);
+		padding: 9px 11px;
+	}
+	.nb-none {
+		font-size: 11.5px;
+		color: var(--tx-3);
+		margin: 6px 0;
+	}
+	.nb-tl {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.nb-tl li {
+		display: grid;
+		grid-template-columns: 12px minmax(0, 1fr);
+		gap: 8px;
+		position: relative;
+		padding-bottom: 10px;
+	}
+	.nb-tl li::before {
+		content: '';
+		position: absolute;
+		inset-inline-start: 2px;
+		top: 10px;
+		bottom: 0;
+		width: 1px;
+		background: var(--line-2);
+	}
+	.nb-tl li:last-child {
+		padding-bottom: 0;
+	}
+	.nb-tl li:last-child::before {
+		display: none;
+	}
+	.nb-d {
+		width: 5px;
+		height: 5px;
+		margin-top: 5px;
+		background: var(--st-ok);
+	}
+	.nb-tl li.fail .nb-d {
+		background: var(--st-fail);
+	}
+	.nb-row {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+	}
+	.nb-row b {
+		font-size: 11.5px;
+		font-weight: 500;
+	}
+	.nb-row span {
+		font-size: 10px;
+		margin-inline-start: auto;
+	}
+	.nb-err-t {
+		margin: 2px 0 0;
+		font-size: 11px;
+		color: var(--st-fail-tx);
+	}
+	.nb-last {
+		margin-top: 10px;
+		padding: 7px 10px;
+		font-size: 11px;
+		color: var(--st-fail-tx);
+		border: 1px solid var(--st-fail);
+		border-inline-start-width: 3px;
+		background: var(--bg-2);
+	}
+	.nb-resend {
+		margin-top: 14px;
+	}
+
+	@media (max-width: 1000px) {
+		.nb-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.nb-side {
+			border-inline-start: 0;
+			border-top: 1px solid var(--line-2);
+		}
+		.nb-kpis {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.nb-kpis > div:nth-child(3) {
+			border-inline-start: 0;
+			padding-inline-start: 0;
+		}
+		.w-err,
+		.nb-err,
+		.w-tpl,
+		.nb-tpl {
+			display: none;
+		}
+		.nb-tbl {
+			min-width: 460px;
+		}
+		.nb-list {
+			overflow-x: auto;
+		}
+		.nb-rec span {
+			white-space: nowrap;
+		}
+	}
+</style>
