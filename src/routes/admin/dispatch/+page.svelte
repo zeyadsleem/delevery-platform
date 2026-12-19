@@ -94,6 +94,7 @@
 		rows.filter(
 			(r) =>
 				(filter === 'all' ||
+					(filter === 'moving' && MOVING.includes(r.status)) ||
 					(filter === 'unassigned' && r.unassigned) ||
 					(filter === 'late' && r.late) ||
 					(filter === 'failed' && r.failed)) &&
@@ -297,7 +298,7 @@
 					if (!v) filter = 'all';
 				}}
 			>
-				{#each [['all', 'الكل'], ['unassigned', 'بلا مندوب'], ['late', 'متأخرة'], ['failed', 'تعذر التسليم']] as [key, label] (key)}
+				{#each [['all', 'الكل'], ['moving', 'قيد النقل'], ['unassigned', 'بلا مندوب'], ['late', 'متأخرة'], ['failed', 'تعذر التسليم']] as [key, label] (key)}
 					<ToggleGroup.Item value={key} class={`d-chip ${key === 'late' ? 'warn' : ''}`}>
 						{label}
 						<span class="d-c">{counts[key as keyof typeof counts]}</span>
