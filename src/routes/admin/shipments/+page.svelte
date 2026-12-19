@@ -44,6 +44,7 @@
 				بالعمر
 			</span>
 			<div class="s-acts">
+				<a class="s-btn" href={resolve('/admin/shipments/new')} use:press>شحنة جديدة</a>
 				<a class="s-back" href={resolve('/admin/dispatch')} use:press>العودة إلى لوحة التوزيع</a>
 			</div>
 		</div>

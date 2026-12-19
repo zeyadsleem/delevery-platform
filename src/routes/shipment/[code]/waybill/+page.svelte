@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 	import { formatDateTime, formatNumber } from '#lib/format.ts';
@@ -8,6 +10,14 @@
 	const s = $derived(data.detail.shipment);
 	const d = $derived(data.detail);
 	const weightKg = $derived((s.weightGrams / 1000).toFixed(s.weightGrams % 1000 === 0 ? 0 : 1));
+
+	// Arriving from the create form with ?print=1 opens the dialog once the sheet is laid out:
+	// the operator asked to print a waybill, not to look at one and then find the button.
+	onMount(() => {
+		if (page.url.searchParams.get('print') !== '1') return;
+		const t = setTimeout(() => window.print(), 350);
+		return () => clearTimeout(t);
+	});
 </script>
 
 <svelte:head><title>بوليصة {s.code} · شركة النور للتوصيل</title></svelte:head>
