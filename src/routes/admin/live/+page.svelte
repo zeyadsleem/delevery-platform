@@ -438,7 +438,7 @@
 				</span>
 			{/if}
 			<span class="m-sub">
-				آخر تحديث {relativeAge(data.board.lastUpdatedAt, now)}{refreshing ? ' · جارٍ التحديث…' : ''}
+				آخر تحديث {relativeAge(data.board.lastUpdatedAt, now)}{refreshing ? ' · التحديث جار…' : ''}
 			</span>
 			<div class="m-acts">
 				<ToggleGroup.Root
