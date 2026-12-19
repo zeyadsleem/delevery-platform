@@ -3,6 +3,7 @@
 	   the rule cannot see through the template expression, so it is disabled for the file rather
 	   than for six separate lines. */
 	/* eslint-disable svelte/no-navigation-without-resolve */
+	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 	import AppShell from '#lib/components/AppShell.svelte';
@@ -47,6 +48,34 @@
 				<a class="s-btn" href={resolve('/admin/shipments/new')} use:press>شحنة جديدة</a>
 				<a class="s-back" href={resolve('/admin/dispatch')} use:press>العودة إلى لوحة التوزيع</a>
 			</div>
+		</div>
+
+		<div class="s-views">
+			<span class="s-vlabel">عروض محفوظة</span>
+			{#each data.views as v (v.id)}
+				<span class="s-view">
+					<a class="s-vlink" href={`${resolve('/admin/shipments')}${v.query}`}>{v.name}</a>
+					<form method="POST" action="?/deleteView" use:enhance>
+						<input type="hidden" name="id" value={v.id} />
+						<button class="s-vx" type="submit" aria-label={`حذف العرض ${v.name}`}>×</button>
+					</form>
+				</span>
+			{:else}
+				<span class="s-vnone">لا عروض محفوظة بعد</span>
+			{/each}
+			<form class="s-vsave" method="POST" action="?/saveView" use:enhance>
+				<input type="hidden" name="query" value={qs({ page: 1 })} />
+				<input
+					type="text"
+					name="name"
+					placeholder="اسم العرض لهذه التصفية"
+					aria-label="اسم العرض المحفوظ"
+					required
+					minlength="2"
+					maxlength="40"
+				/>
+				<button class="s-btn s-sm" type="submit" use:press>حفظ</button>
+			</form>
 		</div>
 
 		<div class="s-filters">
@@ -213,6 +242,62 @@
 	.s-back:hover {
 		color: var(--tx-1);
 		border-bottom-color: var(--line-3);
+	}
+	.s-views {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+		padding: 6px 20px;
+		border-bottom: 1px solid var(--line-1);
+		font-size: var(--fs-meta);
+	}
+	.s-vlabel {
+		color: var(--tx-3);
+	}
+	.s-view {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		border: 1px solid var(--line-2);
+	}
+	.s-vlink {
+		color: var(--tx-2);
+		text-decoration: none;
+		padding: 3px 8px;
+	}
+	.s-vlink:hover {
+		color: var(--tx-1);
+		background: var(--state-hover);
+	}
+	.s-vx {
+		font: inherit;
+		background: none;
+		border: 0;
+		border-inline-start: 1px solid var(--line-2);
+		color: var(--tx-3);
+		cursor: pointer;
+		padding: 2px 6px;
+	}
+	.s-vx:hover {
+		color: var(--st-fail-tx);
+	}
+	.s-vnone {
+		color: var(--tx-3);
+	}
+	.s-vsave {
+		display: flex;
+		gap: 6px;
+		margin-inline-start: auto;
+	}
+	.s-vsave input {
+		font: inherit;
+		font-size: var(--fs-meta);
+		background: none;
+		color: var(--tx-1);
+		border: 1px solid var(--line-2);
+		padding: 4px 8px;
+		width: 190px;
 	}
 	.s-filters {
 		display: flex;

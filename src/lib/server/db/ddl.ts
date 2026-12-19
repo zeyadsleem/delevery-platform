@@ -42,6 +42,8 @@ export const DDL_STATEMENTS: string[] = [
 	'CREATE INDEX `webhook_outbox_due_idx` ON `webhook_outbox` (`state`, `next_attempt_at`);',
 	"CREATE TABLE `shipment_escalations` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`shipment_id` text NOT NULL,\n\t`reason` text NOT NULL,\n\t`note` text DEFAULT '' NOT NULL,\n\t`escalated_by` text NOT NULL,\n\t`escalated_at` integer NOT NULL,\n\t`cleared_by` text,\n\t`cleared_at` integer,\n\t`cleared_note` text DEFAULT '' NOT NULL\n);",
 	'CREATE INDEX `shipment_escalations_open_idx` ON `shipment_escalations` (`shipment_id`, `cleared_at`);',
+	"CREATE TABLE `saved_views` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`name` text NOT NULL,\n\t`query` text DEFAULT '' NOT NULL,\n\t`created_by` text NOT NULL,\n\t`created_at` integer NOT NULL\n);",
+	'CREATE UNIQUE INDEX `saved_views_name_unique` ON `saved_views` (`name`);',
 	// A shipment can be delivered, returned, or settled once: the storage layer refuses the second entry,
 	// so a double submit cannot post the same money twice even if two requests race past the UI guard.
 	"CREATE UNIQUE INDEX `journal_entries_document_once` ON `journal_entries` (`ref_type`, `ref_id`) WHERE `ref_id` IS NOT NULL AND `ref_type` IN ('shipment_delivery', 'shipment_return', 'settlement');",

@@ -136,6 +136,19 @@ export const shipments = sqliteTable('shipments', {
  * reason they picked. It is not a status: the shipment keeps its stage, and the board lifts
  * the row until someone clears the flag. Cleared rows stay for the record.
  */
+/**
+ * A saved view is a name for a query string on the shipments list: the branch, the search term
+ * and whether the closed ones are shown. It stores the query, not the rows, so a saved view is
+ * always as current as the list it opens.
+ */
+export const savedViews = sqliteTable('saved_views', {
+	id: text('id').primaryKey(),
+	name: text('name').notNull(),
+	query: text('query').notNull().default(''),
+	createdBy: text('created_by').notNull(),
+	createdAt: integer('created_at').notNull()
+});
+
 export const shipmentEscalations = sqliteTable('shipment_escalations', {
 	id: text('id').primaryKey(),
 	shipmentId: text('shipment_id').notNull(),
