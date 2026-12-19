@@ -64,14 +64,14 @@
 </script>
 
 <svelte:head>
-	<title>API Keys · شركة النور للتوصيل</title>
+	<title>مفاتيح API · شركة النور للتوصيل</title>
 </svelte:head>
 
-<AppShell title="API Keys" crumb="النظام · التكامل" active="api-keys">
+<AppShell title="مفاتيح API" crumb="النظام · التكامل" active="api-keys">
 	<div class="page">
 		<div class="phead">
 			<div>
-				<h2>API Keys</h2>
+				<h2>مفاتيح API</h2>
 				<div class="sub">
 					مفاتيح الوصول لنظام التجار وتطبيق المندوب · لا يظهر المفتاح كاملا بعد الإنشاء
 				</div>
@@ -275,7 +275,7 @@
 					<div class="card-bd">
 						<div
 							class="mono"
-							style="direction:ltr;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:10.5px;line-height:1.7;color:var(--ink-700);white-space:pre-wrap;overflow:auto;"
+							style="direction:ltr;text-align:left;background:var(--bg-2);border:1px solid var(--line-1);padding:10px 11px;font-size:10.5px;line-height:1.7;color:var(--tx-2);white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;min-width:0;"
 						>
 							{curlExample}
 						</div>
@@ -415,3 +415,19 @@
 		</div>
 	</div>
 {/if}
+
+<style>
+	/* this page still carries the older card vocabulary; it takes the console edges */
+	.page :global(.card),
+	.page :global(.btn),
+	.page :global(.input),
+	.page :global(.seg),
+	.page :global(.tag) {
+		border-radius: 0;
+		box-shadow: none;
+	}
+	.page :global(.card) {
+		background: var(--bg-1);
+		border-color: var(--line-1);
+	}
+</style>
