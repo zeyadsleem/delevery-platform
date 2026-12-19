@@ -29,6 +29,16 @@ const ALTER_STATEMENTS = [
 		table: 'journal_entries',
 		column: 'reverses_entry_id',
 		sql: 'ALTER TABLE `journal_entries` ADD COLUMN `reverses_entry_id` text'
+	},
+	{
+		table: 'shipments',
+		column: 'address_override',
+		sql: "ALTER TABLE `shipments` ADD COLUMN `address_override` text NOT NULL DEFAULT ''"
+	},
+	{
+		table: 'shipments',
+		column: 'address_override_by',
+		sql: "ALTER TABLE `shipments` ADD COLUMN `address_override_by` text NOT NULL DEFAULT ''"
 	}
 ];
 

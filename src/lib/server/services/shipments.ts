@@ -146,6 +146,12 @@ export type CreateShipmentInput = {
 	weightGrams?: number;
 	orderRef?: string;
 	idempotencyKey?: string | null;
+	/**
+	 * The operator's reason for accepting an address the chosen area's list does not contain. The
+	 * console asks for it; it is stored on the shipment and shown on it, so a shipment priced
+	 * outside the area's own streets never looks like an ordinary one.
+	 */
+	addressOverride?: string;
 };
 
 export async function createShipment(
@@ -175,6 +181,10 @@ export async function createShipment(
 		throw new ServiceError('الوزن غير صالح', 'validation_error', 422);
 	}
 
+	const addressOverride = (input.addressOverride ?? '').trim();
+	if (addressOverride && addressOverride.length < 3) {
+		throw new ServiceError('سبب تجاوز قائمة المنطقة قصير جدًا', 'validation_error', 422);
+	}
 	const idempotencyKey = input.idempotencyKey?.trim() || null;
 	if (idempotencyKey) {
 		const [existing] = await db
@@ -245,6 +255,8 @@ export async function createShipment(
 		failureReason: null,
 		idempotencyKey,
 		createdBy: actor.name,
+		addressOverride,
+		addressOverrideBy: addressOverride ? actor.name : '',
 		createdAt: now,
 		pickedUpAt: null,
 		deliveredAt: null,
@@ -263,7 +275,12 @@ export async function createShipment(
 		actorRole: actor.role,
 		branchId: merchant.branchId,
 		courierId: null,
-		note: input.orderRef ? `مرجع الطلب ${input.orderRef}` : '',
+		note: [
+			input.orderRef ? `مرجع الطلب ${input.orderRef}` : '',
+			addressOverride ? `تجاوز قائمة المنطقة: ${addressOverride}` : ''
+		]
+			.filter(Boolean)
+			.join(' · '),
 		payload: { totalFee, codAmount: quote.codAmount },
 		createdAt: now
 	});
@@ -272,8 +289,16 @@ export async function createShipment(
 		title: `تسجيل شحنة جديدة ${code}`,
 		pill: 'info',
 		actor,
-		note: `الشحنة ${code} — ${recipientName} · ${area.name}`,
-		after: { code, status: 'registered', codAmount, totalFee }
+		note: addressOverride
+			? `الشحنة ${code} — ${recipientName} · ${area.name} · تجاوز قائمة المنطقة: ${addressOverride}`
+			: `الشحنة ${code} — ${recipientName} · ${area.name}`,
+		after: {
+			code,
+			status: 'registered',
+			codAmount,
+			totalFee,
+			...(addressOverride ? { addressOverride, address: recipientAddress } : {})
+		}
 	});
 	await notifyForStatus(db, row, 'registered');
 	// Queued in the outbox like every other event: the dispatcher makes the request, so nothing is

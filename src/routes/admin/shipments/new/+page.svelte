@@ -6,9 +6,17 @@
 	import { formatMoney } from '#lib/format.ts';
 	import { press } from '#lib/motion.ts';
 
+	type Verdict = {
+		matched: boolean;
+		hit: string | null;
+		unknown: string[];
+		areaName: string;
+		known: string[];
+	};
 	type FormState = {
 		error?: string;
 		code?: string;
+		verdict?: Verdict;
 		quote?: {
 			lines: { key: string; label: string; amount: number }[];
 			totalFee: number;
@@ -33,6 +41,54 @@
 
 	let qForm: HTMLFormElement | undefined = $state();
 	let qTimer: ReturnType<typeof setTimeout> | undefined;
+
+	/** what the chosen area's list says about the typed address, asked before the save */
+	let verdict = $state<Verdict | null>(null);
+	let streetName = $state('');
+	let streetKind = $state<'street' | 'landmark'>('street');
+	let overrideReason = $state('');
+	let notice = $state('');
+
+	let cForm: HTMLFormElement | undefined = $state();
+
+	function askAboutAddress() {
+		if (!areaId || recipientAddress.trim().length < 3) {
+			verdict = null;
+			return;
+		}
+		cForm?.requestSubmit();
+	}
+
+	const onCheck =
+		() =>
+		({ result }: { result: { type: string; data?: unknown } }) => {
+			if (result.type === 'success' && result.data && typeof result.data === 'object') {
+				const payload = result.data as { verdict?: Verdict | null };
+				verdict = payload.verdict ?? null;
+			}
+		};
+
+	const onAddStreet =
+		() =>
+		({ result }: { result: { type: string; data?: unknown } }) => {
+			if (result.type !== 'success' || !result.data || typeof result.data !== 'object') {
+				notice = '';
+				return;
+			}
+			const payload = result.data as { verdict?: Verdict | null; notice?: string };
+			verdict = payload.verdict ?? verdict;
+			notice = payload.notice ?? '';
+			streetName = '';
+		};
+
+	/** A refusal keeps the operator's typing on screen and shows the verdict that caused it. */
+	const onCreate =
+		() =>
+		({ result }: { result: { type: string; data?: unknown } }) => {
+			if (result.type !== 'failure' || !result.data || typeof result.data !== 'object') return;
+			const payload = result.data as { verdict?: Verdict };
+			if (payload.verdict) verdict = payload.verdict;
+		};
 
 	/**
 	 * Ask for the fee whenever the three things that change it change, including while the operator

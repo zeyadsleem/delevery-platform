@@ -44,6 +44,8 @@ export const DDL_STATEMENTS: string[] = [
 	'CREATE INDEX `shipment_escalations_open_idx` ON `shipment_escalations` (`shipment_id`, `cleared_at`);',
 	"CREATE TABLE `saved_views` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`name` text NOT NULL,\n\t`query` text DEFAULT '' NOT NULL,\n\t`created_by` text NOT NULL,\n\t`created_at` integer NOT NULL\n);",
 	'CREATE UNIQUE INDEX `saved_views_name_unique` ON `saved_views` (`name`);',
+	"CREATE TABLE `area_streets` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`area_id` text NOT NULL,\n\t`kind` text DEFAULT 'street' NOT NULL,\n\t`name` text NOT NULL,\n\t`created_at` integer NOT NULL\n);",
+	'CREATE INDEX `area_streets_area_idx` ON `area_streets` (`area_id`);',
 	// A shipment can be delivered, returned, or settled once: the storage layer refuses the second entry,
 	// so a double submit cannot post the same money twice even if two requests race past the UI guard.
 	// One reversal per original: the guard refuses the second in SQL, and this refuses it again if
