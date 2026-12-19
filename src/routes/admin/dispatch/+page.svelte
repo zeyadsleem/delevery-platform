@@ -6,6 +6,7 @@
 	import type { PageProps } from './$types';
 	import { DropdownMenu, Select, ToggleGroup } from 'bits-ui';
 	import { toast } from 'svelte-sonner';
+	import { ESCALATION_REASONS } from '#lib/domain/escalation.ts';
 	import {
 		createTable,
 		createSortedRowModel,
@@ -50,6 +51,8 @@
 		merchant: string;
 		cod: number;
 		ageMin: number;
+		escalated: boolean;
+		escalationReason: string;
 	};
 	const LATE_AFTER_MIN = 24 * 60;
 	/** At the branch and not on a courier: this is the row that needs assigning. */
@@ -76,6 +79,8 @@
 					area: k.areaName,
 					merchant: k.merchantName,
 					cod: k.codAmount,
+					escalated: k.escalated,
+					escalationReason: k.escalationReason,
 					ageMin
 				};
 			})
@@ -168,6 +173,46 @@
 	let tTo = $state('');
 	let tCourier = $state('');
 	let tReason = $state('');
+	let eForm: HTMLFormElement | undefined = $state();
+	let eShipment = $state('');
+	let eReason = $state('');
+	let eNote = $state('');
+	let eAction = $state<'escalate' | 'clearEscalation'>('escalate');
+
+	/** Escalating is not a stage change, so it does not go through the transition form. */
+	async function submitEscalation(id: string, reason: string) {
+		eAction = 'escalate';
+		eShipment = id;
+		eReason = reason;
+		eNote = '';
+		await tick();
+		eForm?.requestSubmit();
+	}
+
+	async function submitClearEscalation(id: string) {
+		eAction = 'clearEscalation';
+		eShipment = id;
+		eReason = '';
+		eNote = '';
+		await tick();
+		eForm?.requestSubmit();
+	}
+
+	const onEscalationResult = () => {
+		busy = true;
+		return async ({
+			result,
+			update
+		}: {
+			result: { type: string; data?: { error?: string } };
+			update: () => Promise<void>;
+		}) => {
+			busy = false;
+			if (result.type === 'failure') toast.error(result.data?.error ?? 'تعذر تنفيذ العملية');
+			else if (result.type === 'success') toast.success('تم تحديث التصعيد');
+			await update();
+		};
+	};
 
 	async function submitTransition(id: string, to: string, courierId = '', reason = '') {
 		tShipment = id;
@@ -253,237 +298,288 @@
 			<ShipmentDetail data={picked} onBack={() => (picked = null)} />
 		</div>
 	{:else}
-	<div class="d-page">
-		<div class="d-head">
-			<h2>لوحة التوزيع</h2>
-			<span class="d-sub">
-				{data.board.branchName} · {formatNumber(data.board.pendingCount)} شحنة مفتوحة، الأقدم أولا
-			</span>
-			<div class="d-acts">
-				<form method="POST" action="?/auto" use:enhance={onResult}>
-					<button class="d-btn d-a" type="submit" disabled={busy} use:press>وزع آليا</button>
-				</form>
-				<a class="d-btn" href={resolve('/admin/search')} use:press>كل الشحنات</a>
-			</div>
-		</div>
-
-		<form method="POST" action="?/detail" use:enhance={onPick} bind:this={pickForm} hidden>
-			<input type="hidden" name="code" value={pickCode} />
-		</form>
-
-		<section class="d-kpis" aria-label="مؤشرات اللوحة">
-			{#each kpis as k (k.k)}
-				<div class="d-kpi" class:alert={k.alert}>
-					<span class="d-k">{k.k}</span>
-					<span class="d-v" use:countTo={k.v}>{k.v.toLocaleString('en-US')}</span>
+		<div class="d-page">
+			<div class="d-head">
+				<h2>لوحة التوزيع</h2>
+				<span class="d-sub">
+					{data.board.branchName} · {formatNumber(data.board.pendingCount)} شحنة مفتوحة، الأقدم أولا
+				</span>
+				<div class="d-acts">
+					<form method="POST" action="?/auto" use:enhance={onResult}>
+						<button class="d-btn d-a" type="submit" disabled={busy} use:press>وزع آليا</button>
+					</form>
+					<a class="d-btn" href={resolve('/admin/search')} use:press>كل الشحنات</a>
 				</div>
-			{/each}
-		</section>
+			</div>
 
-		<section class="d-filters">
-			<ToggleGroup.Root
-				type="single"
-				bind:value={filter}
-				class="d-chips"
-				aria-label="تصفية الحالة"
-				onValueChange={(v) => {
-					if (!v) filter = 'all';
-				}}
-			>
-				{#each [['all', 'الكل'], ['unassigned', 'بلا مندوب'], ['moving', 'قيد النقل'], ['late', 'متأخرة'], ['failed', 'تعذر التسليم']] as [key, label] (key)}
-					<ToggleGroup.Item value={key} class={`d-chip ${key === 'late' ? 'warn' : ''}`}>
-						{label}
-						<span class="d-c">{counts[key as keyof typeof counts]}</span>
-					</ToggleGroup.Item>
+			<form method="POST" action="?/detail" use:enhance={onPick} bind:this={pickForm} hidden>
+				<input type="hidden" name="code" value={pickCode} />
+			</form>
+
+			<section class="d-kpis" aria-label="مؤشرات اللوحة">
+				{#each kpis as k (k.k)}
+					<div class="d-kpi" class:alert={k.alert}>
+						<span class="d-k">{k.k}</span>
+						<span class="d-v" use:countTo={k.v}>{k.v.toLocaleString('en-US')}</span>
+					</div>
 				{/each}
-			</ToggleGroup.Root>
+			</section>
 
-			<Select.Root
-				type="single"
-				value={data.board.branchId ?? ''}
-				onValueChange={pickBranch}
-				items={branchItems}
+			<section class="d-filters">
+				<ToggleGroup.Root
+					type="single"
+					bind:value={filter}
+					class="d-chips"
+					aria-label="تصفية الحالة"
+					onValueChange={(v) => {
+						if (!v) filter = 'all';
+					}}
+				>
+					{#each [['all', 'الكل'], ['unassigned', 'بلا مندوب'], ['moving', 'قيد النقل'], ['late', 'متأخرة'], ['failed', 'تعذر التسليم']] as [key, label] (key)}
+						<ToggleGroup.Item value={key} class={`d-chip ${key === 'late' ? 'warn' : ''}`}>
+							{label}
+							<span class="d-c">{counts[key as keyof typeof counts]}</span>
+						</ToggleGroup.Item>
+					{/each}
+				</ToggleGroup.Root>
+
+				<Select.Root
+					type="single"
+					value={data.board.branchId ?? ''}
+					onValueChange={pickBranch}
+					items={branchItems}
+				>
+					<Select.Trigger class="d-select" aria-label="الفرع">
+						<span>{branchItems.find((b) => b.value === (data.board.branchId ?? ''))?.label}</span>
+						<ChevronDownIcon size={12} aria-hidden="true" />
+					</Select.Trigger>
+					<Select.Portal>
+						<Select.Content class="d-menu" sideOffset={2}>
+							<Select.Viewport>
+								{#each branchItems as b (b.value)}
+									<Select.Item value={b.value} label={b.label} class="d-mi">{b.label}</Select.Item>
+								{/each}
+							</Select.Viewport>
+						</Select.Content>
+					</Select.Portal>
+				</Select.Root>
+
+				<label class="d-search">
+					<SearchIcon size={12} aria-hidden="true" />
+					<span class="d-sr">بحث في الجدول</span>
+					<input bind:value={q} placeholder="رقم، منطقة، تاجر، مندوب…" autocomplete="off" />
+				</label>
+				<div class="d-count">عرض <b>{shown.length}</b> من {rows.length}</div>
+			</section>
+
+			<form
+				method="POST"
+				action={eAction === 'escalate' ? '?/escalate' : '?/clearEscalation'}
+				use:enhance={onEscalationResult}
+				bind:this={eForm}
+				hidden
 			>
-				<Select.Trigger class="d-select" aria-label="الفرع">
-					<span>{branchItems.find((b) => b.value === (data.board.branchId ?? ''))?.label}</span>
-					<ChevronDownIcon size={12} aria-hidden="true" />
-				</Select.Trigger>
-				<Select.Portal>
-					<Select.Content class="d-menu" sideOffset={2}>
-						<Select.Viewport>
-							{#each branchItems as b (b.value)}
-								<Select.Item value={b.value} label={b.label} class="d-mi">{b.label}</Select.Item>
+				<input type="hidden" name="shipmentId" value={eShipment} />
+				<input type="hidden" name="reason" value={eReason} />
+				<input type="hidden" name="note" value={eNote} />
+			</form>
+
+			<form method="POST" action="?/transition" use:enhance={onResult} bind:this={tForm} hidden>
+				<input type="hidden" name="shipmentId" value={tShipment} />
+				<input type="hidden" name="to" value={tTo} />
+				<input type="hidden" name="courierId" value={tCourier} />
+				<input type="hidden" name="failureReason" value={tReason} />
+			</form>
+
+			<section class="d-board" aria-label="الشحنات المفتوحة">
+				<div class="d-scroll">
+					<table class="d-table">
+						<colgroup>
+							<col style="width: 132px" />
+							<col style="width: 240px" />
+							<col style="width: 148px" />
+							<col style="width: 104px" />
+							<col />
+							<col style="width: 100px" />
+							<col style="width: 78px" />
+							<col style="width: 190px" />
+						</colgroup>
+						<thead>
+							{#each table.getHeaderGroups() as hg (hg.id)}
+								<tr>
+									{#each hg.headers as h (h.id)}
+										{@const sorted = h.column.getIsSorted()}
+										<th
+											class:e={END.has(h.column.id)}
+											aria-sort={sorted === 'asc'
+												? 'ascending'
+												: sorted === 'desc'
+													? 'descending'
+													: 'none'}
+										>
+											{#if h.column.getCanSort()}
+												<button
+													type="button"
+													class:sorted={!!sorted}
+													onclick={h.column.getToggleSortingHandler()}
+												>
+													<FlexRender header={h} />
+													{#if sorted === 'asc'}<ArrowUpIcon
+															size={10}
+															aria-hidden="true"
+														/>{:else if sorted === 'desc'}<ArrowDownIcon
+															size={10}
+															aria-hidden="true"
+														/>{/if}
+												</button>
+											{:else}
+												<span><FlexRender header={h} /></span>
+											{/if}
+										</th>
+									{/each}
+								</tr>
 							{/each}
-						</Select.Viewport>
-					</Select.Content>
-				</Select.Portal>
-			</Select.Root>
-
-			<label class="d-search">
-				<SearchIcon size={12} aria-hidden="true" />
-				<span class="d-sr">بحث في الجدول</span>
-				<input bind:value={q} placeholder="رقم، منطقة، تاجر، مندوب…" autocomplete="off" />
-			</label>
-			<div class="d-count">عرض <b>{shown.length}</b> من {rows.length}</div>
-		</section>
-
-		<form method="POST" action="?/transition" use:enhance={onResult} bind:this={tForm} hidden>
-			<input type="hidden" name="shipmentId" value={tShipment} />
-			<input type="hidden" name="to" value={tTo} />
-			<input type="hidden" name="courierId" value={tCourier} />
-			<input type="hidden" name="failureReason" value={tReason} />
-		</form>
-
-		<section class="d-board" aria-label="الشحنات المفتوحة">
-			<div class="d-scroll">
-				<table class="d-table">
-					<colgroup>
-						<col style="width: 132px" />
-						<col style="width: 240px" />
-						<col style="width: 148px" />
-						<col style="width: 104px" />
-						<col />
-						<col style="width: 100px" />
-						<col style="width: 78px" />
-						<col style="width: 190px" />
-					</colgroup>
-					<thead>
-						{#each table.getHeaderGroups() as hg (hg.id)}
-							<tr>
-								{#each hg.headers as h (h.id)}
-									{@const sorted = h.column.getIsSorted()}
-									<th
-										class:e={END.has(h.column.id)}
-										aria-sort={sorted === 'asc'
-											? 'ascending'
-											: sorted === 'desc'
-												? 'descending'
-												: 'none'}
-									>
-										{#if h.column.getCanSort()}
+						</thead>
+						<tbody>
+							{#each table.getRowModel().rows as row, i (row.id)}
+								{@const r = row.original}
+								<tr use:enter={{ delay: Math.min(i, 12) * 0.012, y: 3 }}>
+									<td class="d-id">
+										<a
+											href={resolve('/shipment/[code]', { code: r.code })}
+											onclick={(ev) => openDetail(ev, r.code)}
+										>
+											{r.code}
+										</a>
+									</td>
+									<td>
+										<span class="d-stage">{r.stage}</span>
+										{#if r.failed}
+											<span class="d-flag fail">فشل</span>
+										{/if}
+										{#if r.late}
+											<span class="d-flag warn">+24 ساعة</span>
+										{/if}
+										{#if r.unassigned}
+											<span class="d-flag">بلا مندوب</span>
+										{/if}
+										{#if r.escalated}
+											<span class="d-flag alert">مُصعّدة · {r.escalationReason}</span>
+										{/if}
+									</td>
+									<td class="d-who" class:none={!r.courier}>{r.courier || '— غير مسند'}</td>
+									<td class="d-area">{r.area || '—'}</td>
+									<td class="d-merch">{r.merchant || '—'}</td>
+									<td class="d-amt"><bdi>{money(r.cod)}</bdi></td>
+									<td class="d-age" class:hot={r.late}><bdi>{age(r.ageMin)}</bdi></td>
+									<td class="d-act">
+										{#if r.escalated}
 											<button
+												class="d-btn d-sm"
 												type="button"
-												class:sorted={!!sorted}
-												onclick={h.column.getToggleSortingHandler()}
+												disabled={busy}
+												onclick={() => submitClearEscalation(r.id)}
+												use:press
 											>
-												<FlexRender header={h} />
-												{#if sorted === 'asc'}<ArrowUpIcon
-														size={10}
-														aria-hidden="true"
-													/>{:else if sorted === 'desc'}<ArrowDownIcon
-														size={10}
-														aria-hidden="true"
-													/>{/if}
+												رفع التصعيد
 											</button>
 										{:else}
-											<span><FlexRender header={h} /></span>
+											<DropdownMenu.Root>
+												<DropdownMenu.Trigger class="d-btn d-sm" disabled={busy}>
+													تصعيد
+												</DropdownMenu.Trigger>
+												<DropdownMenu.Portal>
+													<DropdownMenu.Content class="d-menu" sideOffset={2} align="start">
+														<DropdownMenu.Group>
+															<DropdownMenu.GroupHeading class="d-mh">
+																سبب التصعيد لمدير الفرع
+															</DropdownMenu.GroupHeading>
+															{#each ESCALATION_REASONS as reason (reason.key)}
+																<DropdownMenu.Item
+																	class="d-mi"
+																	onSelect={() => submitEscalation(r.id, reason.key)}
+																>
+																	<span>{reason.label}</span>
+																</DropdownMenu.Item>
+															{/each}
+														</DropdownMenu.Group>
+													</DropdownMenu.Content>
+												</DropdownMenu.Portal>
+											</DropdownMenu.Root>
 										{/if}
-									</th>
-								{/each}
-							</tr>
-						{/each}
-					</thead>
-					<tbody>
-						{#each table.getRowModel().rows as row, i (row.id)}
-							{@const r = row.original}
-							<tr use:enter={{ delay: Math.min(i, 12) * 0.012, y: 3 }}>
-								<td class="d-id">
-									<a
-										href={resolve('/shipment/[code]', { code: r.code })}
-										onclick={(ev) => openDetail(ev, r.code)}>{r.code}</a
-									>
-								</td>
-								<td>
-									<span class="d-stage">{r.stage}</span>
-									{#if r.failed}
-										<span class="d-flag fail">فشل</span>
-									{/if}
-									{#if r.late}
-										<span class="d-flag warn">+24 ساعة</span>
-									{/if}
-									{#if r.unassigned}
-										<span class="d-flag">بلا مندوب</span>
-									{/if}
-								</td>
-								<td class="d-who" class:none={!r.courier}>{r.courier || '— غير مسند'}</td>
-								<td class="d-area">{r.area || '—'}</td>
-								<td class="d-merch">{r.merchant || '—'}</td>
-								<td class="d-amt"><bdi>{money(r.cod)}</bdi></td>
-								<td class="d-age" class:hot={r.late}><bdi>{age(r.ageMin)}</bdi></td>
-								<td class="d-act">
-									{#if r.unassigned}
-										<DropdownMenu.Root>
-											<DropdownMenu.Trigger class="d-btn d-sm d-a" disabled={busy}>
-												تعيين
-											</DropdownMenu.Trigger>
-											<DropdownMenu.Portal>
-												<DropdownMenu.Content class="d-menu" sideOffset={2} align="start">
-													<DropdownMenu.Group>
-														<DropdownMenu.GroupHeading class="d-mh">
-															اختر المندوب
-														</DropdownMenu.GroupHeading>
-														{#each data.board.couriers.filter((c) => c.status !== 'offline') as c (c.id)}
-															<DropdownMenu.Item
-																class="d-mi"
-																disabled={c.load >= c.capacity}
-																onSelect={() => submitTransition(r.id, 'out_for_delivery', c.id)}
-															>
-																<span>{c.name}</span>
-																<span class="d-mm"><bdi>{c.load}/{c.capacity}</bdi></span>
-															</DropdownMenu.Item>
-														{/each}
-													</DropdownMenu.Group>
-												</DropdownMenu.Content>
-											</DropdownMenu.Portal>
-										</DropdownMenu.Root>
-									{:else if r.failed}
-										<button
-											class="d-btn d-sm d-f"
-											type="button"
-											disabled={busy}
-											onclick={() => submitTransition(r.id, nextForFail(r.status))}
-											use:press
-										>
-											{nextForFail(r.status) === 'out_for_delivery'
-												? 'إعادة المحاولة'
-												: statusLabel(nextForFail(r.status))}
-										</button>
-									{:else}
+										{#if r.unassigned}
+											<DropdownMenu.Root>
+												<DropdownMenu.Trigger class="d-btn d-sm d-a" disabled={busy}>
+													تعيين
+												</DropdownMenu.Trigger>
+												<DropdownMenu.Portal>
+													<DropdownMenu.Content class="d-menu" sideOffset={2} align="start">
+														<DropdownMenu.Group>
+															<DropdownMenu.GroupHeading class="d-mh">
+																اختر المندوب
+															</DropdownMenu.GroupHeading>
+															{#each data.board.couriers.filter((c) => c.status !== 'offline') as c (c.id)}
+																<DropdownMenu.Item
+																	class="d-mi"
+																	disabled={c.load >= c.capacity}
+																	onSelect={() => submitTransition(r.id, 'out_for_delivery', c.id)}
+																>
+																	<span>{c.name}</span>
+																	<span class="d-mm"><bdi>{c.load}/{c.capacity}</bdi></span>
+																</DropdownMenu.Item>
+															{/each}
+														</DropdownMenu.Group>
+													</DropdownMenu.Content>
+												</DropdownMenu.Portal>
+											</DropdownMenu.Root>
+										{:else if r.failed}
+											<button
+												class="d-btn d-sm d-f"
+												type="button"
+												disabled={busy}
+												onclick={() => submitTransition(r.id, nextForFail(r.status))}
+												use:press
+											>
+												{nextForFail(r.status) === 'out_for_delivery'
+													? 'إعادة المحاولة'
+													: statusLabel(nextForFail(r.status))}
+											</button>
+										{:else}
+											<a
+												class="d-btn d-sm"
+												href={resolve('/shipment/[code]', { code: r.code })}
+												use:press
+											>
+												تتبع
+											</a>
+										{/if}
 										<a
 											class="d-btn d-sm"
 											href={resolve('/shipment/[code]', { code: r.code })}
 											use:press
 										>
-											تتبع
+											تفاصيل
 										</a>
-									{/if}
-									<a
-										class="d-btn d-sm"
-										href={resolve('/shipment/[code]', { code: r.code })}
-										use:press
-									>
-										تفاصيل
-									</a>
-								</td>
-							</tr>
-						{:else}
-							<tr class="d-empty"><td colspan="8">لا توجد شحنات مطابقة.</td></tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		</section>
+									</td>
+								</tr>
+							{:else}
+								<tr class="d-empty"><td colspan="8">لا توجد شحنات مطابقة.</td></tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</section>
 
-		<div class="d-bar" aria-label="حالة اللوحة واختصاراتها">
-			<span>عرض {formatNumber(shown.length)} من {formatNumber(rows.length)}</span>
-			<span class="d-sep">·</span>
-			<span>{data.board.branchName}</span>
-			<span class="d-keys">
-				<kbd>Esc</kbd> إغلاق
-				<kbd>Ctrl K</kbd> بحث
-			</span>
+			<div class="d-bar" aria-label="حالة اللوحة واختصاراتها">
+				<span>عرض {formatNumber(shown.length)} من {formatNumber(rows.length)}</span>
+				<span class="d-sep">·</span>
+				<span>{data.board.branchName}</span>
+				<span class="d-keys">
+					<kbd>Esc</kbd> إغلاق
+					<kbd>Ctrl K</kbd> بحث
+				</span>
+			</div>
 		</div>
-	</div>
 	{/if}
 </AppShell>
 
@@ -891,6 +987,10 @@
 	.d-flag.fail {
 		color: var(--st-fail-tx);
 		border-color: var(--st-fail);
+	}
+	.d-flag.alert {
+		color: var(--accent);
+		border-color: var(--accent);
 	}
 	@media (max-width: 1100px) {
 		.d-kpis {

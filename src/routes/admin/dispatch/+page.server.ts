@@ -4,6 +4,7 @@ import { actorFrom, appDb, failFromError, str } from '#lib/server/web.ts';
 import { getDispatchBoard } from '#lib/server/services/reports.ts';
 import { assignCourierToShipment, transitionShipment } from '#lib/server/services/shipments.ts';
 import { getShipmentDetailPayload } from '#lib/server/services/shipment-detail.ts';
+import { clearEscalation, escalateShipment } from '#lib/server/services/escalations.ts';
 import {
 	DISPATCH_COLUMNS,
 	allowedTransitions,
@@ -27,6 +28,41 @@ function pickCourier(
 }
 
 export const actions: Actions = {
+	/** تصعيد: flags the row for the branch manager with the reason the operator picked. */
+	escalate: async ({ request, locals }) => {
+		const form = await request.formData();
+		const shipmentId = str(form, 'shipmentId');
+		const reason = str(form, 'reason');
+		if (!shipmentId || !reason) {
+			return fail(400, { error: 'اختر الشحنة والسبب.', code: 'bad_request' });
+		}
+		try {
+			await escalateShipment(appDb(), {
+				shipmentId,
+				reason,
+				note: str(form, 'note'),
+				actor: actorFrom(locals.profile!, request)
+			});
+			return { escalated: shipmentId };
+		} catch (error) {
+			return failFromError(error);
+		}
+	},
+	clearEscalation: async ({ request, locals }) => {
+		const form = await request.formData();
+		const shipmentId = str(form, 'shipmentId');
+		if (!shipmentId) return fail(400, { error: 'لا يوجد رقم شحنة.', code: 'bad_request' });
+		try {
+			await clearEscalation(appDb(), {
+				shipmentId,
+				note: str(form, 'note'),
+				actor: actorFrom(locals.profile!, request)
+			});
+			return { cleared: shipmentId };
+		} catch (error) {
+			return failFromError(error);
+		}
+	},
 	/** The board's in-place detail: the same payload the shipment page renders, by code. */
 	detail: async ({ request }) => {
 		const code = str(await request.formData(), 'code');

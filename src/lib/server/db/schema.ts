@@ -131,6 +131,23 @@ export const shipments = sqliteTable('shipments', {
 	updatedAt: integer('updated_at').notNull()
 });
 
+/**
+ * An escalation is a flag an operator puts on a shipment for the branch manager, with the
+ * reason they picked. It is not a status: the shipment keeps its stage, and the board lifts
+ * the row until someone clears the flag. Cleared rows stay for the record.
+ */
+export const shipmentEscalations = sqliteTable('shipment_escalations', {
+	id: text('id').primaryKey(),
+	shipmentId: text('shipment_id').notNull(),
+	reason: text('reason').notNull(),
+	note: text('note').notNull().default(''),
+	escalatedBy: text('escalated_by').notNull(),
+	escalatedAt: integer('escalated_at').notNull(),
+	clearedBy: text('cleared_by'),
+	clearedAt: integer('cleared_at'),
+	clearedNote: text('cleared_note').notNull().default('')
+});
+
 export const shipmentEvents = sqliteTable('shipment_events', {
 	id: text('id').primaryKey(),
 	shipmentId: text('shipment_id').notNull(),

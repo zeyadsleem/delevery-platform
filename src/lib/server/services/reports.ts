@@ -36,6 +36,7 @@ import {
 	type AccountBalance,
 	type TrialTotals
 } from '../domain/ledger';
+import { openEscalations } from './escalations';
 import {
 	DISPATCH_COLUMNS,
 	dispatchColumnFor,
@@ -353,6 +354,9 @@ export type DispatchCard = {
 	failureReason: string;
 	ageMs: number;
 	createdAt: number;
+	escalated: boolean;
+	escalationReason: string;
+	escalationNote: string;
 };
 
 export type DispatchColumnView = {
@@ -411,6 +415,7 @@ export async function getDispatchBoard(db: Db, branchId?: string | null): Promis
 		.orderBy(desc(shipments.createdAt))
 		.limit(500);
 
+	const escalations = await openEscalations(db);
 	const cards: DispatchCard[] = rows.map((r) => {
 		const status = isShipmentStatus(r.shipment.status) ? r.shipment.status : 'registered';
 		return {
@@ -426,12 +431,19 @@ export async function getDispatchBoard(db: Db, branchId?: string | null): Promis
 			courierName: r.courierName ?? '',
 			failureReason: r.shipment.failureReason ?? '',
 			ageMs: Math.max(0, now - r.shipment.createdAt),
-			createdAt: r.shipment.createdAt
+			createdAt: r.shipment.createdAt,
+			escalated: escalations.has(r.shipment.id),
+			escalationReason: escalations.get(r.shipment.id)?.label ?? '',
+			escalationNote: escalations.get(r.shipment.id)?.note ?? ''
 		};
 	});
 
 	const columns: DispatchColumnView[] = DISPATCH_COLUMNS.map((col) => {
-		const own = cards.filter((c) => dispatchColumnFor(c.status) === col.key);
+		// An escalated row is a row the manager has been asked about, so it goes above the rest of
+		// its column and stays there until the flag is cleared; the query already ordered by age.
+		const own = cards
+			.filter((c) => dispatchColumnFor(c.status) === col.key)
+			.sort((a, b) => Number(b.escalated) - Number(a.escalated));
 		return {
 			key: col.key,
 			title: col.title,
