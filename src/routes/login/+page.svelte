@@ -385,7 +385,7 @@
 		</div>
 		<div style="position:relative">
 			<div style="font-size:30px;font-weight:600;line-height:1.4;max-width:19ch">
-				كل شحنة على الخريطة، وكل دينار في قيد.
+				كل شحنة على الخريطة، وكل جنيه في قيد.
 			</div>
 			<div
 				style="font-size:13px;color:rgba(255,255,255,.66);margin-top:10px;max-width:34ch;line-height:1.7"

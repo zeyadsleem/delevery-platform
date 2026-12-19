@@ -247,7 +247,7 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 			.from(areas)
 			.innerJoin(rateCards, eq(rateCards.areaId, areas.id))
 			.orderBy(asc(areas.id));
-		return c.json({ currency: 'IQD', areas: rows });
+		return c.json({ currency: 'EGP', areas: rows });
 	});
 
 	app.post('/v1/quotes', requireScope('quotes:read'), async (c) => {
@@ -275,7 +275,7 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 		if (!row) throw new ServiceError('المنطقة غير موجودة', 'area_not_found', 404);
 		const quote = calculateQuote({ rate: row.rate, codAmount, weightGrams });
 		return c.json({
-			currency: 'IQD',
+			currency: 'EGP',
 			area: { id: row.area.id, name: row.area.name, city: row.area.city },
 			rate: {
 				baseFee: row.rate.baseFee,

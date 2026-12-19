@@ -68,8 +68,8 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			managerName: 'مريم عبد الرزاق',
 			phone: '0100 123 4567',
 			address: 'شارع عباس العقاد، مدينة نصر، القاهرة',
-			lat: 30.0511,
-			lng: 31.3656,
+			lat: 30.0545,
+			lng: 31.3374,
 			createdAt: now - 300 * DAY_MS
 		},
 		{
@@ -80,8 +80,8 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			managerName: 'عمر خالد',
 			phone: '0100 123 4568',
 			address: 'شارع التحرير، الدقي، الجيزة',
-			lat: 30.091,
-			lng: 31.34,
+			lat: 30.0384,
+			lng: 31.2006,
 			createdAt: now - 300 * DAY_MS
 		},
 		{
@@ -92,8 +92,8 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			managerName: 'سيف الدين هادي',
 			phone: '0100 123 4569',
 			address: 'شارع طلعت حرب، وسط البلد، القاهرة',
-			lat: 30.038,
-			lng: 31.211,
+			lat: 30.0459,
+			lng: 31.241,
 			createdAt: now - 300 * DAY_MS
 		},
 		{
@@ -104,8 +104,8 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			managerName: 'أحمد فاضل',
 			phone: '0100 123 4570',
 			address: 'شارع فوزي معاذ، سموحة، الإسكندرية',
-			lat: 30.056,
-			lng: 31.2,
+			lat: 31.2156,
+			lng: 29.9448,
 			createdAt: now - 300 * DAY_MS
 		},
 		{
@@ -116,8 +116,8 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			managerName: 'حسام الدين جبار',
 			phone: '0100 123 4571',
 			address: 'شارع البحر، المحلة الكبرى، الغربية',
-			lat: 30.0444,
-			lng: 31.2357,
+			lat: 30.9706,
+			lng: 31.1663,
 			createdAt: now - 300 * DAY_MS
 		},
 		{
@@ -128,8 +128,8 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			managerName: 'علي جاسم',
 			phone: '0100 123 4572',
 			address: 'شارع الهرم، الجيزة',
-			lat: 30.098,
-			lng: 31.244,
+			lat: 29.995,
+			lng: 31.145,
 			createdAt: now - 300 * DAY_MS
 		},
 		{
@@ -140,8 +140,8 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			managerName: 'حيدر عباس',
 			phone: '0100 123 4573',
 			address: 'شارع البيطاش، العجمي، الإسكندرية',
-			lat: 31.216,
-			lng: 29.945,
+			lat: 31.133,
+			lng: 29.829,
 			createdAt: now - 300 * DAY_MS
 		}
 	];
@@ -168,8 +168,8 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			name: 'مدينة نصر',
 			city: 'القاهرة',
 			branchId: 'br_krd',
-			lat: 31.22,
-			lng: 29.94,
+			lat: 30.058,
+			lng: 31.33,
 			baseFee: 45,
 			codFeeBps: 100,
 			returnFee: 25,
@@ -180,8 +180,8 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			name: 'مصر الجديدة',
 			city: 'القاهرة',
 			branchId: 'br_krd',
-			lat: 30.97,
-			lng: 31.166,
+			lat: 30.09,
+			lng: 31.32,
 			baseFee: 50,
 			codFeeBps: 100,
 			returnFee: 25,
@@ -190,10 +190,10 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		{
 			id: 'ar_mns',
 			name: 'الدقي',
-			city: 'القاهرة',
+			city: 'الجيزة',
 			branchId: 'br_mns',
-			lat: 30.786,
-			lng: 31.0,
+			lat: 30.038,
+			lng: 31.201,
 			baseFee: 45,
 			codFeeBps: 100,
 			returnFee: 25,
@@ -202,22 +202,22 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		{
 			id: 'ar_yrm',
 			name: 'المهندسين',
-			city: 'القاهرة',
+			city: 'الجيزة',
 			branchId: 'br_mns',
-			lat: 29.976,
-			lng: 31.169,
-			baseFee: 6000,
+			lat: 30.056,
+			lng: 31.2,
+			baseFee: 55,
 			codFeeBps: 100,
-			returnFee: 25,
-			extraKgFee: 5
+			returnFee: 30,
+			extraKgFee: 6
 		},
 		{
 			id: 'ar_adm',
 			name: 'وسط البلد',
 			city: 'القاهرة',
 			branchId: 'br_adm',
-			lat: 31.13,
-			lng: 29.79,
+			lat: 30.045,
+			lng: 31.24,
 			baseFee: 45,
 			codFeeBps: 100,
 			returnFee: 25,
@@ -228,9 +228,9 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			name: 'شبرا',
 			city: 'القاهرة',
 			branchId: 'br_adm',
-			lat: 33.3942,
-			lng: 44.3861,
-			baseFee: 6000,
+			lat: 30.09,
+			lng: 31.245,
+			baseFee: 50,
 			codFeeBps: 100,
 			returnFee: 25,
 			extraKgFee: 5
@@ -238,74 +238,74 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		{
 			id: 'ar_dor',
 			name: 'سموحة',
-			city: 'القاهرة',
+			city: 'الإسكندرية',
 			branchId: 'br_dor',
-			lat: 33.2744,
-			lng: 44.4155,
+			lat: 31.216,
+			lng: 29.945,
 			baseFee: 50,
 			codFeeBps: 100,
-			returnFee: 25,
-			extraKgFee: 5
+			returnFee: 30,
+			extraKgFee: 6
 		},
 		{
 			id: 'ar_rsh',
 			name: 'سيدي جابر',
-			city: 'القاهرة',
+			city: 'الإسكندرية',
 			branchId: 'br_dor',
-			lat: 33.2641,
-			lng: 44.3921,
-			baseFee: 6000,
+			lat: 31.219,
+			lng: 29.942,
+			baseFee: 50,
 			codFeeBps: 100,
-			returnFee: 25,
-			extraKgFee: 5
+			returnFee: 30,
+			extraKgFee: 6
 		},
 		{
 			id: 'ar_kdh',
 			name: 'المحلة الكبرى',
-			city: 'القاهرة',
+			city: 'الغربية',
 			branchId: 'br_kdh',
-			lat: 33.3795,
-			lng: 44.3432,
-			baseFee: 45,
+			lat: 30.97,
+			lng: 31.166,
+			baseFee: 55,
 			codFeeBps: 100,
-			returnFee: 25,
-			extraKgFee: 5
+			returnFee: 30,
+			extraKgFee: 6
 		},
 		{
 			id: 'ar_shl',
 			name: 'طنطا',
-			city: 'القاهرة',
+			city: 'الغربية',
 			branchId: 'br_kdh',
-			lat: 33.3611,
-			lng: 44.3212,
-			baseFee: 6000,
+			lat: 30.788,
+			lng: 31.0,
+			baseFee: 60,
 			codFeeBps: 100,
-			returnFee: 25,
-			extraKgFee: 5
+			returnFee: 35,
+			extraKgFee: 7
 		},
 		{
 			id: 'ar_bsr',
 			name: 'الهرم',
 			city: 'الجيزة',
 			branchId: 'br_bsr',
-			lat: 30.5085,
-			lng: 47.7804,
-			baseFee: 7000,
+			lat: 29.995,
+			lng: 31.145,
+			baseFee: 55,
 			codFeeBps: 150,
-			returnFee: 4000,
-			extraKgFee: 1500
+			returnFee: 30,
+			extraKgFee: 6
 		},
 		{
 			id: 'ar_njf',
 			name: 'العجمي',
 			city: 'الإسكندرية',
 			branchId: 'br_njf',
-			lat: 32.0259,
-			lng: 44.3466,
-			baseFee: 7000,
+			lat: 31.133,
+			lng: 29.829,
+			baseFee: 60,
 			codFeeBps: 150,
-			returnFee: 4000,
-			extraKgFee: 1500
+			returnFee: 35,
+			extraKgFee: 7
 		}
 	];
 	await insertRows(
@@ -349,9 +349,9 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			vehicle: 'دراجة نارية',
 			capacity: 40,
 			status: 'available',
-			lat: 33.304,
-			lng: 44.418,
-			zone: 'الكرادة والجادرية',
+			lat: 30.0572,
+			lng: 31.3321,
+			zone: 'مدينة نصر',
 			lastPingAt: now - 2 * MINUTE_MS,
 			createdAt: now - 200 * DAY_MS
 		},
@@ -364,9 +364,9 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			vehicle: 'دراجة نارية',
 			capacity: 40,
 			status: 'busy',
-			lat: 33.297,
-			lng: 44.426,
-			zone: 'الكرادة',
+			lat: 30.089,
+			lng: 31.318,
+			zone: 'مصر الجديدة',
 			lastPingAt: now - 4 * MINUTE_MS,
 			createdAt: now - 190 * DAY_MS
 		},
@@ -379,10 +379,10 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			vehicle: 'دراجة نارية',
 			capacity: 30,
 			status: 'available',
-			lat: 33.316,
-			lng: 44.341,
-			zone: 'المنصور واليرموك',
-			lastPingAt: now - 3 * MINUTE_MS,
+			lat: 30.0377,
+			lng: 31.2025,
+			zone: 'الدقي',
+			lastPingAt: now - 6 * MINUTE_MS,
 			createdAt: now - 180 * DAY_MS
 		},
 		{
@@ -394,10 +394,10 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			vehicle: 'سيارة',
 			capacity: 35,
 			status: 'busy',
-			lat: 33.381,
-			lng: 44.366,
-			zone: 'الأعظمية والصليخ',
-			lastPingAt: now - 5 * MINUTE_MS,
+			lat: 30.0462,
+			lng: 31.2415,
+			zone: 'وسط البلد',
+			lastPingAt: now - 3 * MINUTE_MS,
 			createdAt: now - 170 * DAY_MS
 		},
 		{
@@ -409,10 +409,10 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			vehicle: 'دراجة نارية',
 			capacity: 30,
 			status: 'available',
-			lat: 33.276,
-			lng: 44.413,
-			zone: 'الدورة والرشيد',
-			lastPingAt: now - 6 * MINUTE_MS,
+			lat: 31.2158,
+			lng: 29.9465,
+			zone: 'سموحة',
+			lastPingAt: now - 5 * MINUTE_MS,
 			createdAt: now - 160 * DAY_MS
 		},
 		{
@@ -424,10 +424,10 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			vehicle: 'دراجة نارية',
 			capacity: 30,
 			status: 'available',
-			lat: 33.378,
-			lng: 44.345,
-			zone: 'الكاظمية والشعلة',
-			lastPingAt: now - 2 * MINUTE_MS,
+			lat: 30.9712,
+			lng: 31.1655,
+			zone: 'المحلة الكبرى',
+			lastPingAt: now - 7 * MINUTE_MS,
 			createdAt: now - 150 * DAY_MS
 		},
 		{
@@ -439,10 +439,10 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			vehicle: 'سيارة',
 			capacity: 40,
 			status: 'available',
-			lat: 30.51,
-			lng: 47.78,
-			zone: 'الجيزة',
-			lastPingAt: now - 4 * MINUTE_MS,
+			lat: 29.9948,
+			lng: 31.147,
+			zone: 'الهرم',
+			lastPingAt: now - 8 * HOUR_MS,
 			createdAt: now - 140 * DAY_MS
 		},
 		{
@@ -454,10 +454,10 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 			vehicle: 'سيارة',
 			capacity: 35,
 			status: 'available',
-			lat: 32.028,
-			lng: 44.344,
-			zone: 'الإسكندرية',
-			lastPingAt: now - 3 * MINUTE_MS,
+			lat: 0,
+			lng: 0,
+			zone: 'العجمي',
+			lastPingAt: now - 26 * HOUR_MS,
 			createdAt: now - 130 * DAY_MS
 		}
 	];
