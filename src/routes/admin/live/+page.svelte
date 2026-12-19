@@ -62,19 +62,19 @@
 			key: 'cairo',
 			label: 'القاهرة والجيزة',
 			cities: ['القاهرة', 'الجيزة'],
-			frame: { minLat: 29.93, maxLat: 30.14, minLng: 31.10, maxLng: 31.40 }
+			frame: { minLat: 29.93, maxLat: 30.14, minLng: 31.1, maxLng: 31.4 }
 		},
 		{
 			key: 'alex',
 			label: 'الإسكندرية',
 			cities: ['الإسكندرية'],
-			frame: { minLat: 31.10, maxLat: 31.29, minLng: 29.78, maxLng: 30.00 }
+			frame: { minLat: 31.1, maxLat: 31.29, minLng: 29.78, maxLng: 30.0 }
 		},
 		{
 			key: 'delta',
 			label: 'الدلتا',
 			cities: ['الغربية'],
-			frame: { minLat: 30.72, maxLat: 31.03, minLng: 30.90, maxLng: 31.26 }
+			frame: { minLat: 30.72, maxLat: 31.03, minLng: 30.9, maxLng: 31.26 }
 		}
 	];
 	const ZOOMS = [1, 1.6, 2.6, 4.2];
@@ -144,9 +144,7 @@
 	const current = $derived(REGIONS.find((r) => r.key === region)!);
 	const inRegion = $derived(all.filter((p) => p.region === region && matches(p)));
 	const elsewhere = $derived(all.filter((p) => p.region !== region && matches(p)));
-	const labels = $derived(
-		data.board.areaLabels.filter((a) => current.cities.includes(a.city))
-	);
+	const labels = $derived(data.board.areaLabels.filter((a) => current.cities.includes(a.city)));
 
 	/* The default view is the region's own couriers and area labels, so a few */
 	/* hundred metres is a visible distance rather than a pixel.               */
@@ -241,7 +239,6 @@
 			};
 		});
 	});
-	const openMembers = $derived(clusters.find((c) => c.key === openCluster)?.list ?? []);
 
 	function zoomIn(at?: { lat: number; lng: number }) {
 		if (at) center = at;
@@ -262,12 +259,8 @@
 	}
 
 	/* Counts that read as "on the road" never include a stale position. */
-	const liveOnRoute = $derived(
-		inRegion.filter((p) => p.gps === 'live' && p.open > 0).length
-	);
-	const staleOnRoute = $derived(
-		inRegion.filter((p) => p.gps === 'stale' && p.open > 0).length
-	);
+	const liveOnRoute = $derived(inRegion.filter((p) => p.gps === 'live' && p.open > 0).length);
+	const staleOnRoute = $derived(inRegion.filter((p) => p.gps === 'stale' && p.open > 0).length);
 	const noPosition = $derived(inRegion.filter((p) => p.gps === 'none').length);
 	const regionCustody = $derived(inRegion.reduce((sum, p) => sum + p.custody, 0));
 	const lateShipments = $derived(inRegion.reduce((n, p) => n + p.late, 0));
@@ -358,9 +351,7 @@
 				</span>
 			{/if}
 			<span class="m-sub">
-				آخر تحديث {relativeAge(data.board.lastUpdatedAt, now)}{refreshing
-					? ' · جارٍ التحديث…'
-					: ''}
+				آخر تحديث {relativeAge(data.board.lastUpdatedAt, now)}{refreshing ? ' · جارٍ التحديث…' : ''}
 			</span>
 			<div class="m-acts">
 				<ToggleGroup.Root
@@ -374,9 +365,9 @@
 				>
 					{#each REGIONS as r (r.key)}
 						<ToggleGroup.Item value={r.key} class="m-chip">
-							{r.label}<span class="m-c">{formatNumber(
-									all.filter((p) => p.region === r.key).length
-								)}</span>
+							{r.label}<span class="m-c">
+								{formatNumber(all.filter((p) => p.region === r.key).length)}
+							</span>
 						</ToggleGroup.Item>
 					{/each}
 				</ToggleGroup.Root>
@@ -490,16 +481,20 @@
 						onclick={zoomOut}
 						disabled={zoom === 0}
 						aria-label="تصغير"
-						use:press>−</button
+						use:press
 					>
+						−
+					</button>
 					<button
 						type="button"
 						class="m-zb"
 						onclick={() => zoomIn()}
 						disabled={zoom === ZOOMS.length - 1}
 						aria-label="تكبير"
-						use:press>+</button
+						use:press
 					>
+						+
+					</button>
 				</div>
 
 				<div class="m-scale" aria-hidden="true">
@@ -585,8 +580,8 @@
 
 				{#if offFrame.length > 0}
 					<div class="m-note">
-						{formatNumber(offFrame.length)} مناديب في هذه المنطقة خارج الإطار الحالي —
-						موجودون في الطابور باسم منطقتهم.
+						{formatNumber(offFrame.length)} مناديب في هذه المنطقة خارج الإطار الحالي — موجودون في الطابور
+						باسم منطقتهم.
 					</div>
 				{/if}
 

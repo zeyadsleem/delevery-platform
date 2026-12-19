@@ -24,7 +24,8 @@ for (const theme of ['light', 'dark'] as const) {
 		await expect(pins.first()).toBeVisible();
 		const states = await page.evaluate(() =>
 			[...document.querySelectorAll('.m-pin')].map(
-				(el) => (el as HTMLElement).className.match(/m-(live|stale|none|mixed)\b/)?.[1] ?? 'unstated'
+				(el) =>
+					(el as HTMLElement).className.match(/m-(live|stale|none|mixed)\b/)?.[1] ?? 'unstated'
 			)
 		);
 		expect(states.length).toBeGreaterThan(0);
@@ -104,9 +105,7 @@ test('live map: the custody total is the sum of the rows beside it', async ({ pa
 
 	const total = await page.locator('.m-cust .m-mono').innerText();
 	const rows = await page.locator('.m-cr .m-cr-cash').allInnerTexts();
-	const sum = rows
-		.map((t) => Number(t.replace(/[^\d]/g, '')))
-		.reduce((a, b) => a + b, 0);
+	const sum = rows.map((t) => Number(t.replace(/[^\d]/g, ''))).reduce((a, b) => a + b, 0);
 	const shown = Number(total.replace(/[^\d]/g, ''));
 	expect(shown).toBe(sum);
 	expect(shown).toBeGreaterThan(0);
