@@ -338,6 +338,13 @@ export type PostJournalInput = {
  */
 export type JournalStatements = Parameters<Db['batch']>[0];
 
+/** Rows grouped so no statement exceeds D1's 100 bound parameters. */
+function chunked<T>(rows: T[], perStatement: number): T[][] {
+	const chunks: T[][] = [];
+	for (let i = 0; i < rows.length; i += perStatement) chunks.push(rows.slice(i, i + perStatement));
+	return chunks;
+}
+
 export function journalStatements(
 	db: Db,
 	input: PostJournalInput
@@ -365,7 +372,11 @@ export function journalStatements(
 				postedBy: input.postedBy ?? 'system',
 				createdAt: Date.now()
 			}),
-			db.insert(journalLines).values(
+			// Chunked for the same reason settlement lines are: D1 allows 100 bound parameters per
+			// statement and a line carries 8, so 12 lines per statement (100 / 8) is the ceiling.
+			// Today's builders produce two to four lines, but a builder that scales with the data
+			// must not be able to turn an entry into a 500.
+			...chunked(
 				input.lines.map((l) => ({
 					entryId: id,
 					accountCode: l.accountCode,
@@ -375,8 +386,9 @@ export function journalStatements(
 					branchId: l.branchId ?? input.branchId ?? null,
 					partyType: l.partyType ?? null,
 					partyId: l.partyId ?? null
-				}))
-			)
+				})),
+				12
+			).map((chunk) => db.insert(journalLines).values(chunk))
 		] as unknown as JournalStatements
 	};
 }

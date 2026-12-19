@@ -20,15 +20,27 @@ export async function ensureSchema(d1: D1Database): Promise<void> {
 	await d1
 		.prepare('CREATE TABLE IF NOT EXISTS __meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
 		.run();
+	// EVERYTHING IN THIS BLOCK RUNS ON EVERY BOOT, so everything in it has to be idempotent:
+	// CREATE ... IF NOT EXISTS and nothing else. An ALTER TABLE or a backfill put in here works
+	// once and then fails every boot after it. Add columns and backfills below, behind the version
+	// check, where they run when the version moves and never again.
+	//
+	// The idempotent DDL runs on every boot, not behind the version check. CREATE TABLE IF NOT
+	// EXISTS cannot be wrong, and gating it meant a database whose stored version matched while its
+	// tables did not was silently left broken: the app reported itself current while every query
+	// against a table the code believes it created failed with "no such table". That happened on a
+	// database carried across branches, and one batch of no-op statements removes the class.
+	await d1.batch(DDL_STATEMENTS.map((statement) => d1.prepare(idempotent(statement))));
+
+	// Only the version write is gated now; everything above is safe to repeat on every boot.
 	const row = await d1
 		.prepare('SELECT value FROM __meta WHERE key = ?')
 		.bind('schema_version')
 		.first<{ value: string }>();
 	if (row?.value === SCHEMA_VERSION) return;
-
-	await d1.batch(DDL_STATEMENTS.map((statement) => d1.prepare(idempotent(statement))));
-	// Columns added to a table after it shipped: the statements above only create, so an existing
-	// database needs the column added once. The pragma is what makes this safe on every boot.
+	// Columns added to a table after it shipped go here, behind the version check, so they run when
+	// the version moves. The pragma keeps the ALTER safe if a database has the column but not the
+	// version, which is the state a branch switch leaves behind.
 	const cols = await d1.prepare("PRAGMA table_info('notifications')").all<{ name: string }>();
 	if (!(cols.results ?? []).some((c) => c.name === 'read_at')) {
 		await d1.prepare('ALTER TABLE notifications ADD COLUMN read_at integer').run();
