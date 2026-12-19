@@ -7,10 +7,10 @@
 </script>
 
 <svelte:head>
-	<title>الفلوس والقيود · شركة النور للتوصيل</title>
+	<title>اليوم في الشبكة · شركة النور للتوصيل</title>
 </svelte:head>
 
-<AppShell title="الفلوس والقيود" crumb="المال · الدفتر" active="dashboard">
+<AppShell title="اليوم في الشبكة" crumb="المال · الدفتر" active="dashboard">
 	<MoneyBoard
 		data={data.money}
 		title="اليوم في الشبكة"
