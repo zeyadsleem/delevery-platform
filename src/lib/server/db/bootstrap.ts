@@ -5,7 +5,7 @@ import { DDL_STATEMENTS } from './ddl';
 import { shipments } from './schema';
 import { seedDatabase } from './seed';
 
-const SCHEMA_VERSION = '1';
+const SCHEMA_VERSION = '2';
 
 let bootstrapPromise: Promise<void> | null = null;
 

@@ -9,7 +9,13 @@ import {
 	TransitionError,
 	type ShipmentStatus
 } from '#lib/domain/state-machine.ts';
-import { buildSettlementLines, LedgerError, validateJournalLines, type DraftLine } from './ledger';
+import {
+	buildSettlementLines,
+	LedgerError,
+	postJournal,
+	validateJournalLines,
+	type DraftLine
+} from './ledger';
 
 const rate: RateCardInput = {
 	baseFee: 5000,
@@ -144,5 +150,58 @@ describe('validateJournalLines', () => {
 		});
 		expect(lines.length).toBeGreaterThanOrEqual(2);
 		expect(validateJournalLines(lines)).toBe(50000);
+	});
+});
+
+describe('postJournal atomicity', () => {
+	const lines: DraftLine[] = [
+		{ accountCode: '1020', debit: 5000, credit: 0 },
+		{ accountCode: '2050', debit: 0, credit: 5000 }
+	];
+
+	function stubDb(batch: (statements: unknown[]) => Promise<unknown>) {
+		return {
+			select: () => ({ from: () => Promise.resolve([{ n: 0 }]) }),
+			insert: () => ({ values: () => ({ __statement: true }) }),
+			batch
+		} as unknown as Parameters<typeof postJournal>[0];
+	}
+
+	it('writes the entry and its lines in one batch, never as separate statements', async () => {
+		let batches = 0;
+		let statements = 0;
+		const db = stubDb((s) => {
+			batches += 1;
+			statements = s.length;
+			return Promise.resolve([]);
+		});
+		const out = await postJournal(db, {
+			description: 'تسليم شحنة',
+			refType: 'shipment_delivery',
+			refId: 'sh_test',
+			lines
+		});
+		expect(batches).toBe(1);
+		expect(statements).toBe(2);
+		expect(out.entryNo).toBe('JE-000001');
+		expect(out.total).toBe(5000);
+	});
+
+	it('reports a second entry for the same document as a conflict, not a crash', async () => {
+		const db = stubDb(() =>
+			Promise.reject(
+				new Error(
+					'D1_ERROR: UNIQUE constraint failed: journal_entries.ref_type, journal_entries.ref_id'
+				)
+			)
+		);
+		await expect(
+			postJournal(db, {
+				description: 'تسليم شحنة',
+				refType: 'shipment_delivery',
+				refId: 'sh_test',
+				lines
+			})
+		).rejects.toMatchObject({ code: 'duplicate_document' });
 	});
 });

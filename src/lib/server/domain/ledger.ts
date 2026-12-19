@@ -338,31 +338,52 @@ export async function postJournal(
 	const entryNo = `JE-${String(Number(n) + 1).padStart(6, '0')}`;
 	const id = `je_${crypto.randomUUID()}`;
 	const postedAt = input.postedAt ?? Date.now();
-	await db.insert(journalEntries).values({
-		id,
-		entryNo,
-		description: input.description,
-		refType: input.refType,
-		refId: input.refId ?? null,
-		branchId: input.branchId ?? null,
-		memo: input.memo ?? '',
-		postedAt,
-		postedBy: input.postedBy ?? 'system',
-		createdAt: Date.now()
-	});
-	await db.insert(journalLines).values(
-		input.lines.map((l) => ({
-			entryId: id,
-			accountCode: l.accountCode,
-			debit: l.debit,
-			credit: l.credit,
-			memo: l.memo ?? '',
-			branchId: l.branchId ?? input.branchId ?? null,
-			partyType: l.partyType ?? null,
-			partyId: l.partyId ?? null
-		}))
-	);
+	// One batch is one D1 transaction: the entry and its lines land together or not at all,
+	// so a failure can never leave a header with no lines or lines with no header.
+	try {
+		await db.batch([
+			db.insert(journalEntries).values({
+				id,
+				entryNo,
+				description: input.description,
+				refType: input.refType,
+				refId: input.refId ?? null,
+				branchId: input.branchId ?? null,
+				memo: input.memo ?? '',
+				postedAt,
+				postedBy: input.postedBy ?? 'system',
+				createdAt: Date.now()
+			}),
+			db.insert(journalLines).values(
+				input.lines.map((l) => ({
+					entryId: id,
+					accountCode: l.accountCode,
+					debit: l.debit,
+					credit: l.credit,
+					memo: l.memo ?? '',
+					branchId: l.branchId ?? input.branchId ?? null,
+					partyType: l.partyType ?? null,
+					partyId: l.partyId ?? null
+				}))
+			)
+		]);
+	} catch (error) {
+		// The storage layer refuses a second entry for the same document; a double submit
+		// has to read as a conflict, not as a crash.
+		if (isDuplicateDocument(error)) {
+			throw new LedgerError('تم ترحيل قيد لهذه العملية بالفعل', 'duplicate_document');
+		}
+		throw error;
+	}
 	return { id, entryNo, total };
+}
+
+/** A unique-index violation on the document reference (ref_type + ref_id). */
+function isDuplicateDocument(error: unknown): boolean {
+	const cause = error instanceof Error ? error.cause : undefined;
+	const causeText = cause instanceof Error ? cause.message : typeof cause === 'string' ? cause : '';
+	const text = error instanceof Error ? `${error.message} ${causeText}` : String(error);
+	return /UNIQUE|constraint/i.test(text) && /journal_entries/i.test(text);
 }
 
 export type AccountBalance = {
