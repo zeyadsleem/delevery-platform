@@ -10,7 +10,7 @@
 
 	import type { ShipmentDetailData } from './shipment-detail-payload.ts';
 
-	let { data }: { data: ShipmentDetailData } = $props();
+	let { data, onBack }: { data: ShipmentDetailData; onBack?: () => void } = $props();
 	const detail = $derived(data.detail);
 	const s = $derived(detail.shipment);
 	const recomputed = $derived(data.recomputed);
@@ -90,7 +90,11 @@
 			<a class="s-btn" href={resolve('/shipment/[code]/waybill', { code: s.code })} use:press>
 				طباعة بوليصة
 			</a>
-			<a class="s-btn" href={resolve('/admin/dispatch')} use:press>إلى اللوحة</a>
+				{#if onBack}
+					<button class="s-btn" type="button" onclick={onBack} use:press>إلى اللوحة</button>
+				{:else}
+					<a class="s-btn" href={resolve('/admin/dispatch')} use:press>إلى اللوحة</a>
+				{/if}
 		</div>
 	</div>
 

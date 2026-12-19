@@ -30,6 +30,8 @@
 		type ShipmentStatus
 	} from '#lib/domain/state-machine.ts';
 	import { formatNumber } from '#lib/format.ts';
+	import ShipmentDetail from '#lib/components/console/ShipmentDetail.svelte';
+	import type { ShipmentDetailData } from '#lib/components/console/shipment-detail-payload.ts';
 	import { countTo, enter, press } from '#lib/motion.ts';
 
 	let { data }: PageProps = $props();
@@ -207,6 +209,26 @@
 		{ value: '', label: 'كل الفروع' },
 		...data.board.branches.map((b) => ({ value: b.id, label: `${b.city} · ${b.name}` }))
 	]);
+	/** The detail opens in place; a narrow viewport keeps the anchor and gets the page. */
+	let picked = $state<ShipmentDetailData | null>(null);
+	let pickCode = $state('');
+	let pickForm: HTMLFormElement | undefined = $state();
+
+	const onPick = () => {
+		return ({ result }: { result: { type: string; data?: unknown } }) => {
+			if (result.type === 'success' && result.data) picked = result.data as ShipmentDetailData;
+			else toast.error('تعذر فتح الشحنة.');
+		};
+	};
+
+	async function openDetail(ev: MouseEvent, code: string) {
+		if (typeof window === 'undefined' || window.innerWidth <= 820) return;
+		ev.preventDefault();
+		pickCode = code;
+		await tick();
+		pickForm?.requestSubmit();
+	}
+
 	function pickBranch(v: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		void goto(v ? `${resolve('/admin/dispatch')}?branch=${v}` : resolve('/admin/dispatch'));
@@ -214,6 +236,11 @@
 </script>
 
 <AppShell title="لوحة التوزيع" crumb="التشغيل · التوزيع" active="dispatch">
+	{#if picked}
+		<div class="d-page d-detail">
+			<ShipmentDetail data={picked} onBack={() => (picked = null)} />
+		</div>
+	{:else}
 	<div class="d-page">
 		<div class="d-head">
 			<h2>لوحة التوزيع</h2>
@@ -227,6 +254,10 @@
 				<a class="d-btn" href={resolve('/admin/search')} use:press>كل الشحنات</a>
 			</div>
 		</div>
+
+		<form method="POST" action="?/detail" use:enhance={onPick} bind:this={pickForm} hidden>
+			<input type="hidden" name="code" value={pickCode} />
+		</form>
 
 		<section class="d-kpis" aria-label="مؤشرات اللوحة">
 			{#each kpis as k (k.k)}
@@ -345,7 +376,10 @@
 							{@const r = row.original}
 							<tr use:enter={{ delay: Math.min(i, 12) * 0.012, y: 3 }}>
 								<td class="d-id">
-									<a href={resolve('/shipment/[code]', { code: r.code })}>{r.code}</a>
+									<a
+										href={resolve('/shipment/[code]', { code: r.code })}
+										onclick={(ev) => openDetail(ev, r.code)}>{r.code}</a
+									>
 								</td>
 								<td>
 									<span class="d-stage">{r.stage}</span>
@@ -428,9 +462,13 @@
 			</div>
 		</section>
 	</div>
+	{/if}
 </AppShell>
 
 <style>
+	.d-detail {
+		overflow: auto;
+	}
 	.d-page {
 		flex: 1;
 		min-height: 0;
