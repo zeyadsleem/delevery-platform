@@ -242,6 +242,8 @@ export const journalEntries = sqliteTable('journal_entries', {
 	description: text('description').notNull(),
 	refType: text('ref_type').notNull().default('manual'),
 	refId: text('ref_id'),
+	/** set on a reversal: the entry it offsets. A reversal is never edited and never voided. */
+	reversesEntryId: text('reverses_entry_id'),
 	branchId: text('branch_id'),
 	memo: text('memo').notNull().default(''),
 	postedAt: integer('posted_at').notNull(),

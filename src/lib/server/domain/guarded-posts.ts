@@ -297,3 +297,127 @@ export async function postShipmentTransition(
 	}
 	return { moved, entryNo };
 }
+
+/* ------------------------------------------------------------------ */
+/* Reversals                                                            */
+/* ------------------------------------------------------------------ */
+
+export type GuardedReversalResult = { entryId: string; entryNo: string };
+
+/**
+ * A wrong posting is corrected by an offsetting entry that points at the original. Nothing is
+ * edited and nothing is voided, so the original keeps saying what was posted and the reversal says
+ * what was posted to fix it.
+ *
+ * The guard is inside the INSERT: the reversal lands only if the original exists, is not itself a
+ * reversal, and has not already been reversed. That last clause is what stops a loop - a reversal
+ * cannot be reversed into its own original, and an original cannot be reversed twice. A unique
+ * index on the link is the second net if the guard is ever loosened.
+ */
+export async function postReversal(
+	db: Db,
+	input: {
+		originalEntryId: string;
+		entryId: string;
+		description: string;
+		postedBy: string;
+		postedAt: number;
+	}
+): Promise<GuardedReversalResult> {
+	const d1 = client(db);
+	const original = await d1
+		.prepare(
+			'SELECT id, entry_no, reverses_entry_id, branch_id FROM journal_entries WHERE id = ?'
+		)
+		.bind(input.originalEntryId)
+		.first<{ id: string; entry_no: string; reverses_entry_id: string | null; branch_id: string | null }>();
+	if (!original) {
+		throw new LedgerError('القيد الأصلي غير موجود', 'original_missing', 404);
+	}
+	if (original.reverses_entry_id) {
+		// A reversal of a reversal would undo the correction and leave two entries disagreeing about
+		// what is true. Correct a correction by posting the right entry, not by undoing the fix.
+		throw new LedgerError('لا يمكن عكس قيد عكسي', 'reversal_of_reversal', 422);
+	}
+	const lineRows = await d1
+		.prepare(
+			`SELECT account_code, debit, credit, memo, branch_id, party_type, party_id
+			 FROM journal_lines WHERE entry_id = ? ORDER BY id`
+		)
+		.bind(input.originalEntryId)
+		.all<{
+			account_code: string;
+			debit: number;
+			credit: number;
+			memo: string;
+			branch_id: string | null;
+			party_type: string | null;
+			party_id: string | null;
+		}>();
+	const lines = lineRows.results ?? [];
+	if (!lines.length) {
+		throw new LedgerError('القيد الأصلي بلا سطور', 'original_empty', 422);
+	}
+
+	const entrySql = `INSERT INTO journal_entries
+		(id, entry_no, description, ref_type, ref_id, reverses_entry_id, branch_id, memo, posted_at, posted_by, created_at)
+		SELECT ?, 'JE-' || printf('%06d', (SELECT COALESCE(MAX(CAST(SUBSTR(entry_no, 4) AS INTEGER)), 0) + 1 FROM journal_entries)),
+			?, 'reversal', ?, ?, ?, '', ?, ?, ?
+		WHERE EXISTS (
+			SELECT 1 FROM journal_entries o
+			WHERE o.id = ?
+				AND o.reverses_entry_id IS NULL
+				AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.reverses_entry_id = o.id)
+		)`;
+	const lineSql = `INSERT INTO journal_lines
+		(entry_id, account_code, debit, credit, memo, branch_id, party_type, party_id)
+		SELECT ?, ?, ?, ?, ?, ?, ?, ?
+		WHERE changes() > 0`;
+
+	const statements = [
+		d1
+			.prepare(entrySql)
+			.bind(
+				input.entryId,
+				input.description,
+				input.originalEntryId,
+				input.originalEntryId,
+				original.branch_id,
+				input.postedAt,
+				input.postedBy,
+				input.postedAt,
+				input.originalEntryId
+			),
+		...lines.map((line) =>
+			d1
+				.prepare(lineSql)
+				.bind(
+					input.entryId,
+					line.account_code,
+					line.credit, // mirrored: what was debited is credited
+					line.debit,
+					line.memo,
+					line.branch_id,
+					line.party_type,
+					line.party_id
+				)
+		)
+	];
+
+	const results = await d1.batch(statements);
+	const reversed = Number((results[0] as { meta?: { changes?: number } })?.meta?.changes ?? 0) > 0;
+	if (!reversed) {
+		// The guard refused: either another correction landed first, or this entry is a correction
+		// itself. Both mean "this one does not go", and the caller has to hear that rather than get
+		// a silent no-op it might report as success.
+		throw new LedgerError('هذا القيد معكوس بالفعل أو أنه قيد عكسي', 'already_reversed', 409);
+	}
+	const written = await d1
+		.prepare('SELECT entry_no FROM journal_entries WHERE id = ?')
+		.bind(input.entryId)
+		.first<{ entry_no: string }>();
+	if (!written?.entry_no) {
+		throw new LedgerError('لم يُقرأ رقم القيد العكسي بعد ترحيله', 'entry_no_unreadable', 500);
+	}
+	return { entryId: input.entryId, entryNo: written.entry_no };
+}

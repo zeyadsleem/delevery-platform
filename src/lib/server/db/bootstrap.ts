@@ -24,6 +24,11 @@ const ALTER_STATEMENTS = [
 		table: 'notifications',
 		column: 'read_at',
 		sql: 'ALTER TABLE `notifications` ADD COLUMN `read_at` integer'
+	},
+	{
+		table: 'journal_entries',
+		column: 'reverses_entry_id',
+		sql: 'ALTER TABLE `journal_entries` ADD COLUMN `reverses_entry_id` text'
 	}
 ];
 
