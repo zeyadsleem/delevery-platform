@@ -117,23 +117,6 @@
 	]);
 
 	/** Who can take the next shipment: room first, then full, then off duty. */
-	const crew = $derived(
-		data.board.couriers
-			.map((c) => {
-				const full = c.capacity > 0 && c.load >= c.capacity;
-				return {
-					...c,
-					full,
-					stateWord:
-						c.status === 'available' ? 'متاح' : c.status === 'busy' ? 'مشغول' : 'خارج الخدمة',
-					rank: c.status === 'offline' ? 2 : full ? 1 : 0
-				};
-			})
-			.sort((a, b) => a.rank - b.rank || a.code.localeCompare(b.code))
-	);
-	const crewRoom = $derived(crew.filter((c) => c.rank === 0).length);
-	const crewCustody = $derived(crew.reduce((s, c) => s + c.custody, 0));
-
 	const features = tableFeatures({
 		rowSortingFeature,
 		sortedRowModel: createSortedRowModel(),
@@ -252,40 +235,6 @@
 					<span class="d-v" use:countTo={k.v}>{k.v.toLocaleString('en-US')}</span>
 				</div>
 			{/each}
-		</section>
-
-		<section class="d-crew" aria-label="المناديب والعهدة النقدية">
-			<div class="d-crew-h">
-				<span class="d-crew-t">المناديب</span>
-				<span class="d-crew-room">{crewRoom} من {crew.length} لديهم متسع</span>
-				<span class="d-crew-note">
-					الحمل هنا هو ما أسند إلى مندوب وحده، و«قيد النقل» يشمل ما لم يسند بعد.
-				</span>
-				<span class="d-crew-sum">
-					عهدة المناديب {formatNumber(crewCustody)} ج.م
-				</span>
-			</div>
-			<div class="d-crew-row">
-				{#each crew as c (c.id)}
-					<div class="d-crew-c" class:full={c.full} class:off={c.status === 'offline'}>
-						<span class="d-crew-name">
-							{c.name}
-							<span class="d-crew-code">{c.code}</span>
-						</span>
-						<span class="d-crew-state">
-							{c.stateWord}
-							{#if c.status !== 'offline'}
-								<span class="d-flag" class:warn={c.full}>{c.full ? 'ممتلئ' : 'متسع'}</span>
-							{/if}
-						</span>
-						<span class="d-crew-load">
-							<span class="d-crew-num">{c.load}</span>
-							<span class="d-crew-cap">من {c.capacity}</span>
-						</span>
-						<span class="d-crew-cust">{formatNumber(c.custody)} ج.م</span>
-					</div>
-				{/each}
-			</div>
 		</section>
 
 		<section class="d-filters">
@@ -588,104 +537,6 @@
 	}
 
 	/* who can take the next shipment, and what cash each courier is holding */
-	.d-crew {
-		border-bottom: 1px solid var(--line-1);
-		flex: none;
-	}
-	.d-crew-h {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 7px 20px 0;
-		font-size: var(--fs-label);
-		color: var(--tx-3);
-	}
-	.d-crew-t {
-		color: var(--tx-2);
-	}
-	.d-crew-room {
-		color: var(--tx-2);
-	}
-	.d-crew-note {
-		font-size: var(--fs-meta);
-		color: var(--tx-3);
-	}
-	.d-crew-sum {
-		margin-inline-start: auto;
-		font-family: var(--f-mono);
-		font-size: var(--fs-meta);
-		color: var(--tx-2);
-		white-space: nowrap;
-	}
-	.d-crew-row {
-		display: flex;
-		gap: 0;
-		overflow-x: auto;
-		scrollbar-width: thin;
-	}
-	.d-crew-c {
-		flex: none;
-		min-width: 156px;
-		padding: 8px 14px 9px;
-		border-inline-start: 1px solid var(--line-1);
-	}
-	.d-crew-c:first-child {
-		border-inline-start: 0;
-		padding-inline-start: 20px;
-	}
-	.d-crew-c.off {
-		color: var(--state-disabled);
-	}
-	.d-crew-name {
-		display: block;
-		font-size: 12px;
-		color: var(--tx-1);
-		white-space: nowrap;
-	}
-	.d-crew-c.off .d-crew-name {
-		color: var(--state-disabled);
-	}
-	.d-crew-code {
-		margin-inline-start: 6px;
-		font-family: var(--f-mono);
-		font-size: 10px;
-		color: var(--tx-3);
-	}
-	.d-crew-state {
-		display: block;
-		font-size: 10px;
-		color: var(--tx-3);
-		margin-top: 1px;
-	}
-	.d-crew-load {
-		display: flex;
-		align-items: baseline;
-		gap: 4px;
-		margin-top: 4px;
-	}
-	.d-crew-num {
-		font-family: var(--f-mono);
-		font-size: var(--fs-meta);
-		color: var(--tx-1);
-	}
-	.d-crew-cap {
-		font-size: 10px;
-		color: var(--tx-3);
-	}
-	.d-crew-state .d-flag {
-		margin-inline-start: 6px;
-		font-size: 9px;
-	}
-	.d-crew-cust {
-		display: block;
-		margin-top: 3px;
-		font-family: var(--f-mono);
-		font-size: 10px;
-		color: var(--tx-2);
-	}
-	.d-crew-c.full .d-crew-num {
-		color: var(--tx-2);
-	}
 
 	.d-filters {
 		display: flex;
@@ -982,9 +833,6 @@
 	@media (max-width: 1100px) {
 		.d-kpis {
 			grid-template-columns: repeat(3, 1fr);
-		}
-		.d-crew-note {
-			display: none;
 		}
 	}
 	@media (max-width: 820px) {
