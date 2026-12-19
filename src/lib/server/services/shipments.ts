@@ -13,11 +13,11 @@ import { HOUR_MS, formatDateTime } from '#lib/domain/clock.ts';
 import { generateTrackingToken, randomId } from '../domain/ids';
 import {
 	buildDeliveryLines,
-	buildHandoverLines,
 	buildReturnLines,
 	getCourierCustody,
 	postJournal
 } from '../domain/ledger';
+import { postCourierHandover } from '../domain/guarded-posts';
 import { calculateQuote } from '../domain/pricing';
 import { assertTransition, statusLabel, type ShipmentStatus } from '#lib/domain/state-machine.ts';
 import { recordAudit } from './audit';
@@ -550,18 +550,29 @@ export async function courierHandover(
 			422
 		);
 	}
-	const entry = await postJournal(db, {
+	const entryId = `je_${crypto.randomUUID()}`;
+	// The guard is inside the statement: the entry only lands if the courier is holding the amount
+	// at the instant it runs, so two handovers racing cannot spend the same custody twice.
+	const posted = await postCourierHandover(db, {
+		entryId,
 		description: `توريد عهدة نقدية من المندوب ${courier.name}`,
-		refType: 'courier_handover',
-		refId: courier.id,
+		courierId: courier.id,
 		branchId: courier.branchId,
 		postedBy: actor.name,
-		lines: buildHandoverLines({
-			amount,
-			courierId: courier.id,
-			branchId: courier.branchId
-		})
+		postedAt: Date.now(),
+		amount,
+		toAccount: '1010',
+		fromAccount: '1020'
 	});
+	if (!posted.posted) {
+		const nowHeld = (await getCourierCustody(db)).get(courier.id) ?? 0;
+		throw new ServiceError(
+			`المبلغ أكبر من العهدة الحالية (${nowHeld} ج.م)`,
+			'insufficient_custody',
+			422
+		);
+	}
+	const entry = { entryNo: posted.entryNo, id: entryId };
 	await recordAudit(db, {
 		category: 'money',
 		title: `توريد عهدة من المندوب ${courier.name}`,
