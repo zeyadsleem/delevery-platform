@@ -3,6 +3,7 @@ import type { Db } from '../db/index';
 import { webhookDeliveries, webhookEndpoints } from '../db/schema';
 import { generateSecret, randomId } from '../domain/ids';
 import { recordAudit } from './audit';
+import { postWebhook } from './webhook-send';
 import { ServiceError, type Actor } from './types';
 
 export type WebhookEndpoint = typeof webhookEndpoints.$inferSelect;
@@ -30,63 +31,45 @@ async function nextDeliveryCode(db: Db): Promise<string> {
 	return `DLV-${String(4100 + Number(n) + 1).padStart(5, '0')}`;
 }
 
-function simulateEndpoint(endpoint: WebhookEndpoint): {
-	status: 'success' | 'failed';
-	responseCode: number;
-	durationMs: number;
-	note: string;
-} {
-	if (endpoint.status === 'disabled') {
-		return { status: 'failed', responseCode: 0, durationMs: 1, note: 'الويبهوك معطل' };
-	}
-	if (endpoint.status === 'failing') {
-		return {
-			status: 'failed',
-			responseCode: 500,
-			durationMs: 480,
-			note: 'استجابة غير صالحة من خادم التاجر'
-		};
-	}
-	return { status: 'success', responseCode: 200, durationMs: 120, note: '' };
-}
-
-/** Fan out one domain event to every subscribed endpoint and log each delivery. */
-export async function dispatchWebhookEvent(
+/** Send one test event to one endpoint and record what its server actually answered. */
+export async function sendTestWebhook(
 	db: Db,
-	eventType: string,
-	data: Record<string, unknown>,
-	shipmentCode = ''
-): Promise<number> {
-	const endpoints = await db.select().from(webhookEndpoints);
-	const subscribed = endpoints.filter(
-		(ep) => ep.status !== 'disabled' && (ep.events ?? []).includes(eventType)
-	);
-	let count = 0;
-	for (const ep of subscribed) {
-		const result = simulateEndpoint(ep);
-		const deliveryId = await nextDeliveryCode(db);
-		const now = Date.now();
-		await db.insert(webhookDeliveries).values({
-			id: randomId('dlv', 10),
-			deliveryId,
-			endpointId: ep.id,
-			eventType,
-			shipmentCode,
-			payload: { event: eventType, shipmentCode, ...data, at: new Date(now).toISOString() },
-			status: result.status,
-			responseCode: result.responseCode,
-			durationMs: result.durationMs,
-			note: result.note,
-			attempt: 1,
-			createdAt: now
-		});
-		await db
-			.update(webhookEndpoints)
-			.set({ lastDeliveryAt: now })
-			.where(eq(webhookEndpoints.id, ep.id));
-		count += 1;
-	}
-	return count;
+	endpointId: string,
+	actor: Actor
+): Promise<WebhookDelivery> {
+	const [ep] = await db
+		.select()
+		.from(webhookEndpoints)
+		.where(eq(webhookEndpoints.id, endpointId))
+		.limit(1);
+	if (!ep) throw new ServiceError('الويبهوك غير موجود', 'not_found', 404);
+	const now = Date.now();
+	const payload = { event: 'webhook.test', at: new Date(now).toISOString() };
+	const result = await postWebhook(ep.url, ep.secret, payload, { now });
+	const row: WebhookDelivery = {
+		id: randomId('dlv', 10),
+		deliveryId: await nextDeliveryCode(db),
+		endpointId: ep.id,
+		eventType: 'webhook.test',
+		shipmentCode: '',
+		payload,
+		status: result.ok ? 'success' : 'failed',
+		responseCode: result.responseCode,
+		durationMs: result.durationMs,
+		note: result.note,
+		attempt: 1,
+		createdAt: now
+	};
+	await db.insert(webhookDeliveries).values(row);
+	await db.update(webhookEndpoints).set({ lastDeliveryAt: now }).where(eq(webhookEndpoints.id, ep.id));
+	await recordAudit(db, {
+		category: 'system',
+		title: `اختبار ويبهوك — ${ep.name}`,
+		pill: result.ok ? 'success' : 'failed',
+		actor,
+		note: `استجابة ${result.responseCode || 'بلا استجابة'} من ${ep.url}`
+	});
+	return row;
 }
 
 export async function createWebhookEndpoint(
@@ -144,51 +127,6 @@ export async function setWebhookEndpointStatus(
 	return { ...ep, status };
 }
 
-export async function sendTestWebhook(
-	db: Db,
-	endpointId: string,
-	actor: Actor
-): Promise<WebhookDelivery> {
-	const [ep] = await db
-		.select()
-		.from(webhookEndpoints)
-		.where(eq(webhookEndpoints.id, endpointId))
-		.limit(1);
-	if (!ep) throw new ServiceError('الويبهوك غير موجود', 'not_found', 404);
-	const result = simulateEndpoint(ep);
-	const now = Date.now();
-	const row: WebhookDelivery = {
-		id: randomId('dlv', 10),
-		deliveryId: await nextDeliveryCode(db),
-		endpointId: ep.id,
-		eventType: 'webhook.test',
-		shipmentCode: '',
-		payload: { event: 'webhook.test', at: new Date(now).toISOString() },
-		status: result.status,
-		responseCode: result.responseCode,
-		durationMs: result.durationMs,
-		note: result.note,
-		attempt: 1,
-		createdAt: now
-	};
-	await db.insert(webhookDeliveries).values(row);
-	await db
-		.update(webhookEndpoints)
-		.set({ lastDeliveryAt: now })
-		.where(eq(webhookEndpoints.id, ep.id));
-	await recordAudit(db, {
-		category: 'system',
-		title: `اختبار ويبهوك — ${ep.name}`,
-		pill: result.status === 'success' ? 'success' : 'failed',
-		actor,
-		note:
-			result.status === 'success'
-				? `استجابة ${result.responseCode} من ${ep.url}`
-				: `استجابة ${result.responseCode} من ${ep.url}`
-	});
-	return row;
-}
-
 export async function retryWebhookDelivery(
 	db: Db,
 	deliveryRowId: string
@@ -205,32 +143,22 @@ export async function retryWebhookDelivery(
 		.where(eq(webhookEndpoints.id, row.endpointId))
 		.limit(1);
 	if (!ep) throw new ServiceError('الويبهوك غير موجود', 'not_found', 404);
-	const result = simulateEndpoint(ep);
 	const now = Date.now();
+	const payload = row.payload ?? {};
+	const result = await postWebhook(ep.url, ep.secret, payload, { now });
 	const updated: WebhookDelivery = {
 		...row,
-		status: result.status,
+		id: randomId('dlv', 10),
+		deliveryId: await nextDeliveryCode(db),
+		status: result.ok ? 'success' : 'failed',
 		responseCode: result.responseCode,
 		durationMs: result.durationMs,
 		note: result.note,
 		attempt: row.attempt + 1,
 		createdAt: now
 	};
-	await db
-		.update(webhookDeliveries)
-		.set({
-			status: updated.status,
-			responseCode: updated.responseCode,
-			durationMs: updated.durationMs,
-			note: updated.note,
-			attempt: updated.attempt,
-			createdAt: now
-		})
-		.where(eq(webhookDeliveries.id, row.id));
-	await db
-		.update(webhookEndpoints)
-		.set({ lastDeliveryAt: now })
-		.where(eq(webhookEndpoints.id, ep.id));
+	await db.insert(webhookDeliveries).values(updated);
+	await db.update(webhookEndpoints).set({ lastDeliveryAt: now }).where(eq(webhookEndpoints.id, ep.id));
 	return updated;
 }
 

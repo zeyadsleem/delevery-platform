@@ -354,6 +354,8 @@ export const webhookOutbox = sqliteTable('webhook_outbox', {
 	state: text('state', { enum: ['pending', 'sending', 'sent', 'failed', 'dead'] })
 		.notNull()
 		.default('pending'),
+	/** set by the dispatcher when it claims a row, so two runs cannot take the same one */
+	claimToken: text('claim_token'),
 	attempts: integer('attempts').notNull().default(0),
 	nextAttemptAt: integer('next_attempt_at').notNull(),
 	lastResponseCode: integer('last_response_code'),

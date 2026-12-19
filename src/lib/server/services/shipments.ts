@@ -7,18 +7,24 @@ import {
 	merchants,
 	rateCards,
 	shipmentEvents,
-	shipments
+	shipments,
+	webhookOutbox
 } from '../db/schema';
 import { HOUR_MS, formatDateTime } from '#lib/domain/clock.ts';
 import { generateTrackingToken, randomId } from '../domain/ids';
-import { buildDeliveryLines, buildReturnLines, getCourierCustody } from '../domain/ledger';
+import {
+	buildDeliveryLines,
+	buildReturnLines,
+	getCourierCustody,
+	postJournal
+} from '../domain/ledger';
 import { postCourierHandover, postShipmentTransition } from '../domain/guarded-posts';
 import { calculateQuote } from '../domain/pricing';
 import { assertTransition, statusLabel, type ShipmentStatus } from '#lib/domain/state-machine.ts';
 import { recordAudit } from './audit';
 import { enqueueNotification } from './notifications';
 import { ServiceError, type Actor } from './types';
-import { dispatchWebhookEvent } from './webhooks';
+import { outboxRow } from './webhook-dispatcher';
 
 export type Shipment = typeof shipments.$inferSelect;
 export type ShipmentEvent = typeof shipmentEvents.$inferSelect;
@@ -270,22 +276,17 @@ export async function createShipment(
 		after: { code, status: 'registered', codAmount, totalFee }
 	});
 	await notifyForStatus(db, row, 'registered');
-	try {
-		await dispatchWebhookEvent(
-			db,
-			'order.created',
-			{
-				shipmentCode: code,
-				status: 'registered',
-				codAmount,
-				totalFee,
-				merchant: merchant.name
-			},
-			code
-		);
-	} catch (error) {
-		console.error('[shipments] webhook failed', error);
-	}
+	// Queued in the outbox like every other event: the dispatcher makes the request, so nothing is
+	// sent around the registration and no failure here can leave a shipment half-announced.
+	await db.insert(webhookOutbox).values(
+		outboxRow({
+			id: randomId('obx', 12),
+			eventType: 'order.created',
+			shipmentCode: code,
+			payload: { shipmentCode: code, status: 'registered', codAmount, totalFee, merchant: merchant.name },
+			now
+		})
+	);
 	return { shipment: row, created: true };
 }
 

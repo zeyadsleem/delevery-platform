@@ -4,7 +4,8 @@ import { notificationAttempts, notificationTemplates, notifications } from '../d
 import { MINUTE_MS } from '#lib/domain/clock.ts';
 import { randomId } from '../domain/ids';
 import { TEMPLATE_BY_KEY, renderTemplate, type TemplateVars } from '../domain/templates';
-import { dispatchWebhookEvent } from './webhooks';
+import { outboxRow } from './webhook-dispatcher';
+import { webhookOutbox } from '../db/schema';
 
 export type NotificationRow = typeof notifications.$inferSelect;
 
@@ -42,15 +43,19 @@ export async function attemptNotification(db: Db, id: string): Promise<Notificat
 	let providerMessageId: string | null = row.providerMessageId;
 
 	if (row.channel === 'webhook') {
-		const sent = await dispatchWebhookEvent(db, 'settlement.paid', {
-			messageId: row.msgId,
-			recipient: row.recipient,
-			body: row.body
-		});
-		ok = sent > 0;
-		if (!ok) error = 'لا يوجد ويبهوك مفعل يستقبل الحدث';
-		response = JSON.stringify({ channel: 'webhook', endpoints: sent });
-		providerMessageId = ok ? `local_${row.msgId.toLowerCase()}` : providerMessageId;
+		// Queued, not sent: the dispatcher makes the request and records what came back. Queued is
+		// the honest outcome here - there is no answer yet, so this must not claim one.
+		await db.insert(webhookOutbox).values(
+			outboxRow({
+				id: randomId('obx', 12),
+				eventType: 'settlement.paid',
+				payload: { messageId: row.msgId, recipient: row.recipient, body: row.body },
+				now
+			})
+		);
+		ok = true;
+		response = JSON.stringify({ channel: 'webhook', queued: true });
+		providerMessageId = `queued_${row.msgId.toLowerCase()}`;
 	} else if (!phoneLooksValid(row.recipient)) {
 		error = 'رقم المستلم غير صالح';
 		response = JSON.stringify({ error: { code: 'invalid_recipient' } });

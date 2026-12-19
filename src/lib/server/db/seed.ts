@@ -1723,81 +1723,30 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 	/* Webhook endpoints + deliveries                                   */
 	/* ---------------------------------------------------------------- */
 	await insertRows(db, t.webhookEndpoints, [
+		// A real receiver on this machine, so a delivery row means a request was answered. Two of
+		// them: one that answers 200 and one that answers 500, so the failed, retrying and dead
+		// states are exercised by the demo instead of being described by it.
 		{
-			id: 'wh_rahma',
-			name: 'طلبات صيدلية الرحمة',
-			url: 'https://orders.rhma.iq/webhooks/nour',
-			secret: 'whsec_rahma_9f2c41a7d8',
-			events: ['order.created', 'shipment.delivered', 'shipment.failed'],
+			id: 'wh_test_ok',
+			name: 'نقطة اختبار محلية — نجاح',
+			url: 'http://127.0.0.1:5173/api/webhooks/echo/ok',
+			secret: 'whsec_local_ok_5f1d83c2a6',
+			events: ['order.created', 'shipment.delivered', 'shipment.returned', 'shipment.failed', 'settlement.paid'],
 			status: 'active',
-			createdAt: now - 90 * DAY_MS,
-			lastDeliveryAt: now - 45 * MINUTE_MS
+			createdAt: now - 30 * DAY_MS,
+			lastDeliveryAt: null
 		},
 		{
-			id: 'wh_aseel',
-			name: 'تكامل متجر الأصيل',
-			url: 'https://asl-store.iq/api/webhooks/delivery',
-			secret: 'whsec_aseel_5b8d20e1c4',
-			events: ['order.created', 'shipment.delivered', 'shipment.returned'],
-			status: 'active',
-			createdAt: now - 70 * DAY_MS,
-			lastDeliveryAt: now - 3 * HOUR_MS
-		},
-		{
-			id: 'wh_marifa',
-			name: 'مكتبة المعرفة — ERP',
-			url: 'https://mkt-lib.iq/hooks/nour',
-			secret: 'whsec_marifa_1a6e93f0b2',
+			id: 'wh_test_fail',
+			name: 'نقطة اختبار محلية — فشل',
+			url: 'http://127.0.0.1:5173/api/webhooks/echo/fail',
+			secret: 'whsec_local_fail_7b2e94d0c3',
 			events: ['shipment.delivered', 'shipment.returned'],
-			status: 'failing',
-			createdAt: now - 50 * DAY_MS,
-			lastDeliveryAt: now - 20 * MINUTE_MS
+			status: 'active',
+			createdAt: now - 30 * DAY_MS,
+			lastDeliveryAt: null
 		}
 	]);
-	const deliveryRows: (typeof t.webhookDeliveries.$inferInsert)[] = [];
-	for (let i = 0; i < 28; i++) {
-		const ep = i % 5 === 4 || i % 7 === 3 ? 'wh_marifa' : i % 2 === 0 ? 'wh_rahma' : 'wh_aseel';
-		const sh = shipmentRows[(i * 7 + 3) % shipmentRows.length];
-		const kind = i % 4;
-		const eventType =
-			kind === 0
-				? 'order.created'
-				: kind === 1
-					? 'shipment.delivered'
-					: kind === 2
-						? 'shipment.failed'
-						: 'shipment.returned';
-		const failed = ep === 'wh_marifa' || i % 11 === 0;
-		const rateLimited = !failed && i % 13 === 0;
-		const payload = {
-			event: eventType,
-			shipmentCode: sh.code,
-			status: sh.status,
-			codAmount: sh.codAmount,
-			at: new Date(now - i * 3 * HOUR_MS).toISOString()
-		};
-		deliveryRows.push({
-			id: `dlv_${i + 1}`,
-			deliveryId: `DLV-${pad(4100 + i, 5)}`,
-			endpointId: ep,
-			eventType,
-			shipmentCode: sh.code,
-			payload,
-			status: failed ? 'failed' : rateLimited ? 'rate_limited' : 'success',
-			responseCode: failed ? (ep === 'wh_marifa' ? 500 : 0) : rateLimited ? 429 : 200,
-			durationMs: int(40, failed ? 3200 : 480),
-			note: failed
-				? ep === 'wh_marifa'
-					? 'استجابة غير صالحة من خادم التاجر'
-					: 'انتهت مهلة الاتصال'
-				: rateLimited
-					? 'تجاوز حد الطلبات'
-					: '',
-			attempt: failed && i % 3 === 0 ? 2 : 1,
-			createdAt: now - i * 3 * HOUR_MS - MINUTE_MS
-		});
-	}
-	await insertRows(db, t.webhookDeliveries, deliveryRows);
 
 	/* ---------------------------------------------------------------- */
 	/* API keys                                                         */

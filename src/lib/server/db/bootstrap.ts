@@ -9,6 +9,24 @@ const SCHEMA_VERSION = '5';
 
 let bootstrapPromise: Promise<void> | null = null;
 
+/**
+ * Column additions for databases that already have the table. Each carries the table and column it
+ * adds, because the check that makes it safe is per statement: the column is looked up in that
+ * table's pragma and the statement runs only when it is absent.
+ */
+const ALTER_STATEMENTS = [
+	{
+		table: 'webhook_outbox',
+		column: 'claim_token',
+		sql: 'ALTER TABLE `webhook_outbox` ADD COLUMN `claim_token` text'
+	},
+	{
+		table: 'notifications',
+		column: 'read_at',
+		sql: 'ALTER TABLE `notifications` ADD COLUMN `read_at` integer'
+	}
+];
+
 function idempotent(sqlText: string): string {
 	return sqlText
 		.replace(/^CREATE TABLE /, 'CREATE TABLE IF NOT EXISTS ')
@@ -36,11 +54,14 @@ export async function ensureSchema(d1: D1Database): Promise<void> {
 	// database carried across branches, and one batch of no-op statements removes the class.
 	await d1.batch(DDL_STATEMENTS.map((statement) => d1.prepare(idempotent(statement))));
 
-	// A column added to a table after it shipped: checked for, then added. Safe every boot, and it
-	// cannot be missed by a database whose stored version happens to match.
-	const cols = await d1.prepare("PRAGMA table_info('notifications')").all<{ name: string }>();
-	if (!(cols.results ?? []).some((c) => c.name === 'read_at')) {
-		await d1.prepare('ALTER TABLE notifications ADD COLUMN read_at integer').run();
+	// Columns added to a table after it shipped: each statement is checked against the table's own
+	// pragma for its own column, then run. Safe on every boot, cannot be skipped by a database whose
+	// stored version happens to match, and cannot run twice. Nothing here swallows an error: after a
+	// pragma check a duplicate column is a real fault and should be loud.
+	for (const alter of ALTER_STATEMENTS) {
+		const cols = await d1.prepare(`PRAGMA table_info('${alter.table}')`).all<{ name: string }>();
+		if ((cols.results ?? []).some((c) => c.name === alter.column)) continue;
+		await d1.prepare(alter.sql).run();
 	}
 
 	// Only the version write is gated now; everything above is safe to repeat on every boot.
