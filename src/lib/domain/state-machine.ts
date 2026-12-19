@@ -37,7 +37,7 @@ export const STATUS_META: Record<ShipmentStatus, StatusMeta> = {
 	out_for_delivery: { key: 'out_for_delivery', label: 'مع المندوب', tone: 'courier' },
 	delivered: { key: 'delivered', label: 'تم التسليم', tone: 'done' },
 	failed_delivery: { key: 'failed_delivery', label: 'تعذر التسليم', tone: 'failed' },
-	returned_to_branch: { key: 'returned_to_branch', label: 'مرتجعة للفرع', tone: 'failed' },
+	returned_to_branch: { key: 'returned_to_branch', label: 'رجعت للفرع', tone: 'failed' },
 	out_for_return: { key: 'out_for_return', label: 'في طريق الإرجاع', tone: 'failed' },
 	returned: { key: 'returned', label: 'مرتجعة', tone: 'muted' },
 	cancelled: { key: 'cancelled', label: 'ملغاة', tone: 'muted' }

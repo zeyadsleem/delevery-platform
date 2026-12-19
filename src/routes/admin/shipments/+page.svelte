@@ -44,7 +44,7 @@
 				بالعمر
 			</span>
 			<div class="s-acts">
-				<a class="s-btn" href={resolve('/admin/dispatch')} use:press>لوحة التوزيع</a>
+				<a class="s-back" href={resolve('/admin/dispatch')} use:press>العودة إلى لوحة التوزيع</a>
 			</div>
 		</div>
 
@@ -115,9 +115,7 @@
 							<td class="s-area">{r.areaName || '—'}</td>
 							<td class="s-merchant">{r.merchantName || '—'}</td>
 							<td class="s-amt"><bdi>{formatMoney(r.codAmount)}</bdi></td>
-							<td class="s-age" class:hot={r.ageMs > 24 * 3600_000}>
-								<bdi>{age(Math.floor(r.ageMs / 60_000))}</bdi>
-							</td>
+							<td class="s-age"><bdi>{age(Math.floor(r.ageMs / 60_000))}</bdi></td>
 							<td class="s-open">
 								<a class="s-btn s-sm" href={resolve('/shipment/[code]', { code: r.code })}>فتح</a>
 							</td>
@@ -169,7 +167,7 @@
 				</span>
 			{/if}
 			<span class="s-hint">
-				مرتّبة بالأقدم أولًا · المغلقة (تم التسليم، مرتجعة، ملغاة) لا تظهر إلا بطلبها
+				مرتّبة بالأقدم أولًا · المنتهية نهائيًا (تم التسليم، مرتجعة، ملغاة) لا تظهر إلا بطلبها
 			</span>
 		</div>
 	</div>
@@ -201,9 +199,19 @@
 		color: var(--tx-3);
 	}
 	.s-acts {
-		margin-inline-start: auto;
 		display: flex;
 		gap: 8px;
+	}
+	.s-back {
+		font-size: var(--fs-meta);
+		color: var(--tx-3);
+		text-decoration: none;
+		border-bottom: 1px solid transparent;
+		padding-bottom: 1px;
+	}
+	.s-back:hover {
+		color: var(--tx-1);
+		border-bottom-color: var(--line-3);
 	}
 	.s-filters {
 		display: flex;
@@ -242,6 +250,9 @@
 		font-family: var(--f-mono);
 		font-size: 10px;
 		color: var(--tx-3);
+		border-inline-start: 1px solid var(--line-2);
+		padding-inline-start: 6px;
+		unicode-bidi: isolate;
 	}
 	.s-search {
 		margin-inline-start: auto;
@@ -379,9 +390,6 @@
 		font-family: var(--f-mono);
 		color: var(--tx-1);
 	}
-	.s-age.hot {
-		color: var(--accent);
-	}
 	.s-open {
 		width: 1%;
 		text-align: end;
@@ -426,6 +434,18 @@
 		}
 		.s-filters {
 			padding: 8px 12px;
+		}
+		.s-chips {
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			scrollbar-width: none;
+			width: 100%;
+		}
+		.s-chips::-webkit-scrollbar {
+			display: none;
+		}
+		.s-chip {
+			flex: none;
 		}
 		.s-search {
 			margin-inline-start: 0;
