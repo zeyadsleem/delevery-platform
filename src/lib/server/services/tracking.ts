@@ -53,7 +53,8 @@ const PUBLIC_NOTES: Record<string, string> = {
 	in_transit: 'الشحنة في الطريق إلى فرع الوجهة.',
 	arrived_branch: 'وصلت الشحنة إلى فرع الوجهة.',
 	out_for_delivery: 'الشحنة مع المندوب وفي طريقها إليك.',
-	delivered: 'استلمتها الجهة المرسلة إليها ودفعت مبلغ التحصيل نقدا للمندوب.',
+	// no payment claim: the amount due is not a record that the recipient paid
+	delivered: 'تم تسليم الشحنة إلى الجهة المرسلة إليها.',
 	failed_delivery: 'تعذر التسليم في المحاولة الأولى، وسنعيد المحاولة.',
 	returned_to_branch: 'أعيدت الشحنة إلى الفرع.',
 	out_for_return: 'الشحنة في طريق الإرجاع إلى التاجر.',

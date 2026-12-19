@@ -495,7 +495,8 @@ export async function courierDeliver(
 		shipmentId,
 		to: 'delivered',
 		actor: { ...actor, courierId: courier.id, name: actor.name || courier.name },
-		note: note || 'تم التسليم واستلام المبلغ'
+		// the courier collected the parcel; collecting the cash is a separate claim
+		note: note || 'تم تسليم الشحنة'
 	});
 }
 
