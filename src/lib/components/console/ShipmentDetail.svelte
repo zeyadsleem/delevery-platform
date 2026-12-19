@@ -185,6 +185,45 @@
 				</ul>
 			{/if}
 
+				<div class="s-h2">القيد المحاسبي</div>
+				{#if data.ledger.length === 0}
+					<p class="s-none">لم يتم ترحيل قيد لهذه الشحنة بعد.</p>
+				{:else}
+					{#each data.ledger as e (e.id)}
+						<div class="s-led-h">
+							<span class="m">#{e.entryNo}</span>
+							<span class="s-led-d">{e.description}</span>
+							<span class="s-led-tag" class:bad={e.debitTotal !== e.creditTotal}>
+								{e.debitTotal === e.creditTotal ? 'متوازن' : 'غير متوازن'}
+							</span>
+							<span class="m s-led-at">{formatDateTime(e.postedAt)}</span>
+						</div>
+						<table class="s-tbl">
+							<thead>
+								<tr>
+									<th>الحساب</th><th class="e">مدين</th><th class="e">دائن</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each e.lines as l, i (i)}
+									<tr>
+										<td><span class="m">{l.accountCode}</span> {l.accountName}</td>
+										<td class="e m"><bdi>{l.debit ? fmt(l.debit) : '—'}</bdi></td>
+										<td class="e m"><bdi>{l.credit ? fmt(l.credit) : '—'}</bdi></td>
+									</tr>
+								{/each}
+							</tbody>
+							<tfoot>
+								<tr>
+									<td>الإجمالي</td>
+									<td class="e m"><bdi>{fmt(e.debitTotal)}</bdi></td>
+									<td class="e m"><bdi>{fmt(e.creditTotal)}</bdi></td>
+								</tr>
+							</tfoot>
+						</table>
+					{/each}
+				{/if}
+
 			<div class="s-h2">لقطة السعر وقت الإنشاء</div>
 			{#if !recomputed}
 				<p class="s-note">
@@ -792,5 +831,32 @@
 		font-size: 9px;
 		color: var(--tx-3);
 		margin-top: 2px;
+	}
+
+	.s-led-h {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+		padding: 10px 0 6px;
+		font-size: 12px;
+		color: var(--tx-2);
+		border-top: 1px solid var(--line-1);
+	}
+	.s-led-d {
+		color: var(--tx-1);
+	}
+	.s-led-tag {
+		font-size: 10px;
+		padding: 0 6px;
+		border: 1px solid var(--line-2);
+		color: var(--tx-2);
+	}
+	.s-led-tag.bad {
+		color: var(--st-fail-tx);
+		border-color: var(--st-fail);
+	}
+	.s-led-at {
+		margin-inline-start: auto;
+		font-size: 11px;
 	}
 </style>
