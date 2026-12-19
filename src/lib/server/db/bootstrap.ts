@@ -81,6 +81,12 @@ export async function ensureSchema(d1: D1Database): Promise<void> {
 export type BootstrapOptions = {
 	/** demo rows are written only when this is true; src/env.ts parses SEED_DEMO_DATA into it */
 	seedDemoData?: boolean;
+	/**
+	 * The origin the app is served from, so the seeded test webhook endpoints point at the echo
+	 * route on whatever port the developer runs. Hardcoding 5173 made every seeded delivery fail
+	 * on a different port for a reason that had nothing to do with the code.
+	 */
+	origin?: string;
 };
 
 /**
@@ -96,7 +102,7 @@ export async function bootstrapDatabase(
 	const db = getDb(d1);
 	const [row] = await db.select({ n: sql<number>`count(*)` }).from(shipments);
 	if (Number(row?.n ?? 0) > 0) return;
-	await seedDatabase(db, d1);
+	await seedDatabase(db, d1, { origin: options.origin });
 }
 
 /** Called from hooks; failures reset the cached promise so the next request retries. */

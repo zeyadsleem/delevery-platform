@@ -12,7 +12,10 @@ import { dispatchOutbox } from '#lib/server/services/webhook-dispatcher.ts';
  * refuses rather than running open, so a deployment cannot end up with an unauthenticated sender.
  */
 const handle: RequestHandler = async ({ request }) => {
-	const expected = WEBHOOK_DISPATCH_TOKEN;
+	// In development an unset token falls back to the documented dev value, so a fresh clone can
+	// run the demo without configuring anything. Outside development there is no fallback: an
+	// unconfigured deployment refuses rather than sending unauthenticated.
+	const expected = WEBHOOK_DISPATCH_TOKEN || (import.meta.env.DEV ? 'dev-dispatch-token' : '');
 	if (!expected) {
 		return json({ error: 'WEBHOOK_DISPATCH_TOKEN is not configured' }, { status: 503 });
 	}

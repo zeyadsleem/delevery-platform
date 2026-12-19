@@ -50,7 +50,12 @@ async function insertRows<T extends Parameters<Db['insert']>[0]>(
 	}
 }
 
-export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
+export async function seedDatabase(
+	db: Db,
+	d1: D1Database,
+	options: { origin?: string } = {}
+): Promise<void> {
+	const origin = (options.origin || 'http://localhost:5173').replace(/\/$/, '');
 	const now = Date.now();
 	const todayStart = startOfBaghdadDay(now);
 	const DEMO_PASSWORD = 'Alnour2026!';
@@ -1729,7 +1734,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		{
 			id: 'wh_test_ok',
 			name: 'نقطة اختبار محلية — نجاح',
-			url: 'http://127.0.0.1:5173/api/webhooks/echo/ok',
+			url: `${origin}/api/webhooks/echo/ok`,
 			secret: 'whsec_local_ok_5f1d83c2a6',
 			events: ['order.created', 'shipment.delivered', 'shipment.returned', 'shipment.failed', 'settlement.paid'],
 			status: 'active',
@@ -1739,7 +1744,7 @@ export async function seedDatabase(db: Db, d1: D1Database): Promise<void> {
 		{
 			id: 'wh_test_fail',
 			name: 'نقطة اختبار محلية — فشل',
-			url: 'http://127.0.0.1:5173/api/webhooks/echo/fail',
+			url: `${origin}/api/webhooks/echo/fail`,
 			secret: 'whsec_local_fail_7b2e94d0c3',
 			events: ['shipment.delivered', 'shipment.returned'],
 			status: 'active',

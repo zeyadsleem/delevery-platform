@@ -2,7 +2,7 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import { redirect } from '@sveltejs/kit';
 import { building } from '$app/env';
 import { env } from 'cloudflare:workers';
-import { SEED_DEMO_DATA } from '$app/env/private';
+import { ORIGIN, SEED_DEMO_DATA } from '$app/env/private';
 import { eq } from 'drizzle-orm';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { createAuth } from '#lib/server/auth.ts';
@@ -19,7 +19,7 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	// Demo seeding is opt-in: an empty database must not publish the demo accounts.
 	// Read through src/env.ts: the worker binding set only carries what
 	// cloudflare.config.ts declares, so a plain .env entry never reaches `env` here.
-	await ensureBootstrapped(env.DB, { seedDemoData: SEED_DEMO_DATA });
+	await ensureBootstrapped(env.DB, { seedDemoData: SEED_DEMO_DATA, origin: ORIGIN });
 
 	event.locals.auth = createAuth();
 
