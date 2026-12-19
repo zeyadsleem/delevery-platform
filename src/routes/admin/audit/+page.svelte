@@ -275,7 +275,7 @@
 								</div>
 							</div>
 						{:else}
-							<div class="empty">هذا الحدث لا يحتوي فرق بيانات مسجل.</div>
+							<div class="empty">لا توجد بيانات مسجّلة لهذا الحدث.</div>
 						{/if}
 					</div>
 				</section>

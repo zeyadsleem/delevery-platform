@@ -171,21 +171,34 @@ export function baghdadDateKey(ms: number): string {
 	return `${p.year}-${pad2(p.month + 1)}-${pad2(p.day)}`;
 }
 
-/** Relative age in short Arabic, e.g. `منذ 6 د`, `منذ ساعتين`, `الآن`. */
+/** Relative age in Arabic, e.g. `منذ 6 دقائق`, `منذ ساعتين`, `الآن`. */
 export function relativeAge(ms: number, now: number = Date.now()): string {
 	const diff = Math.max(0, now - ms);
 	const minutes = Math.floor(diff / MINUTE_MS);
+	// The number is isolated (U+2066 ... U+2069) so it cannot be reordered against the Arabic
+	// around it, and the unit is spelled out rather than abbreviated: «21 منذ د» was what the
+	// abbreviation became on screen, which is not a phrase.
+	const n = (v: number) => `\u2066${v}\u2069`;
 	if (minutes < 1) return 'الآن';
-	if (minutes < 60) return `منذ ${minutes} د`;
+	if (minutes < 60) return `منذ ${n(minutes)} ${plural(minutes, 'دقيقة', 'دقيقتين', 'دقائق')}`;
 	const hours = Math.floor(minutes / 60);
-	if (hours === 1) return 'منذ ساعة';
-	if (hours === 2) return 'منذ ساعتين';
-	if (hours < 24) return `منذ ${hours} ساعات`;
+	if (hours < 24) return `منذ ${n(hours)} ${plural(hours, 'ساعة', 'ساعتين', 'ساعات')}`;
 	const days = Math.floor(hours / 24);
-	if (days === 1) return 'منذ يوم';
-	if (days === 2) return 'منذ يومين';
-	if (days < 11) return `منذ ${days} أيام`;
-	return `منذ ${days} يوم`;
+	return `منذ ${n(days)} ${plural(days, 'يوم', 'يومين', 'أيام', 'يومًا')}`;
+}
+
+/** Arabic counts: 1, 2, then the plural for 3–10 and the singular again from 11. */
+function plural(
+	count: number,
+	one: string,
+	two: string,
+	few: string,
+	many: string = one
+): string {
+	if (count === 1) return one;
+	if (count === 2) return two;
+	if (count >= 3 && count <= 10) return few;
+	return many;
 }
 
 /** Duration in Arabic hours, e.g. `9.4 ساعة`. */
