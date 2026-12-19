@@ -282,6 +282,9 @@
 								>
 									تسجيل تعذر التسليم
 								</button>
+								{#if !reason.trim()}
+									<p class="s-why">الزر معطّل حتى تكتب سبب التعذر أعلاه.</p>
+								{/if}
 							</div>
 						{:else}
 							<button
@@ -388,6 +391,12 @@
 			0 45%,
 			45% 45%
 		);
+	}
+	.s-why {
+		flex-basis: 100%;
+		margin: 0;
+		font-size: var(--fs-label);
+		color: var(--tx-3);
 	}
 	:global(.s-btn) {
 		display: inline-flex;
