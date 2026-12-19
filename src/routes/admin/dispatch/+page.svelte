@@ -94,7 +94,8 @@
 		unassigned: rows.filter((r) => r.unassigned).length,
 		late: rows.filter((r) => r.late).length,
 		failed: rows.filter((r) => r.failed).length,
-		moving: rows.filter((r) => MOVING.includes(r.status)).length
+		moving: rows.filter((r) => MOVING.includes(r.status)).length,
+		escalated: rows.filter((r) => r.escalated).length
 	});
 	const cod = $derived(rows.reduce((s, r) => s + r.cod, 0));
 	const shown = $derived(
@@ -104,6 +105,7 @@
 					(filter === 'moving' && MOVING.includes(r.status)) ||
 					(filter === 'unassigned' && r.unassigned) ||
 					(filter === 'late' && r.late) ||
+					(filter === 'escalated' && r.escalated) ||
 					(filter === 'failed' && r.failed)) &&
 				(!q.trim() ||
 					[r.code, r.area, r.merchant, r.courier]
@@ -335,8 +337,11 @@
 						if (!v) filter = 'all';
 					}}
 				>
-					{#each [['all', 'الكل'], ['unassigned', 'بلا مندوب'], ['moving', 'قيد النقل'], ['late', 'متأخرة'], ['failed', 'تعذر التسليم']] as [key, label] (key)}
-						<ToggleGroup.Item value={key} class={`d-chip ${key === 'late' ? 'warn' : ''}`}>
+					{#each [['all', 'الكل'], ['escalated', 'مُصعّدة'], ['unassigned', 'بلا مندوب'], ['moving', 'قيد النقل'], ['late', 'متأخرة'], ['failed', 'تعذر التسليم']] as [key, label] (key)}
+						<ToggleGroup.Item
+							value={key}
+							class={`d-chip ${key === 'late' ? 'warn' : ''} ${key === 'escalated' ? 'alert' : ''}`}
+						>
 							{label}
 							<span class="d-c">{counts[key as keyof typeof counts]}</span>
 						</ToggleGroup.Item>
@@ -452,19 +457,13 @@
 											{r.code}
 										</a>
 									</td>
-									<td>
+									<td title={r.escalated ? `مُصعّدة: ${r.escalationReason}` : undefined}>
+										{#if r.escalated}
+											<span class="d-flag alert">مُصعّدة</span>
+										{/if}
 										<span class="d-stage">{r.stage}</span>
-										{#if r.failed}
-											<span class="d-flag fail">فشل</span>
-										{/if}
-										{#if r.late}
-											<span class="d-flag warn">+24 ساعة</span>
-										{/if}
 										{#if r.unassigned}
 											<span class="d-flag">بلا مندوب</span>
-										{/if}
-										{#if r.escalated}
-											<span class="d-flag alert">مُصعّدة · {r.escalationReason}</span>
 										{/if}
 									</td>
 									<td class="d-who" class:none={!r.courier}>{r.courier || '— غير مسند'}</td>
@@ -730,7 +729,8 @@
 		border-color: var(--line-3);
 		background: var(--bg-3);
 	}
-	:global(.d-chip.warn) {
+	:global(.d-chip.warn),
+	:global(.d-chip.alert) {
 		color: var(--accent);
 	}
 	:global(.d-chip .d-c) {
@@ -979,14 +979,6 @@
 		color: var(--tx-2);
 		border: 1px solid var(--line-2);
 		white-space: nowrap;
-	}
-	.d-flag.warn {
-		color: var(--st-late-tx);
-		border-color: var(--st-late);
-	}
-	.d-flag.fail {
-		color: var(--st-fail-tx);
-		border-color: var(--st-fail);
 	}
 	.d-flag.alert {
 		color: var(--accent);

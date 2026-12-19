@@ -8,6 +8,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import { accounts, journalEntries, journalLines } from '../db/schema';
 import type { ShipmentLedgerEntry } from '#lib/components/console/shipment-detail-payload.ts';
 import type { ShipmentDetailData } from '#lib/components/console/shipment-detail-payload.ts';
+import { openEscalations } from './escalations';
 
 /**
  * One producer for the detail payload, so the shipment page and the dispatch
@@ -28,6 +29,7 @@ export async function getShipmentDetailPayload(
 			})
 		: null;
 	const board = await getDispatchBoard(db, detail.shipment.branchId);
+	const escalations = await openEscalations(db);
 	const next = allowedTransitions(
 		isShipmentStatus(detail.shipment.status) ? detail.shipment.status : 'registered'
 	);
@@ -86,6 +88,7 @@ export async function getShipmentDetailPayload(
 		recomputed,
 		hasRateCard: Boolean(card),
 		next,
+		escalation: escalations.get(detail.shipment.id) ?? null,
 		couriers: board.couriers
 			.filter((c) => c.status !== 'offline')
 			.map((c) => ({ id: c.id, name: c.name, load: c.load, capacity: c.capacity }))

@@ -32,10 +32,7 @@
 		return m;
 	});
 	const stageNow = $derived(
-		Math.max(
-			0,
-			(SHIPMENT_STATUSES as readonly string[]).indexOf(s.status)
-		)
+		Math.max(0, (SHIPMENT_STATUSES as readonly string[]).indexOf(s.status))
 	);
 	const weightKg = $derived((s.weightGrams / 1000).toFixed(s.weightGrams % 1000 === 0 ? 0 : 1));
 
@@ -107,6 +104,11 @@
 		<span class="s-sub">
 			{detail.area?.name ?? '—'} · {detail.merchant?.name ?? '—'} · {weightKg} كجم
 		</span>
+		{#if data.escalation}
+			<span class="s-esc" title={data.escalation.note || undefined}>
+				مُصعّدة · {data.escalation.label} · {data.escalation.by}
+			</span>
+		{/if}
 		<div class="s-acts">
 			<a
 				class="s-btn"
@@ -125,11 +127,11 @@
 			<a class="s-btn" href={resolve('/shipment/[code]/waybill', { code: s.code })} use:press>
 				طباعة بوليصة
 			</a>
-				{#if onBack}
-					<button class="s-btn" type="button" onclick={onBack} use:press>إلى اللوحة</button>
-				{:else}
-					<a class="s-btn" href={resolve('/admin/dispatch')} use:press>إلى اللوحة</a>
-				{/if}
+			{#if onBack}
+				<button class="s-btn" type="button" onclick={onBack} use:press>إلى اللوحة</button>
+			{:else}
+				<a class="s-btn" href={resolve('/admin/dispatch')} use:press>إلى اللوحة</a>
+			{/if}
 		</div>
 	</div>
 
@@ -143,16 +145,16 @@
 				<div><span>محاولات التسليم</span><b class="m"><bdi>{fmt(s.attempts)}</bdi></b></div>
 			</div>
 
-				<div class="s-h2">مسار الشحنة</div>
-				<ol class="s-stages" aria-label="مسار الشحنة">
-					{#each SHIPMENT_STATUSES as st, i (st)}
-						<li class:done={Boolean(stageAt[st]) && i !== stageNow} class:now={i === stageNow}>
-							<span class="sd"></span>
-							<span class="sl">{statusLabel(st)}</span>
-							<span class="st">{stageAt[st] ? formatTime(stageAt[st]) : '—'}</span>
-						</li>
-					{/each}
-				</ol>
+			<div class="s-h2">مسار الشحنة</div>
+			<ol class="s-stages" aria-label="مسار الشحنة">
+				{#each SHIPMENT_STATUSES as st, i (st)}
+					<li class:done={Boolean(stageAt[st]) && i !== stageNow} class:now={i === stageNow}>
+						<span class="sd"></span>
+						<span class="sl">{statusLabel(st)}</span>
+						<span class="st">{stageAt[st] ? formatTime(stageAt[st]) : '—'}</span>
+					</li>
+				{/each}
+			</ol>
 
 			<div class="s-h2">سجل الحركات</div>
 			{#if events.length === 0}
@@ -185,44 +187,44 @@
 				</ul>
 			{/if}
 
-				<div class="s-h2">القيد المحاسبي</div>
-				{#if data.ledger.length === 0}
-					<p class="s-none">لم يتم ترحيل قيد لهذه الشحنة بعد.</p>
-				{:else}
-					{#each data.ledger as e (e.id)}
-						<div class="s-led-h">
-							<span class="m">#{e.entryNo}</span>
-							<span class="s-led-d">{e.description}</span>
-							<span class="s-led-tag" class:bad={e.debitTotal !== e.creditTotal}>
-								{e.debitTotal === e.creditTotal ? 'متوازن' : 'غير متوازن'}
-							</span>
-							<span class="m s-led-at">{formatDateTime(e.postedAt)}</span>
-						</div>
-						<table class="s-tbl">
-							<thead>
+			<div class="s-h2">القيد المحاسبي</div>
+			{#if data.ledger.length === 0}
+				<p class="s-none">لم يتم ترحيل قيد لهذه الشحنة بعد.</p>
+			{:else}
+				{#each data.ledger as e (e.id)}
+					<div class="s-led-h">
+						<span class="m">#{e.entryNo}</span>
+						<span class="s-led-d">{e.description}</span>
+						<span class="s-led-tag" class:bad={e.debitTotal !== e.creditTotal}>
+							{e.debitTotal === e.creditTotal ? 'متوازن' : 'غير متوازن'}
+						</span>
+						<span class="m s-led-at">{formatDateTime(e.postedAt)}</span>
+					</div>
+					<table class="s-tbl">
+						<thead>
+							<tr>
+								<th>الحساب</th><th class="e">مدين</th><th class="e">دائن</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each e.lines as l, i (i)}
 								<tr>
-									<th>الحساب</th><th class="e">مدين</th><th class="e">دائن</th>
+									<td><span class="m">{l.accountCode}</span> {l.accountName}</td>
+									<td class="e m"><bdi>{l.debit ? fmt(l.debit) : '—'}</bdi></td>
+									<td class="e m"><bdi>{l.credit ? fmt(l.credit) : '—'}</bdi></td>
 								</tr>
-							</thead>
-							<tbody>
-								{#each e.lines as l, i (i)}
-									<tr>
-										<td><span class="m">{l.accountCode}</span> {l.accountName}</td>
-										<td class="e m"><bdi>{l.debit ? fmt(l.debit) : '—'}</bdi></td>
-										<td class="e m"><bdi>{l.credit ? fmt(l.credit) : '—'}</bdi></td>
-									</tr>
-								{/each}
-							</tbody>
-							<tfoot>
-								<tr>
-									<td>الإجمالي</td>
-									<td class="e m"><bdi>{fmt(e.debitTotal)}</bdi></td>
-									<td class="e m"><bdi>{fmt(e.creditTotal)}</bdi></td>
-								</tr>
-							</tfoot>
-						</table>
-					{/each}
-				{/if}
+							{/each}
+						</tbody>
+						<tfoot>
+							<tr>
+								<td>الإجمالي</td>
+								<td class="e m"><bdi>{fmt(e.debitTotal)}</bdi></td>
+								<td class="e m"><bdi>{fmt(e.creditTotal)}</bdi></td>
+							</tr>
+						</tfoot>
+					</table>
+				{/each}
+			{/if}
 
 			<div class="s-h2">لقطة السعر وقت الإنشاء</div>
 			{#if !recomputed}
@@ -386,7 +388,7 @@
 							onclick={() => go(to)}
 							use:press
 						>
-								{actionLabel(to)}
+							{actionLabel(to)}
 						</button>
 					{/if}
 				{/each}
@@ -767,6 +769,13 @@
 	}
 
 	/* مسار الشحنة: the state machine's own twelve stages, current one lit */
+	.s-esc {
+		font-size: var(--fs-meta);
+		color: var(--accent);
+		border: 1px solid var(--accent);
+		padding: 0 6px;
+		white-space: nowrap;
+	}
 	.s-stages {
 		display: flex;
 		align-items: flex-start;

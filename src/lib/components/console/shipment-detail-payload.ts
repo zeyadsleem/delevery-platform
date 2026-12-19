@@ -14,6 +14,8 @@ export type ShipmentDetailData = {
 	next: readonly ShipmentStatus[];
 	couriers: { id: string; name: string; load: number; capacity: number }[];
 	ledger: ShipmentLedgerEntry[];
+	/** The open escalation, if this shipment carries one. The reason belongs where there is room. */
+	escalation: { reason: string; label: string; note: string; by: string; at: number } | null;
 };
 
 /** The journal entries a shipment wrote, with their lines and account names. */
