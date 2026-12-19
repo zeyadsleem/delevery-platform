@@ -48,10 +48,18 @@ only used by the drizzle-kit commands that talk to a remote D1. Local developmen
 
 ### The local database
 
-There is no migration step to run locally. The first request creates the schema and seeds the demo
-dataset: `src/hooks.server.ts` calls `ensureBootstrapped()` in `src/lib/server/db/bootstrap.ts`. On a
-clean database that produces 32 tables, 216 shipments, 190 journal entries and 5 staff and merchant
-accounts. It takes a few seconds on the first page load and nothing on later ones.
+There is no migration step to run locally. The first request creates the schema:
+`src/hooks.server.ts` calls `ensureBootstrapped()` in `src/lib/server/db/bootstrap.ts`.
+
+The demo dataset is opt-in. Put `SEED_DEMO_DATA="true"` in `.env` and the first request also loads it,
+which on a clean database produces 32 tables, 216 shipments, 190 journal entries and 5 staff and
+merchant accounts, and takes a few seconds. Without the flag the tables are created and stay empty,
+which is what a deployment should do. Verified from a clean copy with no `.cloudflare/state`: with
+the flag the database ends up with 216 shipments and 5 profiles, without it 0 and 0.
+
+The flag has to be declared in `src/env.ts` to be readable: the Worker binding set only carries what
+`cloudflare.config.ts` declares, so a plain `.env` or `.dev.vars` entry does not reach the Worker's
+`env` on its own.
 
 The seed defines one demo password for all five accounts (`DEMO_PASSWORD` in
 `src/lib/server/db/seed.ts`). Those accounts are demo data. Do not let them reach a public
@@ -68,15 +76,15 @@ is reading. Treat the dev server's own bootstrap as the source of the local sche
 
 Verified on `rebuild/console-ui` at commit `d759877`, Node 22.24.0, pnpm 12.30.1:
 
-| Command                          | Result                                                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install --frozen-lockfile` | passes                                                                                                              |
-| `pnpm run check`                 | passes, 0 errors, 0 warnings                                                                                        |
-| `pnpm run test:unit -- --run`    | passes, 15 tests in 3 files                                                                                         |
-| `pnpm run build`                 | passes with `ORIGIN` and `BETTER_AUTH_SECRET` set; fails `env_invalid` without them                                 |
-| `npx prettier --check .`         | passes                                                                                                              |
-| `pnpm run lint`                  | prettier passes; the eslint half runs out of memory on a 2 GB machine, so the full command is **not** verified      |
-| `pnpm test:e2e`                  | not verified here; needs Google Chrome (Playwright is configured with `channel: 'chrome'`) and a running dev server |
+| Command                          | Result                                                                                                                                              |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile` | passes                                                                                                                                              |
+| `pnpm run check`                 | passes, 0 errors, 0 warnings                                                                                                                        |
+| `pnpm run test:unit -- --run`    | passes, 19 tests in 4 files                                                                                                                         |
+| `pnpm run build`                 | passes with `ORIGIN` and `BETTER_AUTH_SECRET` set; fails `env_invalid` without them                                                                 |
+| `npx prettier --check .`         | passes                                                                                                                                              |
+| `pnpm run lint`                  | prettier passes; `eslint src e2e` passes with `NODE_OPTIONS=--max-old-space-size=1400`. At the default heap it runs out of memory on a 2 GB machine |
+| `pnpm test:e2e`                  | not verified here; needs Google Chrome (Playwright is configured with `channel: 'chrome'`) and a running dev server                                 |
 
 `pnpm run build` writes a Worker to `.svelte-kit/cloudflare/`.
 
@@ -108,10 +116,12 @@ Nothing in this repository deploys today. Before it can run on Cloudflare:
   `SCHEMA_VERSION` in `src/lib/server/db/bootstrap.ts`, and there is no `drizzle/` migration
   directory, so `pnpm db:migrate` has nothing to apply. Any schema change means bumping that
   constant, and existing databases will not receive new columns.
-- **Stop the demo seed from running in production.** The same bootstrap seeds the demo dataset,
-  including the five demo accounts, whenever the `shipments` table is empty. A fresh public
-  deployment would therefore come up with demo logins. This has to be gated before the first
-  deploy.
+- **Keep `SEED_DEMO_DATA` unset in production.** The demo dataset, including the five demo accounts
+  with one shared password, is now written only when that variable is exactly `true`
+  (`src/lib/domain/bootstrap.ts`). DDL still runs automatically, so a fresh deployment creates an
+  empty schema and no logins. Note the other half of the problem: there is no operator path to
+  create the first real staff account yet, so an empty production database is safe but not usable
+  until that exists.
 - **Add a deploy step.** There is no `deploy` script in `package.json` and no CI deploy job.
 
 ## Known gaps

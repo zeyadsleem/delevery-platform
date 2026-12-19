@@ -4,7 +4,6 @@ import { getDb } from './index';
 import { DDL_STATEMENTS } from './ddl';
 import { shipments } from './schema';
 import { seedDatabase } from './seed';
-import { shouldSeedDemoData } from '#lib/domain/bootstrap.ts';
 
 const SCHEMA_VERSION = '1';
 
@@ -37,8 +36,8 @@ export async function ensureSchema(d1: D1Database): Promise<void> {
 }
 
 export type BootstrapOptions = {
-	/** raw SEED_DEMO_DATA value; demo rows are only written when it is exactly "true" */
-	seedDemoData?: string | null;
+	/** demo rows are written only when this is true; src/env.ts parses SEED_DEMO_DATA into it */
+	seedDemoData?: boolean;
 };
 
 /**
@@ -50,7 +49,7 @@ export async function bootstrapDatabase(
 	options: BootstrapOptions = {}
 ): Promise<void> {
 	await ensureSchema(d1);
-	if (!shouldSeedDemoData(options.seedDemoData)) return;
+	if (!options.seedDemoData) return;
 	const db = getDb(d1);
 	const [row] = await db.select({ n: sql<number>`count(*)` }).from(shipments);
 	if (Number(row?.n ?? 0) > 0) return;
