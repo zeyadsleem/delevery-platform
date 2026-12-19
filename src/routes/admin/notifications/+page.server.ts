@@ -29,7 +29,8 @@ export const actions: Actions = {
 				actor: actorFrom(locals.profile!, request),
 				note: `القناة ${row.channel} — المستلم ${row.recipient}`
 			});
-			return { ok: true, message: `أعيد إرسال الرسالة ${row.msgId} (${row.status}).` };
+			// no English enum in an Arabic sentence: say what actually happened
+			return { ok: true, message: `أعيد إرسال الرسالة ${row.msgId}، وقبلها المحاكي المحلي.` };
 		} catch (err) {
 			return failFromError(err);
 		}

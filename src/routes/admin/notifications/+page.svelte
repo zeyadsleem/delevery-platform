@@ -238,7 +238,14 @@
 						<div class="nb-last">آخر خطأ: {selected.lastError}</div>
 					{/if}
 
-					<form method="POST" action="?/resend" use:enhance class="nb-resend">
+					<!-- the named action drops the query string, so carry the selection in the action URL:
+					     otherwise the reload after a resend selects another message -->
+					<form
+						method="POST"
+						action="?/resend&id={selectedId}&filter={page.filter}"
+						use:enhance
+						class="nb-resend"
+					>
 						<input type="hidden" name="id" value={selected.id} />
 						<button class="nb-btn pri" type="submit">إعادة إرسال هذه الرسالة</button>
 					</form>
