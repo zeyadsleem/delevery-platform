@@ -93,6 +93,27 @@ export function fromBaghdad(
 	return wall - cairoOffsetMs(first);
 }
 
+/**
+ * Epoch ms for a `datetime-local` value ("YYYY-MM-DDTHH:mm") read as Cairo wall-clock time.
+ * Date.parse() reads it in the runtime's own zone (UTC on the server), which would shift every
+ * pickup window by the Cairo offset.
+ */
+export function parseCairoInput(value: string): number {
+	const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value.trim());
+	if (!m) return NaN;
+	const year = Number(m[1]);
+	const month = Number(m[2]) - 1;
+	const day = Number(m[3]);
+	const hour = Number(m[4]);
+	const minute = Number(m[5]);
+	if (month < 0 || month > 11 || hour > 23 || minute > 59) return NaN;
+	const ms = fromBaghdad(year, month, day, hour, minute);
+	const back = baghdadParts(ms);
+	// Date.UTC rolls impossible dates over (31 Feb becomes 3 Mar), so read the parts back
+	if (back.year !== year || back.month !== month || back.day !== day) return NaN;
+	return ms;
+}
+
 export function startOfBaghdadDay(ms: number): number {
 	const p = baghdadParts(ms);
 	return fromBaghdad(p.year, p.month, p.day);

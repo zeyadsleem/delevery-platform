@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import type { Actions, PageServerLoad } from './$types';
 import { actorFrom, appDb, failFromError, int, num, str } from '#lib/server/web.ts';
+import { parseCairoInput } from '#lib/domain/clock.ts';
 import { getBranchBoard, listBranchOptions } from '#lib/server/services/reports.ts';
 import { courierHandover } from '#lib/server/services/shipments.ts';
 import {
@@ -61,13 +62,18 @@ export const actions: Actions = {
 		const merchantId = str(form, 'merchantId');
 		const area = str(form, 'area');
 		const shipmentCount = int(form, 'shipmentCount', 0);
-		const fromRaw = str(form, 'windowStart');
-		const toRaw = str(form, 'windowEnd');
-		const windowStart = fromRaw ? Date.parse(fromRaw) : NaN;
-		const windowEnd = toRaw ? Date.parse(toRaw) : NaN;
+		// the form sends Cairo wall-clock time; Date.parse would read it in the server's zone
+		const windowStart = parseCairoInput(str(form, 'windowStart'));
+		const windowEnd = parseCairoInput(str(form, 'windowEnd'));
 		if (!merchantId) return fail(422, { error: 'اختر التاجر.', code: 'validation_error' });
 		if (!Number.isFinite(windowStart) || !Number.isFinite(windowEnd)) {
 			return fail(422, { error: 'حدد وقت بداية ونهاية الاستلام.', code: 'validation_error' });
+		}
+		if (windowEnd <= windowStart) {
+			return fail(422, {
+				error: 'نهاية نافذة الاستلام يجب أن تكون بعد بدايتها.',
+				code: 'validation_error'
+			});
 		}
 		try {
 			const actor = actorFrom(locals.profile!, request);

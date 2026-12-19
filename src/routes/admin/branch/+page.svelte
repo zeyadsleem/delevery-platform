@@ -1,624 +1,1514 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
+	import { Dialog, Select, ToggleGroup } from 'bits-ui';
+	import { toast } from 'svelte-sonner';
+	import {
+		createTable,
+		createSortedRowModel,
+		FlexRender,
+		rowSortingFeature,
+		sortFn_alphanumeric,
+		sortFn_basic,
+		sortFn_text,
+		tableFeatures,
+		type ColumnDef,
+		type SortingState
+	} from '@tanstack/svelte-table';
+	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
+	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import SearchIcon from '@lucide/svelte/icons/search';
 	import AppShell from '#lib/components/AppShell.svelte';
+	import type { ShipmentStatus } from '#lib/status.ts';
 	import { formatNumber, formatTime, formatWindow } from '#lib/format.ts';
-	import { tonePill } from '#lib/status.ts';
+	import { countTo, enter, press } from '#lib/motion.ts';
 
 	type FormState = { error?: string; ok?: boolean; message?: string } | null;
 	let { data, form }: Omit<PageProps, 'form'> & { form: FormState } = $props();
-	const f = $derived(form);
 
 	const board = $derived(data.board);
-	const day = $derived(data.day);
-	const tab = $derived(data.tab);
-	function dayHref(d: string): `/admin/branch?${string}` {
-		return `/admin/branch?branch=${data.branchId ?? ''}&day=${d}&tab=${tab}`;
-	}
-	function tabHref(t: string): `/admin/branch?${string}` {
-		return `/admin/branch?branch=${data.branchId ?? ''}&day=${day}&tab=${t}`;
+	const branch = $derived(board?.branch ?? null);
+	const couriers = $derived(board?.couriers ?? []);
+	const pickups = $derived(data.pickups ?? []);
+	const merchants = $derived(data.merchants ?? []);
+
+	const INSIDE = ['picked_up', 'at_branch', 'arrived_branch'];
+	const RETURNED = ['failed_delivery', 'returned_to_branch', 'out_for_return', 'returned'];
+
+	type Kind = 'wait' | 'move' | 'done' | 'fail';
+	function kindOf(status: string): Kind {
+		if (status === 'delivered') return 'done';
+		if (RETURNED.includes(status) || status === 'cancelled') return 'fail';
+		if (['out_for_delivery', 'in_transit', ...INSIDE].includes(status)) return 'move';
+		return 'wait';
 	}
 
-	const rows = $derived.by(() => {
-		if (!board) return [];
-		if (tab === 'inside') {
-			return board.table.filter((t) =>
-				['picked_up', 'at_branch', 'arrived_branch'].includes(t.status)
-			);
-		}
-		if (tab === 'returned') {
-			return board.table.filter((t) =>
-				['failed_delivery', 'returned_to_branch', 'out_for_return', 'returned'].includes(t.status)
-			);
-		}
-		return board.table;
+	type Row = {
+		id: string;
+		code: string;
+		status: ShipmentStatus;
+		kind: Kind;
+		label: string;
+		merchant: string;
+		area: string;
+		cod: number;
+		nextStep: string;
+		ageMin: number;
+	};
+
+	const rows = $derived<Row[]>(
+		(board?.table ?? []).map((r) => ({
+			id: r.id,
+			code: r.code,
+			status: r.status,
+			kind: kindOf(r.status),
+			label: r.statusLabel,
+			merchant: r.merchantName,
+			area: r.areaName,
+			cod: r.codAmount,
+			nextStep: r.nextStep,
+			ageMin: Math.max(0, Math.floor(((board?.now ?? Date.now()) - r.createdAt) / 60000))
+		}))
+	);
+
+	// read once on mount: the URL drives these, and a later navigation must not clobber a local pick
+	function initialDay(): 'today' | 'yesterday' {
+		return data.day === 'yesterday' ? 'yesterday' : 'today';
+	}
+	function initialTab(): 'all' | 'inside' | 'returned' {
+		return data.tab === 'inside' ? 'inside' : data.tab === 'returned' ? 'returned' : 'all';
+	}
+	let day = $state(initialDay());
+	let tab = $state(initialTab());
+	let q = $state('');
+
+	const counts = $derived({
+		all: rows.length,
+		inside: rows.filter((r) => INSIDE.includes(r.status)).length,
+		returned: rows.filter((r) => RETURNED.includes(r.status)).length
 	});
-	const visibleRows = $derived(rows.slice(0, 40));
 
-	const avatarClass = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'];
-	const courierStatusLabel: Record<string, string> = {
-		available: 'متاح',
-		busy: 'مشغول',
-		offline: 'غير متصل'
-	};
-	const pickupStatusLabel: Record<string, string> = {
-		pending: 'بانتظار التأكيد',
-		confirmed: 'مؤكد',
-		completed: 'تم الاستلام',
-		cancelled: 'ملغي'
-	};
-	const pickupPill: Record<string, string> = {
-		pending: 'warn',
-		confirmed: 'info',
-		completed: 'ok',
-		cancelled: 'neutral'
-	};
+	const shown = $derived(
+		rows.filter((r) => {
+			if (tab === 'inside' && !INSIDE.includes(r.status)) return false;
+			if (tab === 'returned' && !RETURNED.includes(r.status)) return false;
+			const term = q.trim().toLowerCase();
+			if (!term) return true;
+			return [r.code, r.merchant, r.area, r.nextStep, r.label]
+				.join(' ')
+				.toLowerCase()
+				.includes(term);
+		})
+	);
 
-	let handoverOpen = $state(false);
-	let handoverCourierId = $state('');
-	let pickupOpen = $state(false);
+	const custodyTotal = $derived(couriers.reduce((s, c) => s + c.custody, 0));
 
-	const closeOnSuccess: SubmitFunction = () => {
+	const kpis = $derived([
+		{ k: 'نقدية الصندوق (ج.م)', v: board?.kpis.cash ?? 0, alert: false },
+		{ k: 'داخل الفرع', v: board?.kpis.insideBranch ?? 0, alert: false },
+		{ k: 'مع المناديب', v: board?.kpis.withCouriers ?? 0, alert: false },
+		{ k: 'بانتظار الاستلام من التاجر', v: board?.kpis.awaitingPickup ?? 0, alert: false },
+		{ k: 'مرتجعة', v: counts.returned, alert: counts.returned > 0 },
+		{ k: 'عهدة مع المناديب (ج.م)', v: custodyTotal, alert: false }
+	]);
+
+	const features = tableFeatures({
+		rowSortingFeature,
+		sortedRowModel: createSortedRowModel(),
+		sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic, text: sortFn_text }
+	});
+	let sorting = $state<SortingState>([{ id: 'ageMin', desc: true }]);
+	const columns: ColumnDef<typeof features, Row>[] = [
+		{ accessorKey: 'code', header: 'رقم الشحنة' },
+		{ accessorKey: 'label', header: 'الحالة' },
+		{ accessorKey: 'merchant', header: 'التاجر' },
+		{ accessorKey: 'area', header: 'المنطقة' },
+		{ accessorKey: 'cod', header: 'تحصيل' },
+		{ accessorKey: 'ageMin', header: 'العمر' },
+		{ accessorKey: 'nextStep', header: 'الخطوة التالية' },
+		{ id: 'act', header: 'فتح', enableSorting: false }
+	];
+	const table = createTable({
+		features,
+		columns,
+		get data() {
+			return shown;
+		},
+		state: {
+			get sorting() {
+				return sorting;
+			}
+		},
+		onSortingChange: (u) => {
+			sorting = typeof u === 'function' ? u(sorting) : u;
+		}
+	});
+
+	const END = new Set(['cod', 'ageMin']);
+	const money = (n: number) => (n > 0 ? n.toLocaleString('en-US') : '—');
+	function age(m: number) {
+		const h = Math.floor(m / 60);
+		return `${h < 10 ? '0' : ''}${h}:${('0' + (m % 60)).slice(-2)}`;
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* navigation                                                       */
+	/* ---------------------------------------------------------------- */
+	function go(params: { branch?: string; day?: string; tab?: string }) {
+		const next = new URLSearchParams({
+			branch: params.branch ?? data.branchId ?? '',
+			day: params.day ?? day,
+			tab: params.tab ?? tab
+		});
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(`${resolve('/admin/branch')}?${next.toString()}`);
+	}
+	function pickBranch(id: string) {
+		if (!id || id === data.branchId) return;
+		go({ branch: id });
+	}
+	function pickDay(v: string) {
+		if (!v || v === day) return;
+		day = v === 'yesterday' ? 'yesterday' : 'today';
+		go({ day });
+	}
+
+	const branchItems = $derived(
+		data.branches.map((b) => ({ value: b.id, label: `${b.city} · ${b.name}` }))
+	);
+	const branchLabel = $derived(
+		branchItems.find((b) => b.value === data.branchId)?.label ?? branch?.name ?? 'الفرع'
+	);
+
+	/* ---------------------------------------------------------------- */
+	/* actions                                                          */
+	/* ---------------------------------------------------------------- */
+	let busy = $state(false);
+
+	const afterHandover: SubmitFunction = () => {
+		busy = true;
 		return async ({ result, update }) => {
-			if (result.type === 'success') {
+			busy = false;
+			if (result.type === 'failure') toast.error(result.data?.error ?? 'تعذّر تسجيل التسليم');
+			else if (result.type === 'success') {
+				toast.success(result.data?.message ?? 'تم تسجيل تسليم العهدة');
 				handoverOpen = false;
+			}
+			await update();
+		};
+	};
+	const afterPickup: SubmitFunction = () => {
+		busy = true;
+		return async ({ result, update }) => {
+			busy = false;
+			if (result.type === 'failure') toast.error(result.data?.error ?? 'تعذّر تنفيذ العملية');
+			else if (result.type === 'success') {
+				toast.success(result.data?.message ?? 'تم تحديث طلب الاستلام');
 				pickupOpen = false;
 			}
 			await update();
 		};
 	};
 
-	const closeOnSuccessPickup: SubmitFunction = () => {
-		return async ({ result, update }) => {
-			if (result.type === 'success') pickupOpen = false;
-			await update();
-		};
-	};
+	let handoverOpen = $state(false);
+	let handoverCourierId = $state('');
+	let handoverAmount = $state<number | null>(null);
+	let pickupOpen = $state(false);
+	let pickupMerchantId = $state('');
+	let pickupStart = $state('');
+	let pickupEnd = $state('');
 
-	function openHandover(courierId: string) {
-		handoverCourierId = courierId;
+	const handoverCourier = $derived(couriers.find((c) => c.id === handoverCourierId) ?? null);
+	const handoverItems = $derived(
+		couriers.map((c) => ({ value: c.id, label: `${c.name} · ${c.code} · ${money(c.custody)} ج.م` }))
+	);
+	const merchantItems = $derived(merchants.map((m) => ({ value: m.id, label: m.name })));
+
+	function cairoInput(ms: number): string {
+		const parts = new Intl.DateTimeFormat('en-GB', {
+			timeZone: 'Africa/Cairo',
+			year: 'numeric',
+			month: '2-digit',
+			day: '2-digit',
+			hour: '2-digit',
+			minute: '2-digit',
+			hourCycle: 'h23'
+		}).formatToParts(new Date(ms));
+		const g = (t: string) => parts.find((p) => p.type === t)?.value ?? '00';
+		return `${g('year')}-${g('month')}-${g('day')}T${g('hour')}:${g('minute')}`;
+	}
+
+	function openHandover(courierId?: string) {
+		const pick = courierId ?? couriers.find((c) => c.custody > 0)?.id ?? couriers[0]?.id ?? '';
+		handoverCourierId = pick;
+		handoverAmount = null;
 		handoverOpen = true;
 	}
 
-	function cashText(n: number): string {
-		return formatNumber(n);
+	function openPickup() {
+		const now = board?.now ?? Date.now();
+		const nextHour = now + (60 - (new Date(now).getUTCMinutes() % 60)) * 60_000;
+		pickupMerchantId = merchants[0]?.id ?? '';
+		pickupStart = cairoInput(nextHour);
+		pickupEnd = cairoInput(nextHour + 2 * 3_600_000);
+		pickupOpen = true;
 	}
+
+	const COURIER_LABEL: Record<string, string> = {
+		available: 'متاح',
+		busy: 'مشغول',
+		offline: 'غير متصل'
+	};
+	const PICKUP_LABEL: Record<string, string> = {
+		pending: 'بانتظار التأكيد',
+		confirmed: 'مؤكد',
+		completed: 'تم الاستلام',
+		cancelled: 'ملغي'
+	};
+	const PICKUP_KIND: Record<string, Kind> = {
+		pending: 'wait',
+		confirmed: 'move',
+		completed: 'done',
+		cancelled: 'fail'
+	};
 </script>
 
-<svelte:head>
-	<title>لوحة الفرع · شركة النور للتوصيل</title>
-</svelte:head>
+<AppShell title="لوحة الفرع" crumb="الشبكة · الفروع" active="branch">
+	<div class="b-page">
+		<div class="b-head">
+			<h2>{branch?.name ?? 'لوحة الفرع'}</h2>
+			<span class="b-st b-{day === 'today' ? 'move' : 'wait'}">
+				<i aria-hidden="true"></i>{day === 'today' ? 'وردية اليوم' : 'وردية أمس'}
+			</span>
+			<span class="b-sub">
+				{branch?.city ?? ''} · {branch?.code ?? ''} · مسؤول الفرع {board?.managerName ?? '—'} · {formatNumber(
+					couriers.length
+				)} مناديب
+			</span>
+			<div class="b-acts">
+				<ToggleGroup.Root
+					type="single"
+					value={day}
+					class="b-chips"
+					aria-label="الوردية"
+					onValueChange={pickDay}
+				>
+					<ToggleGroup.Item value="today" class="b-chip">اليوم</ToggleGroup.Item>
+					<ToggleGroup.Item value="yesterday" class="b-chip">أمس</ToggleGroup.Item>
+				</ToggleGroup.Root>
 
-<AppShell title="لوحة الفرع" crumb="الشركاء · الفروع" active="branch">
-	<div class="page">
-		<div class="phead">
-			<div>
-				<h2>{board ? board.branch.name : 'لوحة الفرع'}</h2>
-				<div class="sub">
-					{#if board}
-						{day === 'today' ? 'وردية اليوم' : 'أمس'} · مسؤول الفرع: {board.managerName} · {formatNumber(
-							board.couriers.length
-						)} مناديب مربوطين
-					{:else}
-						لا يوجد فرع محدد.
-					{/if}
-				</div>
-			</div>
-			<div class="act">
-				{#if data.branches.length > 1}
-					<div class="input" style="min-width:150px">
-						<select
-							aria-label="اختيار الفرع"
-							value={data.branchId}
-							onchange={(e) =>
-								(window.location.href = `/admin/branch?branch=${e.currentTarget.value}&day=${day}`)}
-						>
-							{#each data.branches as b (b.id)}
-								<option value={b.id}>{b.name}</option>
-							{/each}
-						</select>
-					</div>
-				{/if}
-				<div class="seg">
-					<a href={resolve(dayHref('today'))}>
-						<button class={day === 'today' ? 'on' : ''}>اليوم</button>
-					</a>
-					<a href={resolve(dayHref('yesterday'))}>
-						<button class={day === 'yesterday' ? 'on' : ''}>أمس</button>
-					</a>
-				</div>
-				<button class="btn" type="button" onclick={() => (pickupOpen = true)}>
-					<svg
-						width="14"
-						height="14"
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="M2 6.2L3.2 2.5h9.6L14 6.2M2 6.2h12M2 6.2v7.3h12V6.2M6.4 13.5V9.4h3.2v4.1" />
-					</svg> استلام من تاجر
+				<Select.Root
+					type="single"
+					value={data.branchId ?? ''}
+					onValueChange={pickBranch}
+					items={branchItems}
+				>
+					<Select.Trigger class="b-select" aria-label="الفرع">
+						<span>{branchLabel}</span>
+						<ChevronDownIcon size={12} aria-hidden="true" />
+					</Select.Trigger>
+					<Select.Portal>
+						<Select.Content class="b-menu" sideOffset={2}>
+							<Select.Viewport>
+								{#each branchItems as b (b.value)}
+									<Select.Item value={b.value} label={b.label} class="b-mi">
+										{b.label}
+									</Select.Item>
+								{/each}
+							</Select.Viewport>
+						</Select.Content>
+					</Select.Portal>
+				</Select.Root>
+
+				<button
+					class="b-btn"
+					type="button"
+					onclick={openPickup}
+					disabled={merchants.length === 0}
+					use:press
+				>
+					استلام من تاجر
 				</button>
 				<button
-					class="btn pri"
+					class="b-btn b-a"
 					type="button"
-					onclick={() => openHandover(data.board?.couriers[0]?.id ?? '')}
-					disabled={!board || board.couriers.length === 0}
+					onclick={() => openHandover()}
+					disabled={couriers.length === 0}
+					use:press
 				>
-					<svg
-						width="14"
-						height="14"
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path
-							d="M2 4.8h10.5a1.5 1.5 0 011.5 1.5v5.2a1.5 1.5 0 01-1.5 1.5H3.5A1.5 1.5 0 012 11.5zM2 4.8V4a1 1 0 011-1h8M11 9h1.5"
-						/>
-					</svg> تسليم عهدة
+					تسليم عهدة
 				</button>
 			</div>
 		</div>
 
-		{#if f?.error}
-			<div class="banner danger" role="alert" style="margin-bottom:12px">
-				<div>{f.error}</div>
-			</div>
-		{:else if f?.ok && f?.message}
-			<div class="banner ok" role="status" style="margin-bottom:12px">
-				<div>{f.message}</div>
-			</div>
+		{#if form?.error}
+			<div class="b-alert" role="alert">{form.error}</div>
 		{/if}
 
-		{#if board}
-			<div class="g4 grid" style="margin-bottom:12px">
-				<div class="kpi hero">
-					<div class="lab">نقدية الصندوق</div>
-					<div class="val">{formatNumber(board.kpis.cash)}<span class="u">ج.م</span></div>
-					<div class="foot"></div>
+		<section class="b-kpis" aria-label="مؤشرات الفرع">
+			{#each kpis as k (k.k)}
+				<div class="b-kpi" class:alert={k.alert}>
+					<span class="b-k">{k.k}</span>
+					<span class="b-v" use:countTo={k.v}>{k.v.toLocaleString('en-US')}</span>
 				</div>
-				<div class="kpi">
-					<div class="lab">
-						<svg
-							width="13"
-							height="13"
-							viewBox="0 0 16 16"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M2.5 5.2l5.5-2.7 5.5 2.7v5.6L8 13.5 2.5 10.8zM2.5 5.2L8 8l5.5-2.8M8 8v5.5" />
-						</svg><span>داخل الفرع</span>
-					</div>
-					<div class="val">{formatNumber(board.kpis.insideBranch)}<span class="u">شحنة</span></div>
-					<div class="foot"></div>
-				</div>
-				<div class="kpi">
-					<div class="lab">
-						<svg
-							width="13"
-							height="13"
-							viewBox="0 0 16 16"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path
-								d="M1.5 4.5h7v6.2h-7zM8.5 6.6h2.8l2.2 2.2v1.9h-5zM4 12.6a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4zM11.2 12.6a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4z"
-							/>
-						</svg><span>مع المناديب</span>
-					</div>
-					<div class="val">{formatNumber(board.kpis.withCouriers)}<span class="u">شحنة</span></div>
-					<div class="foot"></div>
-				</div>
-				<div class="kpi">
-					<div class="lab">
-						<svg
-							width="13"
-							height="13"
-							viewBox="0 0 16 16"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M2 6.2L3.2 2.5h9.6L14 6.2M2 6.2h12M2 6.2v7.3h12V6.2M6.4 13.5V9.4h3.2v4.1" />
-						</svg><span>بانتظار الاستلام</span>
-					</div>
-					<div class="val">
-						{formatNumber(board.kpis.awaitingPickup)}<span class="u">شحنة</span>
-					</div>
-					<div class="foot"></div>
-				</div>
-			</div>
+			{/each}
+		</section>
 
-			<div class="split">
-				<div class="grid" style="gap:12px">
-					<section class="card">
-						<div class="card-hd">
-							<h3>طاولة الفرع</h3>
-							<span class="sub">
-								{formatNumber(visibleRows.length)} من {formatNumber(board.counts.all)}
-							</span>
-							<div class="r">
-								<div class="seg">
-									<a href={resolve(tabHref('all'))}>
-										<button class={tab === 'all' ? 'on' : ''}>الكل</button>
-									</a>
-									<a href={resolve(tabHref('inside'))}>
-										<button class={tab === 'inside' ? 'on' : ''}>داخل الفرع</button>
-									</a>
-									<a href={resolve(tabHref('returned'))}>
-										<button class={tab === 'returned' ? 'on' : ''}>مرتجعة</button>
-									</a>
-								</div>
-							</div>
-						</div>
-						<div class="card-bd flush">
-							<table class="tbl">
-								<thead>
-									<tr>
-										<th class="w-code">الكود</th><th>التاجر</th><th>المنطقة</th><th class="ta-end">
-											تحصيل
-										</th><th>الحالة</th><th>الخطوة التالية</th>
-									</tr>
-								</thead>
-								<tbody>
-									{#each visibleRows as row (row.id)}
-										<tr>
-											<td>
-												<a class="code" href={resolve('/shipment/[code]', { code: row.code })}>
-													{row.code}
-												</a>
-											</td>
-											<td>{row.merchantName}</td>
-											<td>{row.areaName}</td>
-											<td class="ta-end">
-												<span class="amount">
-													<bdi>{formatNumber(row.codAmount)}</bdi><span class="cur">ج.م</span>
-												</span>
-											</td>
-											<td><span class="pill {tonePill(row.tone)}">{row.statusLabel}</span></td>
-											<td class="muted">{row.nextStep}</td>
-										</tr>
-									{:else}
-										<tr>
-											<td colspan="6"><div class="empty">لا توجد شحنات في هذا التصنيف.</div></td>
-										</tr>
+		<div class="b-cols">
+			<section class="b-main" aria-label="شحنات الفرع">
+				<div class="b-filters">
+					<ToggleGroup.Root
+						type="single"
+						bind:value={tab}
+						class="b-chips"
+						aria-label="تصفية الشحنات"
+						onValueChange={(v) => {
+							if (!v) tab = 'all';
+						}}
+					>
+						<ToggleGroup.Item value="all" class="b-chip">
+							الكل<span class="b-c">{counts.all}</span>
+						</ToggleGroup.Item>
+						<ToggleGroup.Item value="inside" class="b-chip">
+							داخل الفرع<span class="b-c">{counts.inside}</span>
+						</ToggleGroup.Item>
+						<ToggleGroup.Item value="returned" class="b-chip b-warn">
+							مرتجعة<span class="b-c">{counts.returned}</span>
+						</ToggleGroup.Item>
+					</ToggleGroup.Root>
+
+					<label class="b-search">
+						<SearchIcon size={12} aria-hidden="true" />
+						<span class="b-sr">بحث في شحنات الفرع</span>
+						<input bind:value={q} placeholder="رقم، تاجر، منطقة، خطوة…" autocomplete="off" />
+					</label>
+					<div class="b-count">عرض <b>{shown.length}</b> من {rows.length}</div>
+				</div>
+
+				<div class="b-scroll">
+					<table class="b-table">
+						<colgroup>
+							<col style="width: 126px" />
+							<col style="width: 128px" />
+							<col />
+							<col style="width: 116px" />
+							<col style="width: 92px" />
+							<col style="width: 64px" />
+							<col style="width: 176px" />
+							<col style="width: 62px" />
+						</colgroup>
+						<thead>
+							{#each table.getHeaderGroups() as hg (hg.id)}
+								<tr>
+									{#each hg.headers as h (h.id)}
+										{@const sorted = h.column.getIsSorted()}
+										<th
+											class:e={END.has(h.column.id)}
+											aria-sort={sorted === 'asc'
+												? 'ascending'
+												: sorted === 'desc'
+													? 'descending'
+													: 'none'}
+										>
+											{#if h.column.getCanSort()}
+												<button
+													type="button"
+													class:sorted={!!sorted}
+													onclick={h.column.getToggleSortingHandler()}
+												>
+													<FlexRender header={h} />
+													{#if sorted === 'asc'}<ArrowUpIcon
+															size={10}
+															aria-hidden="true"
+														/>{:else if sorted === 'desc'}<ArrowDownIcon
+															size={10}
+															aria-hidden="true"
+														/>{/if}
+												</button>
+											{:else}
+												<span><FlexRender header={h} /></span>
+											{/if}
+										</th>
 									{/each}
-								</tbody>
-							</table>
-						</div>
-					</section>
+								</tr>
+							{/each}
+						</thead>
+						<tbody>
+							{#each table.getRowModel().rows as row, i (row.id)}
+								{@const r = row.original}
+								<tr use:enter={{ delay: Math.min(i, 12) * 0.012, y: 3 }}>
+									<td class="b-id">
+										<a href={resolve('/shipment/[code]', { code: r.code })}>{r.code}</a>
+									</td>
+									<td><span class="b-st b-{r.kind}"><i aria-hidden="true"></i>{r.label}</span></td>
+									<td class="b-merch">{r.merchant || '—'}</td>
+									<td class="b-area">{r.area || '—'}</td>
+									<td class="b-amt"><bdi>{money(r.cod)}</bdi></td>
+									<td class="b-age" class:hot={r.ageMin >= 24 * 60}><bdi>{age(r.ageMin)}</bdi></td>
+									<td class="b-next">{r.nextStep}</td>
+									<td class="b-act">
+										<a
+											class="b-btn b-sm"
+											href={resolve('/shipment/[code]', { code: r.code })}
+											use:press
+										>
+											فتح
+										</a>
+									</td>
+								</tr>
+							{:else}
+								<tr class="b-empty"><td colspan="8">لا توجد شحنات مطابقة.</td></tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</section>
 
-					<section class="card">
-						<div class="card-hd">
-							<h3>طلبات الاستلام من التجار</h3>
-							<span class="sub">{formatNumber(data.pickups.length)} طلب</span>
-							<div class="r">
-								<button class="btn sm" type="button" onclick={() => (pickupOpen = true)}>
-									+ طلب استلام
+			<aside class="b-side">
+				<section class="b-block" aria-label="المناديب في الفرع">
+					<div class="b-h2">
+						<span>المناديب في الفرع</span>
+						<span class="b-n">{formatNumber(couriers.length)}</span>
+					</div>
+					{#each couriers as c (c.id)}
+						<div class="b-cr">
+							<div class="b-cr-t">
+								<span class="b-cr-n">{c.name}</span>
+								<span
+									class="b-st b-{c.status === 'available'
+										? 'move'
+										: c.status === 'busy'
+											? 'wait'
+											: 'off'}"
+								>
+									<i aria-hidden="true"></i>{COURIER_LABEL[c.status] ?? c.status}
+								</span>
+							</div>
+							<div class="b-cr-b">
+								<span class="b-mono b-cr-code">{c.code}</span>
+								<span class="b-cr-m">{formatNumber(c.shipmentsOut)} شحنة في يده</span>
+								<span class="b-cr-amt" class:zero={c.custody <= 0}>
+									<bdi>{money(c.custody)}</bdi><span class="b-cur">ج.م</span>
+								</span>
+								<button
+									class="b-btn b-sm"
+									type="button"
+									disabled={c.custody <= 0 || busy}
+									onclick={() => openHandover(c.id)}
+									use:press
+								>
+									تسليم
 								</button>
 							</div>
 						</div>
-						<div class="card-bd flush">
-							<table class="tbl compact">
-								<thead>
-									<tr>
-										<th>التاجر</th><th>المنطقة</th><th class="ta-end">شحنات</th><th>النافذة</th><th>
-											الحالة
-										</th><th class="ta-end">إجراء</th>
-									</tr>
-								</thead>
-								<tbody>
-									{#each data.pickups as p (p.id)}
-										<tr>
-											<td class="b">{p.merchantName}</td>
-											<td>{p.area}</td>
-											<td class="ta-end">{formatNumber(p.shipmentCount)}</td>
-											<td class="muted">{formatWindow(p.windowStart, p.windowEnd)}</td>
-											<td>
-												<span class="pill {pickupPill[p.status]}">
-													{pickupStatusLabel[p.status]}
-												</span>
-											</td>
-											<td class="ta-end">
-												{#if p.status === 'pending'}
-													<form method="POST" action="?/pickupConfirm" style="display:inline">
-														<input type="hidden" name="id" value={p.id} />
-														<button class="btn sm" type="submit">تأكيد</button>
-													</form>
-													<form method="POST" action="?/pickupCancel" style="display:inline">
-														<input type="hidden" name="id" value={p.id} />
-														<button class="btn sm" type="submit">إلغاء</button>
-													</form>
-												{:else if p.status === 'confirmed'}
-													<form method="POST" action="?/pickupComplete" style="display:inline">
-														<input type="hidden" name="id" value={p.id} />
-														<button class="btn sm pri" type="submit">تم الاستلام</button>
-													</form>
-												{:else}
-													<span class="muted">—</span>
-												{/if}
-											</td>
-										</tr>
-									{:else}
-										<tr>
-											<td colspan="6"><div class="empty">لا توجد طلبات استلام لهذا الفرع.</div></td>
-										</tr>
-									{/each}
-								</tbody>
-							</table>
-						</div>
-					</section>
-				</div>
+					{:else}
+						<p class="b-none">لا يوجد مناديب مربوطون بهذا الفرع.</p>
+					{/each}
+				</section>
 
-				<div class="grid" style="gap:12px">
-					<section class="card">
-						<div class="card-hd">
-							<h3>المناديب في الفرع</h3>
-							<div class="r"><span class="tag">{formatNumber(board.couriers.length)}</span></div>
+				<section class="b-block" aria-label="مطابقة الصندوق">
+					<div class="b-h2">
+						<span>مطابقة الصندوق</span>
+						<span class="b-n b-mono">{formatTime(board?.reconcile.computedAt ?? Date.now())}</span>
+					</div>
+					<dl class="b-kv">
+						<div>
+							<dt>رصيد افتتاحي</dt>
+							<dd><bdi>{money(board?.reconcile.opening ?? 0)}</bdi></dd>
 						</div>
-						<div class="card-bd">
-							{#each board.couriers as c, i (c.id)}
-								<div class="person">
-									<div class="avatar {avatarClass[i % avatarClass.length]}">
-										{c.name.slice(0, 1)}
-									</div>
-									<div>
-										<div class="nm">{c.name}</div>
-										<div class="mt">
-											<span class="code">{c.code}</span> · {courierStatusLabel[c.status] ??
-												c.status} ·
-											{formatNumber(c.shipmentsOut)} شحنة · عهدة
-											<span class="amount">
-												<bdi>{formatNumber(c.custody)}</bdi><span class="cur">ج.م</span>
-											</span>
-										</div>
-									</div>
-									<div class="end">
-										<button
-											class="btn sm"
-											type="button"
-											onclick={() => openHandover(c.id)}
-											disabled={c.custody <= 0}
-										>
-											تسليم عهدة
+						<div>
+							<dt>تحصيل نقدي وارد</dt>
+							<dd><bdi>{money(board?.reconcile.inflow ?? 0)}</bdi></dd>
+						</div>
+						<div>
+							<dt>توريد وتوريد مناديب ومصروفات</dt>
+							<dd><bdi>{money(board?.reconcile.outflow ?? 0)}</bdi></dd>
+						</div>
+						<div class="b-kv-sum">
+							<dt>المتوقع في الصندوق</dt>
+							<dd><bdi>{money(board?.reconcile.expected ?? 0)}</bdi></dd>
+						</div>
+						<div class="b-kv-sum">
+							<dt>الرصيد الدفتري الآن</dt>
+							<dd><bdi>{money(board?.kpis.cash ?? 0)}</bdi></dd>
+						</div>
+					</dl>
+					<p class="b-note">
+						المطابقة محسوبة من دفتر القيود فقط. لا يوجد إدخال جرد نقدي بعد، فالفارق لا يمكن أن يظهر.
+					</p>
+				</section>
+
+				<section class="b-block" aria-label="طلبات الاستلام من التجار">
+					<div class="b-h2">
+						<span>طلبات الاستلام من التجار</span>
+						<span class="b-n">{formatNumber(pickups.length)}</span>
+					</div>
+					{#each pickups as p (p.id)}
+						<div class="b-pk">
+							<div class="b-pk-t">
+								<span class="b-pk-m">{p.merchantName}</span>
+								<span class="b-st b-{PICKUP_KIND[p.status] ?? 'wait'}">
+									<i aria-hidden="true"></i>{PICKUP_LABEL[p.status] ?? p.status}
+								</span>
+							</div>
+							<div class="b-pk-meta">
+								{p.area} · {formatNumber(p.shipmentCount)} شحنة · {formatWindow(
+									p.windowStart,
+									p.windowEnd,
+									board?.now ?? Date.now()
+								)}
+							</div>
+							<div class="b-pk-acts">
+								{#if p.status === 'pending'}
+									<form method="POST" action="?/pickupConfirm" use:enhance={afterPickup}>
+										<input type="hidden" name="id" value={p.id} />
+										<button class="b-btn b-sm" type="submit" disabled={busy} use:press>
+											تأكيد
 										</button>
-									</div>
-								</div>
-							{:else}
-								<div class="empty">لا يوجد مناديب مربوطين بهذا الفرع.</div>
-							{/each}
-						</div>
-					</section>
-					<section class="card">
-						<div class="card-hd">
-							<h3>مطابقة الصندوق</h3>
-							<div class="r"><span class="tag">{formatTime(board.reconcile.computedAt)}</span></div>
-						</div>
-						<div class="card-bd">
-							<div style="display:flex;flex-direction:column">
-								<div class="kv">
-									<dt>رصيد افتتاحي</dt>
-									<dd style="margin-inline-start:auto" class="b">
-										<span class="amount">
-											<bdi>{formatNumber(board.reconcile.opening)}</bdi><span class="cur">ج.م</span>
-										</span>
-									</dd>
-								</div>
-								<div class="kv">
-									<dt>تحصيل نقدي</dt>
-									<dd style="margin-inline-start:auto" class="b">
-										<span class="amount">
-											<bdi>{formatNumber(board.reconcile.inflow)}</bdi><span class="cur">ج.م</span>
-										</span>
-									</dd>
-								</div>
-								<div class="kv">
-									<dt>مسلم للمناديب / مصروفات</dt>
-									<dd style="margin-inline-start:auto" class="b">
-										<span class="amount">
-											<bdi>{formatNumber(board.reconcile.outflow)}</bdi><span class="cur">ج.م</span>
-										</span>
-									</dd>
-								</div>
-								<div class="kv" style="border-bottom:0">
-									<dt>المتوقع في الصندوق</dt>
-									<dd style="margin-inline-start:auto" class="b">
-										<span class="amount">
-											<bdi>{formatNumber(board.reconcile.expected)}</bdi><span class="cur">
-												ج.م
-											</span>
-										</span>
-									</dd>
-								</div>
-							</div>
-							<div
-								class="banner {board.reconcile.difference === 0 ? 'ok' : 'danger'}"
-								style="margin-top:10px"
-							>
-								<svg
-									width="15"
-									height="15"
-									viewBox="0 0 16 16"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="1.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"
-								>
-									<path d="M3.4 8.4l3 3 6.2-6.6" />
-								</svg>
-								<div>
-									<b>{board.reconcile.difference === 0 ? 'مطابق' : 'فرق في الصندوق'}</b>
-									<div class="tiny" style="opacity:.85">
-										الفرق {formatNumber(board.reconcile.difference)} ج.م · آخر مطابقة {formatTime(
-											board.reconcile.computedAt
-										)}
-									</div>
-								</div>
+									</form>
+									<form method="POST" action="?/pickupCancel" use:enhance={afterPickup}>
+										<input type="hidden" name="id" value={p.id} />
+										<button class="b-btn b-sm b-quiet" type="submit" disabled={busy} use:press>
+											إلغاء
+										</button>
+									</form>
+								{:else if p.status === 'confirmed'}
+									<form method="POST" action="?/pickupComplete" use:enhance={afterPickup}>
+										<input type="hidden" name="id" value={p.id} />
+										<button class="b-btn b-sm b-a" type="submit" disabled={busy} use:press>
+											تم الاستلام
+										</button>
+									</form>
+								{/if}
 							</div>
 						</div>
-					</section>
-				</div>
-			</div>
-		{:else}
-			<div class="card"><div class="card-bd"><div class="empty">اختر فرعاً صالحاً.</div></div></div>
-		{/if}
-	</div>
-	<div
-		class="foot-note"
-		style="padding:0 22px 18px;font-size:11px;color:var(--ink-400);text-align:center"
-	>
-		كل الأوقات بتوقيت القاهرة · البيانات المعروضة من قاعدة بيانات التشغيل
+					{:else}
+						<p class="b-none">لا توجد طلبات استلام لهذا الفرع.</p>
+					{/each}
+					<button class="b-btn b-sm b-wide" type="button" onclick={openPickup} use:press>
+						+ طلب استلام
+					</button>
+				</section>
+			</aside>
+		</div>
 	</div>
 </AppShell>
 
-{#if handoverOpen && board}
-	<div
-		class="modal-backdrop"
-		role="presentation"
-		onclick={(e) => e.target === e.currentTarget && (handoverOpen = false)}
-	>
-		<div class="modal" role="dialog" aria-modal="true" aria-label="تسليم عهدة">
-			<div class="modal-hd">
-				<h3>تسليم عهدة من مندوب</h3>
-				<button class="btn sm" type="button" onclick={() => (handoverOpen = false)}>إغلاق</button>
-			</div>
-			<form method="POST" action="?/handover" use:enhance={closeOnSuccess}>
-				<div class="modal-bd">
-					<div class="field">
-						<label class="lb" for="handover-courier">المندوب</label>
-						<div class="input">
-							<select
-								id="handover-courier"
-								name="courierId"
-								bind:value={handoverCourierId}
-								required
-							>
-								{#each board.couriers as c (c.id)}
-									<option value={c.id}>
-										{c.name} ({c.code}) · عهدة {cashText(c.custody)} ج.م
-									</option>
-								{/each}
-							</select>
+<Dialog.Root bind:open={handoverOpen}>
+	<Dialog.Portal>
+		<Dialog.Overlay class="b-scrim" />
+		<Dialog.Content class="b-dlg" aria-describedby={undefined}>
+			<Dialog.Title class="b-dlg-h">تسليم عهدة من مندوب</Dialog.Title>
+			<form method="POST" action="?/handover" use:enhance={afterHandover}>
+				<div class="b-dlg-b">
+					<label class="b-lb" for="ho-courier">المندوب</label>
+					<Select.Root
+						type="single"
+						value={handoverCourierId}
+						onValueChange={(v) => (handoverCourierId = v)}
+						items={handoverItems}
+					>
+						<Select.Trigger id="ho-courier" class="b-select b-select-full" aria-label="المندوب">
+							<span>
+								{handoverItems.find((c) => c.value === handoverCourierId)?.label ?? 'اختر'}
+							</span>
+							<ChevronDownIcon size={12} aria-hidden="true" />
+						</Select.Trigger>
+						<Select.Portal>
+							<Select.Content class="b-menu" sideOffset={2}>
+								<Select.Viewport>
+									{#each handoverItems as c (c.value)}
+										<Select.Item value={c.value} label={c.label} class="b-mi">
+											{c.label}
+										</Select.Item>
+									{/each}
+								</Select.Viewport>
+							</Select.Content>
+						</Select.Portal>
+					</Select.Root>
+					<input type="hidden" name="courierId" value={handoverCourierId} />
+
+					<label class="b-lb" for="ho-amount">المبلغ المستلم (ج.م)</label>
+					<input
+						id="ho-amount"
+						class="b-in"
+						name="amount"
+						type="number"
+						min="1"
+						step="1"
+						inputmode="numeric"
+						required
+						bind:value={handoverAmount}
+						placeholder="0"
+					/>
+					<p class="b-note">
+						العهدة الحالية: <span class="b-mono">{money(handoverCourier?.custody ?? 0)}</span> ج.م. يسجل
+						القيد في صندوق الفرع ويخفض عهدة المندوب.
+					</p>
+				</div>
+				<div class="b-dlg-f">
+					<button class="b-btn" type="button" onclick={() => (handoverOpen = false)} use:press>
+						إلغاء
+					</button>
+					<button class="b-btn b-a" type="submit" disabled={busy} use:press>تأكيد التسليم</button>
+				</div>
+			</form>
+		</Dialog.Content>
+	</Dialog.Portal>
+</Dialog.Root>
+
+<Dialog.Root bind:open={pickupOpen}>
+	<Dialog.Portal>
+		<Dialog.Overlay class="b-scrim" />
+		<Dialog.Content class="b-dlg" aria-describedby={undefined}>
+			<Dialog.Title class="b-dlg-h">طلب استلام من تاجر</Dialog.Title>
+			<form method="POST" action="?/pickupCreate" use:enhance={afterPickup}>
+				<div class="b-dlg-b">
+					<label class="b-lb" for="pk-merchant">التاجر</label>
+					<Select.Root
+						type="single"
+						value={pickupMerchantId}
+						onValueChange={(v) => (pickupMerchantId = v)}
+						items={merchantItems}
+					>
+						<Select.Trigger id="pk-merchant" class="b-select b-select-full" aria-label="التاجر">
+							<span>
+								{merchantItems.find((m) => m.value === pickupMerchantId)?.label ?? 'اختر'}
+							</span>
+							<ChevronDownIcon size={12} aria-hidden="true" />
+						</Select.Trigger>
+						<Select.Portal>
+							<Select.Content class="b-menu" sideOffset={2}>
+								<Select.Viewport>
+									{#each merchantItems as m (m.value)}
+										<Select.Item value={m.value} label={m.label} class="b-mi">
+											{m.label}
+										</Select.Item>
+									{/each}
+								</Select.Viewport>
+							</Select.Content>
+						</Select.Portal>
+					</Select.Root>
+					<input type="hidden" name="merchantId" value={pickupMerchantId} />
+
+					<div class="b-dlg-grid">
+						<div>
+							<label class="b-lb" for="pk-area">منطقة الاستلام</label>
+							<input id="pk-area" class="b-in" name="area" required placeholder="مدينة نصر" />
 						</div>
-					</div>
-					<div class="field" style="margin-top:10px">
-						<label class="lb" for="handover-amount">المبلغ المستلم (ج.م)</label>
-						<div class="input">
+						<div>
+							<label class="b-lb" for="pk-count">عدد الشحنات</label>
 							<input
-								id="handover-amount"
-								name="amount"
+								id="pk-count"
+								class="b-in"
+								name="shipmentCount"
 								type="number"
 								min="1"
-								step="250"
-								inputmode="numeric"
+								max="5000"
+								value="1"
 								required
-								placeholder="0"
+							/>
+						</div>
+						<div>
+							<label class="b-lb" for="pk-from">من</label>
+							<input
+								id="pk-from"
+								class="b-in"
+								name="windowStart"
+								type="datetime-local"
+								required
+								bind:value={pickupStart}
+							/>
+						</div>
+						<div>
+							<label class="b-lb" for="pk-to">إلى</label>
+							<input
+								id="pk-to"
+								class="b-in"
+								name="windowEnd"
+								type="datetime-local"
+								required
+								bind:value={pickupEnd}
 							/>
 						</div>
 					</div>
-					<p class="tiny muted" style="margin:8px 0 0">
-						يسجل القيد في حساب الصندوق ويخفض عهدة المندوب.
-					</p>
+					<label class="b-lb" for="pk-note">ملاحظة</label>
+					<input id="pk-note" class="b-in" name="note" placeholder="اختياري" />
+					<p class="b-note">الوقت بتوقيت القاهرة.</p>
 				</div>
-				<div class="modal-ft">
-					<button class="btn" type="button" onclick={() => (handoverOpen = false)}>إلغاء</button>
-					<button class="btn pri" type="submit">تأكيد التسليم</button>
+				<div class="b-dlg-f">
+					<button class="b-btn" type="button" onclick={() => (pickupOpen = false)} use:press>
+						إلغاء
+					</button>
+					<button class="b-btn b-a" type="submit" disabled={busy} use:press>حفظ الطلب</button>
 				</div>
 			</form>
-		</div>
-	</div>
-{/if}
+		</Dialog.Content>
+	</Dialog.Portal>
+</Dialog.Root>
 
-{#if pickupOpen && board}
-	<div
-		class="modal-backdrop"
-		role="presentation"
-		onclick={(e) => e.target === e.currentTarget && (pickupOpen = false)}
-	>
-		<div class="modal" role="dialog" aria-modal="true" aria-label="استلام من تاجر">
-			<div class="modal-hd">
-				<h3>طلب استلام من تاجر</h3>
-				<button class="btn sm" type="button" onclick={() => (pickupOpen = false)}>إغلاق</button>
-			</div>
-			<form method="POST" action="?/pickupCreate" use:enhance={closeOnSuccessPickup}>
-				<div class="modal-bd">
-					<div class="form-grid">
-						<div class="field full">
-							<label class="lb" for="pickup-merchant">التاجر</label>
-							<div class="input">
-								<select id="pickup-merchant" name="merchantId" required>
-									{#each data.merchants as m (m.id)}
-										<option value={m.id}>{m.name}</option>
-									{/each}
-								</select>
-							</div>
-						</div>
-						<div class="field">
-							<label class="lb" for="pickup-area">منطقة الاستلام</label>
-							<div class="input">
-								<input id="pickup-area" name="area" required placeholder="الكرادة" />
-							</div>
-						</div>
-						<div class="field">
-							<label class="lb" for="pickup-count">عدد الشحنات</label>
-							<div class="input">
-								<input
-									id="pickup-count"
-									name="shipmentCount"
-									type="number"
-									min="1"
-									max="5000"
-									value="1"
-									required
-								/>
-							</div>
-						</div>
-						<div class="field">
-							<label class="lb" for="pickup-from">من</label>
-							<div class="input">
-								<input id="pickup-from" name="windowStart" type="datetime-local" required />
-							</div>
-						</div>
-						<div class="field">
-							<label class="lb" for="pickup-to">إلى</label>
-							<div class="input">
-								<input id="pickup-to" name="windowEnd" type="datetime-local" required />
-							</div>
-						</div>
-						<div class="field full">
-							<label class="lb" for="pickup-note">ملاحظة</label>
-							<div class="input">
-								<input id="pickup-note" name="note" placeholder="اختياري" />
-							</div>
-						</div>
-					</div>
-				</div>
-				<div class="modal-ft">
-					<button class="btn" type="button" onclick={() => (pickupOpen = false)}>إلغاء</button>
-					<button class="btn pri" type="submit">حفظ الطلب</button>
-				</div>
-			</form>
-		</div>
-	</div>
-{/if}
+<style>
+	.b-page {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+	}
+	.b-head {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		padding: 14px 20px 12px;
+		border-bottom: 1px solid var(--line-1);
+		flex: none;
+	}
+	.b-head h2 {
+		font-size: var(--fs-h1);
+		font-weight: 500;
+		margin: 0;
+	}
+	.b-sub {
+		font-size: var(--fs-meta);
+		color: var(--tx-3);
+	}
+	.b-acts {
+		margin-inline-start: auto;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.b-alert {
+		padding: 8px 20px;
+		border-bottom: 1px solid var(--line-2);
+		color: var(--st-fail-tx);
+		background: var(--danger-soft);
+		font-size: var(--fs-meta);
+	}
+
+	.b-kpis {
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		border-bottom: 1px solid var(--line-2);
+		flex: none;
+	}
+	.b-kpi {
+		padding: 12px 18px 11px;
+		border-inline-start: 1px solid var(--line-1);
+	}
+	.b-kpi:first-child {
+		border-inline-start: 0;
+	}
+	.b-k {
+		display: block;
+		font-size: var(--fs-label);
+		color: var(--tx-3);
+		margin-bottom: 6px;
+		line-height: 1.35;
+		min-height: 26px;
+	}
+	.b-v {
+		display: block;
+		font-family: var(--f-mono);
+		font-weight: 500;
+		font-size: var(--fs-kpi);
+		line-height: 1;
+		direction: ltr;
+		text-align: end;
+	}
+	.b-kpi.alert .b-v {
+		color: var(--accent);
+	}
+
+	.b-cols {
+		flex: 1;
+		min-height: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 352px;
+		overflow: hidden;
+	}
+	.b-main {
+		min-width: 0;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		border-inline-end: 1px solid var(--line-2);
+	}
+	.b-filters {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 0 20px;
+		height: 44px;
+		border-bottom: 1px solid var(--line-1);
+		flex: none;
+	}
+	.b-count {
+		margin-inline-start: auto;
+		font-size: 10.5px;
+		color: var(--tx-3);
+	}
+	.b-count b {
+		font-family: var(--f-mono);
+		font-weight: 500;
+		color: var(--tx-2);
+	}
+	.b-scroll {
+		flex: 1;
+		min-height: 0;
+		overflow: auto;
+	}
+
+	:global(.b-chips) {
+		display: flex;
+		gap: 2px;
+	}
+	:global(.b-chip) {
+		font: inherit;
+		font-size: var(--fs-meta);
+		color: var(--tx-2);
+		padding: 5px 10px;
+		border: 1px solid transparent;
+		background: none;
+		cursor: pointer;
+		transition:
+			color var(--dur-2) var(--ease-out),
+			background var(--dur-2) var(--ease-out);
+	}
+	:global(.b-chip:hover) {
+		color: var(--tx-1);
+		background: var(--state-hover);
+	}
+	:global(.b-chip[data-state='on']) {
+		color: var(--tx-1);
+		border-color: var(--line-3);
+		background: var(--bg-3);
+	}
+	:global(.b-chip.b-warn) {
+		color: var(--accent);
+	}
+	:global(.b-chip .b-c) {
+		font-family: var(--f-mono);
+		font-size: 10px;
+		color: var(--tx-3);
+		margin-inline-start: 4px;
+	}
+	:global(.b-select) {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font: inherit;
+		font-size: 10.5px;
+		height: 26px;
+		padding: 0 8px;
+		background: var(--zebra);
+		border: 1px solid var(--line-2);
+		color: var(--tx-2);
+		cursor: pointer;
+	}
+	:global(.b-select:hover) {
+		border-color: var(--line-3);
+	}
+	:global(.b-select-full) {
+		width: 100%;
+		justify-content: space-between;
+		height: 30px;
+		font-size: 11.5px;
+		background: var(--bg);
+	}
+	:global(.b-menu) {
+		z-index: 90;
+		min-width: 200px;
+		background: var(--bg-2);
+		border: 1px solid var(--line-3);
+		box-shadow: var(--shadow-pop);
+		padding: 3px 0;
+		font-size: 11.5px;
+		color: var(--tx-1);
+	}
+	:global(.b-mi) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 6px 10px;
+		cursor: pointer;
+		outline: none;
+	}
+	:global(.b-mi[data-highlighted]) {
+		background: var(--bg-3);
+		color: var(--tx-1);
+	}
+	:global(.b-mi[data-disabled]) {
+		color: var(--state-disabled);
+		cursor: not-allowed;
+	}
+	:global(.b-search) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		height: 26px;
+		padding: 0 8px;
+		border: 1px solid var(--line-2);
+		background: var(--bg);
+		color: var(--tx-3);
+		min-width: 240px;
+	}
+	:global(.b-search:focus-within) {
+		border-color: var(--line-3);
+	}
+	:global(.b-search input) {
+		flex: 1;
+		min-width: 0;
+		background: none;
+		border: 0;
+		outline: none;
+		font: inherit;
+		font-size: 11.5px;
+		color: var(--tx-1);
+	}
+	:global(.b-sr) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	:global(.b-btn) {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font: inherit;
+		font-size: var(--fs-meta);
+		padding: 6px 11px;
+		border: 1px solid var(--line-2);
+		background: none;
+		color: var(--tx-2);
+		white-space: nowrap;
+		text-decoration: none;
+		cursor: pointer;
+		transition:
+			color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out),
+			background var(--dur-2) var(--ease-out);
+	}
+	:global(.b-btn:hover:not(:disabled)) {
+		color: var(--tx-1);
+		border-color: var(--line-3);
+	}
+	:global(.b-btn:disabled) {
+		color: var(--state-disabled);
+		cursor: not-allowed;
+	}
+	:global(.b-btn.b-a) {
+		color: var(--accent);
+		border-color: var(--accent);
+	}
+	:global(.b-btn.b-sm) {
+		font-size: 10.5px;
+		padding: 4px 8px;
+	}
+	:global(.b-btn.b-quiet) {
+		color: var(--tx-3);
+		border-color: transparent;
+	}
+	:global(.b-btn.b-wide) {
+		width: calc(100% - 28px);
+		margin: 10px 14px;
+	}
+
+	.b-table {
+		width: 100%;
+		border-collapse: collapse;
+		table-layout: fixed;
+	}
+	thead th {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		height: 30px;
+		padding: 0;
+		background: var(--bg-2);
+		border-bottom: 1px solid var(--line-2);
+		font-weight: var(--label-weight);
+		font-size: var(--fs-label);
+		color: var(--tx-2);
+		text-align: start;
+	}
+	thead th > button,
+	thead th > span {
+		display: flex;
+		align-items: center;
+		gap: 5px;
+		width: 100%;
+		height: 30px;
+		padding: 0 var(--pad);
+		font: inherit;
+		color: inherit;
+		background: none;
+		border: 0;
+		text-align: start;
+	}
+	thead th > button {
+		cursor: pointer;
+	}
+	thead th > button:hover,
+	thead th > button.sorted {
+		color: var(--tx-1);
+	}
+	thead th.e > button,
+	thead th.e > span {
+		justify-content: flex-end;
+	}
+	tbody tr {
+		height: var(--rh);
+		border-bottom: 1px solid var(--line-1);
+		transition: background var(--dur-1) var(--ease-out);
+	}
+	tbody tr:nth-child(even) {
+		background: var(--zebra);
+	}
+	tbody tr:hover {
+		background: var(--bg-3);
+	}
+	tbody tr:focus-within {
+		background: var(--bg-sel);
+	}
+	td {
+		padding: 0 var(--pad);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: var(--fs-body);
+	}
+	.b-id a {
+		font-family: var(--f-mono);
+		font-weight: var(--mono-weight);
+		font-size: 11.5px;
+		color: var(--tx-2);
+		text-decoration: none;
+		direction: ltr;
+		unicode-bidi: isolate;
+	}
+	.b-id a:hover {
+		color: var(--tx-1);
+		text-decoration: underline;
+	}
+	.b-merch {
+		color: var(--tx-1);
+	}
+	.b-area,
+	.b-next {
+		color: var(--tx-2);
+	}
+	.b-amt,
+	.b-age {
+		font-family: var(--f-mono);
+		font-weight: var(--mono-weight);
+		text-align: end;
+	}
+	.b-amt {
+		font-size: 12px;
+	}
+	.b-age {
+		font-size: 11.5px;
+		color: var(--tx-2);
+	}
+	.b-age.hot {
+		color: var(--accent);
+	}
+	.b-act {
+		text-align: end;
+		overflow: visible;
+	}
+	.b-empty td {
+		padding: 22px var(--pad);
+		color: var(--tx-3);
+		text-align: center;
+	}
+
+	.b-st {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		font-size: 11.5px;
+		color: var(--tx-2);
+	}
+	.b-st i {
+		width: 8px;
+		height: 8px;
+		display: block;
+		flex: none;
+	}
+	.b-wait i {
+		border: 1px solid var(--tx-2);
+	}
+	.b-move {
+		color: var(--st-move-tx);
+	}
+	.b-move i {
+		background: var(--st-move);
+	}
+	.b-done i {
+		border: 1px solid var(--st-ok);
+		border-radius: 50%;
+		box-shadow:
+			inset 0 0 0 2px var(--bg),
+			inset 0 0 0 4px var(--st-ok);
+	}
+	.b-fail {
+		color: var(--st-fail-tx);
+	}
+	.b-fail i {
+		background: var(--st-fail);
+		clip-path: polygon(
+			45% 0,
+			55% 0,
+			55% 45%,
+			100% 45%,
+			100% 55%,
+			55% 55%,
+			55% 100%,
+			45% 100%,
+			45% 55%,
+			0 55%,
+			0 45%,
+			45% 45%
+		);
+	}
+	.b-off {
+		color: var(--tx-3);
+	}
+	.b-off i {
+		border: 1px solid var(--line-3);
+		border-radius: 50%;
+	}
+
+	.b-side {
+		min-height: 0;
+		overflow: auto;
+	}
+	.b-block {
+		border-bottom: 1px solid var(--line-2);
+	}
+	.b-h2 {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		height: 32px;
+		padding: 0 14px;
+		background: var(--bg-2);
+		border-bottom: 1px solid var(--line-1);
+		font-size: var(--fs-label);
+		color: var(--tx-2);
+	}
+	.b-n {
+		font-family: var(--f-mono);
+		font-size: 10.5px;
+		color: var(--tx-3);
+	}
+	.b-mono {
+		font-family: var(--f-mono);
+		font-weight: var(--mono-weight);
+		direction: ltr;
+		unicode-bidi: isolate;
+	}
+	.b-cr {
+		padding: 8px 14px;
+		border-bottom: 1px solid var(--line-1);
+	}
+	.b-cr:last-child {
+		border-bottom: 0;
+	}
+	.b-cr-t {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+	.b-cr-n {
+		font-size: var(--fs-body);
+		color: var(--tx-1);
+	}
+	.b-cr-b {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: 4px;
+		font-size: 10.5px;
+		color: var(--tx-3);
+	}
+	.b-cr-code {
+		font-size: 10px;
+		color: var(--tx-3);
+	}
+	.b-cr-amt {
+		margin-inline-start: auto;
+		font-family: var(--f-mono);
+		font-size: 11.5px;
+		color: var(--tx-1);
+	}
+	.b-cr-amt.zero {
+		color: var(--tx-3);
+	}
+	.b-cur {
+		font-family: var(--f-ar);
+		font-size: 9.5px;
+		color: var(--tx-3);
+		margin-inline-start: 3px;
+	}
+	.b-kv {
+		margin: 0;
+	}
+	.b-kv > div {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		padding: 7px 14px;
+		border-bottom: 1px solid var(--line-1);
+		font-size: var(--fs-meta);
+	}
+	.b-kv > div:last-child {
+		border-bottom: 0;
+	}
+	.b-kv dt {
+		color: var(--tx-3);
+	}
+	.b-kv dd {
+		margin: 0;
+		font-family: var(--f-mono);
+		font-weight: var(--mono-weight);
+		font-size: 12px;
+		color: var(--tx-1);
+	}
+	.b-kv-sum dt {
+		color: var(--tx-1);
+	}
+	.b-kv-sum dd {
+		color: var(--accent);
+	}
+	.b-note {
+		margin: 0;
+		padding: 8px 14px;
+		font-size: 10.5px;
+		line-height: 1.55;
+		color: var(--tx-3);
+		border-top: 1px solid var(--line-1);
+	}
+	.b-pk {
+		padding: 8px 14px;
+		border-bottom: 1px solid var(--line-1);
+	}
+	.b-pk-t {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+	.b-pk-m {
+		font-size: var(--fs-body);
+		color: var(--tx-1);
+	}
+	.b-pk-meta {
+		margin-top: 3px;
+		font-size: 10.5px;
+		color: var(--tx-3);
+	}
+	.b-pk-acts {
+		display: flex;
+		gap: 6px;
+		margin-top: 6px;
+	}
+	.b-pk-acts form {
+		margin: 0;
+	}
+	.b-none {
+		margin: 0;
+		padding: 14px;
+		font-size: var(--fs-meta);
+		color: var(--tx-3);
+	}
+
+	:global(.b-scrim) {
+		position: fixed;
+		inset: 0;
+		background: var(--scrim);
+		z-index: 80;
+	}
+	:global(.b-dlg) {
+		position: fixed;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		z-index: 81;
+		width: min(430px, calc(100vw - 28px));
+		background: var(--bg-2);
+		border: 1px solid var(--line-3);
+		box-shadow: var(--shadow-pop);
+	}
+	:global(.b-dlg-h) {
+		margin: 0;
+		padding: 11px 14px;
+		border-bottom: 1px solid var(--line-2);
+		font-size: var(--fs-title);
+		font-weight: 500;
+		color: var(--tx-1);
+	}
+	:global(.b-dlg-b) {
+		padding: 12px 14px 14px;
+		display: flex;
+		flex-direction: column;
+	}
+	:global(.b-dlg-f) {
+		display: flex;
+		justify-content: flex-end;
+		gap: 6px;
+		padding: 10px 14px;
+		border-top: 1px solid var(--line-2);
+	}
+	:global(.b-dlg-grid) {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0 10px;
+	}
+	:global(.b-lb) {
+		display: block;
+		margin: 10px 0 4px;
+		font-size: 10.5px;
+		color: var(--tx-3);
+	}
+	:global(.b-dlg-b > .b-lb:first-child) {
+		margin-top: 0;
+	}
+	:global(.b-in) {
+		width: 100%;
+		height: 30px;
+		padding: 0 8px;
+		background: var(--bg);
+		border: 1px solid var(--line-2);
+		color: var(--tx-1);
+		font: inherit;
+		font-size: 11.5px;
+		outline: none;
+	}
+	:global(.b-in:focus) {
+		border-color: var(--accent);
+	}
+
+	@media (max-width: 1180px) {
+		.b-kpis {
+			grid-template-columns: repeat(3, 1fr);
+		}
+		.b-kpi:nth-child(4) {
+			border-inline-start: 0;
+		}
+		.b-cols {
+			grid-template-columns: minmax(0, 1fr) 320px;
+		}
+	}
+	@media (max-width: 820px) {
+		.b-page {
+			flex: none;
+			overflow: visible;
+		}
+		.b-head {
+			flex-wrap: wrap;
+			gap: 6px 10px;
+			padding: 11px 12px 10px;
+		}
+		.b-sub {
+			order: 3;
+			width: 100%;
+		}
+		.b-acts {
+			order: 4;
+			width: 100%;
+			margin-inline-start: 0;
+			flex-wrap: wrap;
+		}
+		.b-kpis {
+			grid-template-columns: repeat(2, 1fr);
+		}
+		.b-kpi {
+			padding: 10px 12px;
+		}
+		.b-kpi:nth-child(odd) {
+			border-inline-start: 0;
+		}
+		.b-v {
+			font-size: 17px;
+		}
+		.b-k {
+			min-height: 0;
+		}
+		.b-cols {
+			display: block;
+			overflow: visible;
+		}
+		.b-main {
+			border-inline-end: 0;
+		}
+		.b-filters {
+			height: auto;
+			flex-wrap: wrap;
+			padding: 8px 12px;
+			gap: 8px;
+		}
+		:global(.b-search) {
+			flex: 1 0 100%;
+			min-width: 0;
+		}
+		.b-count {
+			margin-inline-start: 0;
+		}
+		.b-scroll,
+		.b-side {
+			overflow: visible;
+		}
+		.b-table,
+		.b-table tbody {
+			display: block;
+		}
+		.b-table thead,
+		.b-table colgroup {
+			display: none;
+		}
+		.b-table tbody tr {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 6px 10px;
+			height: auto;
+			padding: 10px 12px;
+			border-bottom: 1px solid var(--line-2);
+		}
+		.b-table td {
+			padding: 0;
+			white-space: normal;
+		}
+		.b-merch,
+		.b-next,
+		.b-act {
+			grid-column: 1 / -1;
+		}
+		.b-amt,
+		.b-age {
+			text-align: start;
+		}
+		.b-amt::before {
+			content: 'تحصيل ';
+			color: var(--tx-3);
+			font-family: var(--f-ar);
+			font-size: 10px;
+		}
+		.b-act {
+			text-align: start;
+			margin-top: 4px;
+		}
+	}
+</style>
