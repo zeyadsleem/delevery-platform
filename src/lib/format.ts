@@ -10,5 +10,6 @@ export {
 	formatNumber,
 	formatMoney,
 	formatWindow,
-	baghdadDateKey
+	baghdadDateKey,
+	countLabelAr
 } from '#lib/domain/clock.ts';

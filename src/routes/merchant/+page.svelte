@@ -133,15 +133,19 @@
 					<div class="lab">شحنات هذا الشهر</div>
 					<div class="val">{formatNumber(kpis.monthShipments)}<span class="u">شحنة</span></div>
 					<div class="foot">
-						<span
-							class="delta"
-							class:up={kpis.monthDeltaPct >= 0}
-							class:down={kpis.monthDeltaPct < 0}
-							dir="ltr"
-						>
-							{kpis.monthDeltaPct >= 0 ? '▲' : '▼'}
-							{Math.abs(kpis.monthDeltaPct).toFixed(1)}%
-						</span><span>عن الشهر السابق</span>
+						{#if kpis.prevMonthShipments === 0}
+							<span>لا شحنات الشهر السابق</span>
+						{:else}
+							<span
+								class="delta"
+								class:up={kpis.monthDeltaPct >= 0}
+								class:down={kpis.monthDeltaPct < 0}
+								dir="ltr"
+							>
+								{kpis.monthDeltaPct >= 0 ? '▲' : '▼'}
+								{Math.abs(kpis.monthDeltaPct).toFixed(1)}%
+							</span><span>عن الشهر السابق</span>
+						{/if}
 					</div>
 				</div>
 				<div class="kpi">
@@ -153,9 +157,7 @@
 					<div class="lab">تم التسليم</div>
 					<div class="val">{formatNumber(kpis.delivered)}<span class="u">شحنة</span></div>
 					<div class="foot">
-						<span class="delta" class:up={kpis.deliveryRate >= 0} dir="ltr">
-							▲ {kpis.deliveryRate.toFixed(1)}%
-						</span><span>معدل التسليم</span>
+						<span dir="ltr">{kpis.deliveryRate.toFixed(1)}%</span><span>معدل التسليم</span>
 					</div>
 				</div>
 			</div>

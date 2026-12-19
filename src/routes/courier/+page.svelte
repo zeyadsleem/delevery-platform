@@ -4,7 +4,7 @@
 	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
 	import { tonePill } from '#lib/status.ts';
-	import { formatDateTime, formatNumber, formatTime } from '#lib/format.ts';
+	import { formatDateTime, formatNumber, formatTime, countLabelAr } from '#lib/format.ts';
 
 	type FormState = {
 		error?: string;
@@ -357,7 +357,9 @@
 				<div class="ph-card">
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
 						<span class="b" style="font-size:12.5px">بعدها على الطريق</span>
-						<span class="tag" style="margin-inline-start:auto">{queue.length} محطة</span>
+						<span class="tag" style="margin-inline-start:auto">
+							{countLabelAr(queue.length, 'محطة واحدة', 'محطتان', 'محطات', 'محطة')}
+						</span>
 					</div>
 					{#each queue as t (t.id)}
 						<div
@@ -631,8 +633,8 @@
 				<div class="ph-card">
 					<div class="b" style="font-size:12.5px;margin-bottom:4px">تطبيق المندوب</div>
 					<div class="tiny muted" style="line-height:1.7">
-						يمكنك تثبيت الشاشة كتطبيق على هاتفك والعمل بدون إنترنت مؤقتا؛ يتم إرسال التسليمات حين يعود
-						الاتصال.
+						يمكنك تثبيت الشاشة كتطبيق على هاتفك والعمل بدون إنترنت مؤقتا؛ يتم إرسال التسليمات حين
+						يعود الاتصال.
 					</div>
 				</div>
 				<form method="POST" action="/logout">

@@ -214,3 +214,17 @@ export function formatWindow(startMs: number, endMs: number, now: number = Date.
 	else if (startDay === tomorrow) dayLabel = 'غدا';
 	return `${dayLabel}، ${formatTime(startMs)} · ${formatTime(endMs)}`;
 }
+
+/** Arabic counted-noun forms: 1, 2, 3-10, 11+. Used so a count never prints a broken plural. */
+export function countLabelAr(
+	n: number,
+	one: string,
+	two: string,
+	few: string,
+	many: string
+): string {
+	if (n === 1) return one;
+	if (n === 2) return two;
+	if (n >= 3 && n <= 10) return `${n} ${few}`;
+	return `${n} ${many}`;
+}

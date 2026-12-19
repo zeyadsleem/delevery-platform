@@ -1382,6 +1382,7 @@ export type MerchantBoard = {
 	kpis: {
 		payable: number;
 		monthShipments: number;
+		prevMonthShipments: number;
 		monthDeltaPct: number;
 		inTransit: number;
 		delivered: number;
@@ -1554,6 +1555,7 @@ export async function getMerchantBoard(db: Db, merchantId: string): Promise<Merc
 		kpis: {
 			payable: payableMap.get(merchantId) ?? 0,
 			monthShipments,
+			prevMonthShipments,
 			monthDeltaPct: pctDelta(monthShipments, prevMonthShipments),
 			inTransit: shipmentRows.filter((s) => IN_TRANSIT_STATUSES.includes(s.status)).length,
 			delivered: deliveredCount,
