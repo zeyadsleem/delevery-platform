@@ -1,8 +1,16 @@
 import { expect, test } from '@playwright/test';
+import { deliverShipmentForTest } from './helpers';
 
 // A double submit must not take the merchant's money twice. The claim is a conditional
 // UPDATE inside the same batch as the journal entry, so exactly one of the pair can win.
 test('paying a settlement twice at the same moment pays it once', async ({ page }) => {
+	// Self-contained: a merchant needs delivered shipments inside the window before the generator
+	// will draft anything, so the spec delivers its own instead of depending on seeded activity.
+	await deliverShipmentForTest(page.request, {
+		merchantId: 'RHM',
+		codAmount: 5000,
+		tag: `st-${Date.now().toString(36)}`
+	});
 	await page.goto('/admin/settlements');
 	await page.waitForLoadState('networkidle');
 	await page.getByRole('button', { name: 'تسوية جديدة' }).click();
