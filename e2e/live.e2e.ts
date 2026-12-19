@@ -34,7 +34,7 @@ for (const theme of ['light', 'dark'] as const) {
 		// a stale position is hollow and never carries a live count
 		const staleRow = page.locator('.m-cr', { has: page.locator('.m-st.m-stale') }).first();
 		await expect(staleRow).toContainText('إشارة قديمة');
-		await expect(staleRow).toContainText(/(ساعات|ساعة|دقيقة)/);
+		await expect(staleRow).toContainText(/منذ/);
 		const stalePins = page.locator('.m-pin.m-stale');
 		expect(await stalePins.count()).toBeGreaterThan(0);
 		const staleText = (await page.locator('.m-head').innerText()).match(
