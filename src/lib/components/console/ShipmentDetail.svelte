@@ -8,9 +8,9 @@
 	import { formatDateTime, formatNumber } from '#lib/format.ts';
 	import { enter, press } from '#lib/motion.ts';
 
-	import type { PageData } from '../../../routes/shipment/[code]/$types';
+	import type { ShipmentDetailData } from './shipment-detail-payload.ts';
 
-	let { data }: { data: PageData } = $props();
+	let { data }: { data: ShipmentDetailData } = $props();
 	const detail = $derived(data.detail);
 	const s = $derived(detail.shipment);
 	const recomputed = $derived(data.recomputed);
@@ -65,254 +65,250 @@
 	const fmt = (n: number) => formatNumber(n);
 </script>
 
-	<div class="s-page">
-		<div class="s-head">
-			<h2 class="s-code">{s.code}</h2>
-			<span class="s-st s-{kind}"><i aria-hidden="true"></i>{label}</span>
-			<span class="s-sub">
-				{detail.area?.name ?? '—'} · {detail.merchant?.name ?? '—'} · {weightKg} كجم
-			</span>
-			<div class="s-acts">
-				<a
-					class="s-btn"
-					href={resolve('/t/[token]', { token: s.trackingToken })}
-					target="_blank"
-					rel="noopener"
-					use:press
-				>
-					صفحة التتبع
+<div class="s-page">
+	<div class="s-head">
+		<h2 class="s-code">{s.code}</h2>
+		<span class="s-st s-{kind}"><i aria-hidden="true"></i>{label}</span>
+		<span class="s-sub">
+			{detail.area?.name ?? '—'} · {detail.merchant?.name ?? '—'} · {weightKg} كجم
+		</span>
+		<div class="s-acts">
+			<a
+				class="s-btn"
+				href={resolve('/t/[token]', { token: s.trackingToken })}
+				target="_blank"
+				rel="noopener"
+				use:press
+			>
+				صفحة التتبع
+			</a>
+			{#if s.linehaulId}
+				<a class="s-btn" href={resolve(`/admin/linehaul?id=${s.linehaulId}`)} use:press>
+					رحلة النقل
 				</a>
-				{#if s.linehaulId}
-					<a class="s-btn" href={resolve(`/admin/linehaul?id=${s.linehaulId}`)} use:press>
-						رحلة النقل
-					</a>
-				{/if}
-				<a class="s-btn" href={resolve('/shipment/[code]/waybill', { code: s.code })} use:press>
-					طباعة بوليصة
-				</a>
-				<a class="s-btn" href={resolve('/admin/dispatch')} use:press>إلى اللوحة</a>
-			</div>
-		</div>
-
-		<div class="s-cols">
-			<section class="s-pane">
-				<div class="s-h2">القيم المالية</div>
-				<div class="s-kpis">
-					<div><span>الدفع عند الاستلام</span><b class="m"><bdi>{fmt(s.codAmount)}</bdi></b></div>
-					<div><span>إجمالي الرسوم</span><b class="m"><bdi>{fmt(s.totalFee)}</bdi></b></div>
-					<div><span>الوزن (كجم)</span><b class="m"><bdi>{weightKg}</bdi></b></div>
-					<div><span>محاولات التسليم</span><b class="m"><bdi>{fmt(s.attempts)}</bdi></b></div>
-				</div>
-
-				<div class="s-h2">سجل الحركات</div>
-				{#if events.length === 0}
-					<p class="s-none">لا توجد حركات مسجلة.</p>
-				{:else}
-					<ul class="s-tl">
-						{#each events as ev, i (ev.id)}
-							<li class:now={i === events.length - 1} use:enter={{ delay: Math.min(i, 10) * 0.02 }}>
-								<span class="d"></span>
-								<div>
-									<div class="t">{formatDateTime(ev.createdAt)}</div>
-									<div class="h">
-										{ev.toStatus
-											? ev.toStatus in STATUS_META
-												? statusLabel(ev.toStatus)
-												: ev.toStatus
-											: ev.type}
-										{#if ev.fromStatus && ev.fromStatus !== ev.toStatus}
-											<span class="from">
-												· من {ev.fromStatus in STATUS_META
-													? statusLabel(ev.fromStatus)
-													: ev.fromStatus}
-											</span>
-										{/if}
-									</div>
-									<div class="p">{ev.actorName}{ev.note ? ` · ${ev.note}` : ''}</div>
-								</div>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-
-				<div class="s-h2">لقطة السعر وقت الإنشاء</div>
-				{#if !recomputed}
-					<p class="s-note">
-						لا توجد تعريفة مسجلة حاليا لمنطقة {detail.area?.name ?? 'الشحنة'}، لذا تعذرت إعادة حساب
-						السعر.
-					</p>
-				{:else if diff !== 0 || s.codFee !== recomputed.codFee || s.returnFee !== recomputed.returnFee}
-					<p class="s-note">
-						لقطة السعر تختلف عن التعريفة الحالية بفارق <bdi class="m">{fmt(diff)}</bdi> ج.م. الشحنة تحتفظ
-						بالسعر المحتسب وقت الإنشاء.
-					</p>
-				{/if}
-				<table class="s-tbl">
-					<thead>
-						<tr>
-							<th>البند</th><th class="e">وقت الإنشاء</th><th class="e">التعريفة الحالية</th><th
-								class="e"
-							>
-								الفرق
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr>
-							<td>أجرة التوصيل</td>
-							<td class="e m"><bdi>{fmt(s.deliveryFee)}</bdi></td>
-							<td class="e m">
-								<bdi>{recomputed ? fmt(recomputed.baseFee + recomputed.weightFee) : '—'}</bdi>
-							</td>
-							<td class="e m">
-								<bdi>
-									{recomputed
-										? fmt(recomputed.baseFee + recomputed.weightFee - s.deliveryFee)
-										: '—'}
-								</bdi>
-							</td>
-						</tr>
-						<tr>
-							<td>عمولة تحصيل COD</td>
-							<td class="e m"><bdi>{fmt(s.codFee)}</bdi></td>
-							<td class="e m"><bdi>{recomputed ? fmt(recomputed.codFee) : '—'}</bdi></td>
-							<td class="e m"><bdi>{recomputed ? fmt(recomputed.codFee - s.codFee) : '—'}</bdi></td>
-						</tr>
-						<tr>
-							<td>أجرة الإرجاع</td>
-							<td class="e m"><bdi>{fmt(s.returnFee)}</bdi></td>
-							<td class="e m"><bdi>{recomputed ? fmt(recomputed.returnFee) : '—'}</bdi></td>
-							<td class="e m">
-								<bdi>{recomputed ? fmt(recomputed.returnFee - s.returnFee) : '—'}</bdi>
-							</td>
-						</tr>
-					</tbody>
-					<tfoot>
-						<tr>
-							<td>إجمالي الرسوم المحتسبة</td>
-							<td class="e m"><bdi>{fmt(s.totalFee)}</bdi></td>
-							<td class="e m"><bdi>{recomputed ? fmt(recomputed.totalFee) : '—'}</bdi></td>
-							<td class="e m"><bdi>{recomputed ? fmt(diff) : '—'}</bdi></td>
-						</tr>
-					</tfoot>
-				</table>
-			</section>
-
-			<aside class="s-pane s-side">
-				<div class="s-h2">بيانات الشحنة</div>
-				<dl class="s-kv">
-					<dt>المستلم</dt>
-					<dd>{s.recipientName}</dd>
-					<dt>الهاتف</dt>
-					<dd class="m"><bdi>{s.recipientPhone}</bdi></dd>
-					<dt>العنوان</dt>
-					<dd>{s.recipientAddress || '—'}</dd>
-					<dt>التاجر</dt>
-					<dd>{detail.merchant?.name ?? '—'}</dd>
-					{#if s.orderRef}<dt>رقم الطلب</dt>
-						<dd class="m"><bdi>{s.orderRef}</bdi></dd>{/if}
-					<dt>فرع الاستلام</dt>
-					<dd>{detail.originBranch?.name ?? '—'}</dd>
-					<dt>فرع الوجهة</dt>
-					<dd>{detail.destBranch?.name ?? '—'}</dd>
-					<dt>تاريخ التسجيل</dt>
-					<dd>
-						{formatDateTime(s.createdAt)}{#if createdByLabel}
-							· {createdByLabel}{/if}
-					</dd>
-					<dt>آخر تغيير</dt>
-					<dd>{formatDateTime(s.statusChangedAt)}</dd>
-					<dt>التسليم</dt>
-					<dd>{s.deliveredAt ? formatDateTime(s.deliveredAt) : '—'}</dd>
-					{#if s.failureReason}<dt>سبب التعذر</dt>
-						<dd class="bad">{s.failureReason}</dd>{/if}
-				</dl>
-
-				<div class="s-h2">المندوب</div>
-				{#if detail.courier}
-					<div class="s-cn">{detail.courier.name}</div>
-					<div class="m s-cp"><bdi>{detail.courier.phone}</bdi></div>
-				{:else}
-					<div class="s-none">لم يتم إسناده بعد</div>
-				{/if}
-
-				<div class="s-h2">الإجراءات</div>
-				<form method="POST" action="?/transition" use:enhance={onResult} bind:this={tForm} hidden>
-					<input type="hidden" name="to" value={tTo} />
-					<input type="hidden" name="courierId" value={tCourier} />
-					<input type="hidden" name="failureReason" value={tReason} />
-				</form>
-				<div class="s-actions">
-					{#if data.next.length === 0}
-						<p class="s-none">لا توجد خطوة تالية لهذه الحالة.</p>
-					{/if}
-					{#each data.next as to (to)}
-						{#if to === 'out_for_delivery'}
-							<DropdownMenu.Root>
-								<DropdownMenu.Trigger class="s-btn s-a" disabled={busy}>
-									تعيين مندوب وإخراج للتسليم
-								</DropdownMenu.Trigger>
-								<DropdownMenu.Portal>
-									<DropdownMenu.Content class="d-menu" sideOffset={2} align="start">
-										<DropdownMenu.Group>
-											<DropdownMenu.GroupHeading class="d-mh">
-												اختر المندوب
-											</DropdownMenu.GroupHeading>
-											{#each data.couriers as c (c.id)}
-												<DropdownMenu.Item
-													class="d-mi"
-													disabled={c.load >= c.capacity}
-													onSelect={() => go('out_for_delivery', c.id)}
-												>
-													<span>{c.name}</span>
-													<span class="d-mm"><bdi>{c.load}/{c.capacity}</bdi></span>
-												</DropdownMenu.Item>
-											{/each}
-										</DropdownMenu.Group>
-									</DropdownMenu.Content>
-								</DropdownMenu.Portal>
-							</DropdownMenu.Root>
-						{:else if to === 'failed_delivery'}
-							<div class="s-failrow">
-								<input
-									bind:value={reason}
-									placeholder="سبب تعذر التسليم"
-									aria-label="سبب تعذر التسليم"
-								/>
-								<button
-									class="s-btn s-f"
-									type="button"
-									disabled={busy || !reason.trim()}
-									onclick={() => go('failed_delivery', '', reason.trim())}
-									use:press
-								>
-									تسجيل تعذر التسليم
-								</button>
-								{#if !reason.trim()}
-									<p class="s-why">الزر معطل حتى تكتب سبب التعذر أعلاه.</p>
-								{/if}
-							</div>
-						{:else}
-							<button
-								class="s-btn"
-								class:s-f={kindOf(to) === 'fail'}
-								type="button"
-								disabled={busy}
-								onclick={() => go(to)}
-								use:press
-							>
-								{statusLabel(to)}
-							</button>
-						{/if}
-					{/each}
-				</div>
-
-				<div class="s-h2">الرابط العام</div>
-				<p class="s-help">رابط التتبع يحمل الرمز فقط، لا رقم الشحنة المتسلسل.</p>
-				<div class="m s-tok"><bdi>{s.trackingToken}</bdi></div>
-			</aside>
+			{/if}
+			<a class="s-btn" href={resolve('/shipment/[code]/waybill', { code: s.code })} use:press>
+				طباعة بوليصة
+			</a>
+			<a class="s-btn" href={resolve('/admin/dispatch')} use:press>إلى اللوحة</a>
 		</div>
 	</div>
+
+	<div class="s-cols">
+		<section class="s-pane">
+			<div class="s-h2">القيم المالية</div>
+			<div class="s-kpis">
+				<div><span>الدفع عند الاستلام</span><b class="m"><bdi>{fmt(s.codAmount)}</bdi></b></div>
+				<div><span>إجمالي الرسوم</span><b class="m"><bdi>{fmt(s.totalFee)}</bdi></b></div>
+				<div><span>الوزن (كجم)</span><b class="m"><bdi>{weightKg}</bdi></b></div>
+				<div><span>محاولات التسليم</span><b class="m"><bdi>{fmt(s.attempts)}</bdi></b></div>
+			</div>
+
+			<div class="s-h2">سجل الحركات</div>
+			{#if events.length === 0}
+				<p class="s-none">لا توجد حركات مسجلة.</p>
+			{:else}
+				<ul class="s-tl">
+					{#each events as ev, i (ev.id)}
+						<li class:now={i === events.length - 1} use:enter={{ delay: Math.min(i, 10) * 0.02 }}>
+							<span class="d"></span>
+							<div>
+								<div class="t">{formatDateTime(ev.createdAt)}</div>
+								<div class="h">
+									{ev.toStatus
+										? ev.toStatus in STATUS_META
+											? statusLabel(ev.toStatus)
+											: ev.toStatus
+										: ev.type}
+									{#if ev.fromStatus && ev.fromStatus !== ev.toStatus}
+										<span class="from">
+											· من {ev.fromStatus in STATUS_META
+												? statusLabel(ev.fromStatus)
+												: ev.fromStatus}
+										</span>
+									{/if}
+								</div>
+								<div class="p">{ev.actorName}{ev.note ? ` · ${ev.note}` : ''}</div>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+
+			<div class="s-h2">لقطة السعر وقت الإنشاء</div>
+			{#if !recomputed}
+				<p class="s-note">
+					لا توجد تعريفة مسجلة حاليا لمنطقة {detail.area?.name ?? 'الشحنة'}، لذا تعذرت إعادة حساب
+					السعر.
+				</p>
+			{:else if diff !== 0 || s.codFee !== recomputed.codFee || s.returnFee !== recomputed.returnFee}
+				<p class="s-note">
+					لقطة السعر تختلف عن التعريفة الحالية بفارق <bdi class="m">{fmt(diff)}</bdi> ج.م. الشحنة تحتفظ
+					بالسعر المحتسب وقت الإنشاء.
+				</p>
+			{/if}
+			<table class="s-tbl">
+				<thead>
+					<tr>
+						<th>البند</th><th class="e">وقت الإنشاء</th><th class="e">التعريفة الحالية</th><th
+							class="e"
+						>
+							الفرق
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<td>أجرة التوصيل</td>
+						<td class="e m"><bdi>{fmt(s.deliveryFee)}</bdi></td>
+						<td class="e m">
+							<bdi>{recomputed ? fmt(recomputed.baseFee + recomputed.weightFee) : '—'}</bdi>
+						</td>
+						<td class="e m">
+							<bdi>
+								{recomputed ? fmt(recomputed.baseFee + recomputed.weightFee - s.deliveryFee) : '—'}
+							</bdi>
+						</td>
+					</tr>
+					<tr>
+						<td>عمولة تحصيل COD</td>
+						<td class="e m"><bdi>{fmt(s.codFee)}</bdi></td>
+						<td class="e m"><bdi>{recomputed ? fmt(recomputed.codFee) : '—'}</bdi></td>
+						<td class="e m"><bdi>{recomputed ? fmt(recomputed.codFee - s.codFee) : '—'}</bdi></td>
+					</tr>
+					<tr>
+						<td>أجرة الإرجاع</td>
+						<td class="e m"><bdi>{fmt(s.returnFee)}</bdi></td>
+						<td class="e m"><bdi>{recomputed ? fmt(recomputed.returnFee) : '—'}</bdi></td>
+						<td class="e m">
+							<bdi>{recomputed ? fmt(recomputed.returnFee - s.returnFee) : '—'}</bdi>
+						</td>
+					</tr>
+				</tbody>
+				<tfoot>
+					<tr>
+						<td>إجمالي الرسوم المحتسبة</td>
+						<td class="e m"><bdi>{fmt(s.totalFee)}</bdi></td>
+						<td class="e m"><bdi>{recomputed ? fmt(recomputed.totalFee) : '—'}</bdi></td>
+						<td class="e m"><bdi>{recomputed ? fmt(diff) : '—'}</bdi></td>
+					</tr>
+				</tfoot>
+			</table>
+		</section>
+
+		<aside class="s-pane s-side">
+			<div class="s-h2">بيانات الشحنة</div>
+			<dl class="s-kv">
+				<dt>المستلم</dt>
+				<dd>{s.recipientName}</dd>
+				<dt>الهاتف</dt>
+				<dd class="m"><bdi>{s.recipientPhone}</bdi></dd>
+				<dt>العنوان</dt>
+				<dd>{s.recipientAddress || '—'}</dd>
+				<dt>التاجر</dt>
+				<dd>{detail.merchant?.name ?? '—'}</dd>
+				{#if s.orderRef}<dt>رقم الطلب</dt>
+					<dd class="m"><bdi>{s.orderRef}</bdi></dd>{/if}
+				<dt>فرع الاستلام</dt>
+				<dd>{detail.originBranch?.name ?? '—'}</dd>
+				<dt>فرع الوجهة</dt>
+				<dd>{detail.destBranch?.name ?? '—'}</dd>
+				<dt>تاريخ التسجيل</dt>
+				<dd>
+					{formatDateTime(s.createdAt)}{#if createdByLabel}
+						· {createdByLabel}{/if}
+				</dd>
+				<dt>آخر تغيير</dt>
+				<dd>{formatDateTime(s.statusChangedAt)}</dd>
+				<dt>التسليم</dt>
+				<dd>{s.deliveredAt ? formatDateTime(s.deliveredAt) : '—'}</dd>
+				{#if s.failureReason}<dt>سبب التعذر</dt>
+					<dd class="bad">{s.failureReason}</dd>{/if}
+			</dl>
+
+			<div class="s-h2">المندوب</div>
+			{#if detail.courier}
+				<div class="s-cn">{detail.courier.name}</div>
+				<div class="m s-cp"><bdi>{detail.courier.phone}</bdi></div>
+			{:else}
+				<div class="s-none">لم يتم إسناده بعد</div>
+			{/if}
+
+			<div class="s-h2">الإجراءات</div>
+			<form method="POST" action="?/transition" use:enhance={onResult} bind:this={tForm} hidden>
+				<input type="hidden" name="to" value={tTo} />
+				<input type="hidden" name="courierId" value={tCourier} />
+				<input type="hidden" name="failureReason" value={tReason} />
+			</form>
+			<div class="s-actions">
+				{#if data.next.length === 0}
+					<p class="s-none">لا توجد خطوة تالية لهذه الحالة.</p>
+				{/if}
+				{#each data.next as to (to)}
+					{#if to === 'out_for_delivery'}
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger class="s-btn s-a" disabled={busy}>
+								تعيين مندوب وإخراج للتسليم
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Portal>
+								<DropdownMenu.Content class="d-menu" sideOffset={2} align="start">
+									<DropdownMenu.Group>
+										<DropdownMenu.GroupHeading class="d-mh">اختر المندوب</DropdownMenu.GroupHeading>
+										{#each data.couriers as c (c.id)}
+											<DropdownMenu.Item
+												class="d-mi"
+												disabled={c.load >= c.capacity}
+												onSelect={() => go('out_for_delivery', c.id)}
+											>
+												<span>{c.name}</span>
+												<span class="d-mm"><bdi>{c.load}/{c.capacity}</bdi></span>
+											</DropdownMenu.Item>
+										{/each}
+									</DropdownMenu.Group>
+								</DropdownMenu.Content>
+							</DropdownMenu.Portal>
+						</DropdownMenu.Root>
+					{:else if to === 'failed_delivery'}
+						<div class="s-failrow">
+							<input
+								bind:value={reason}
+								placeholder="سبب تعذر التسليم"
+								aria-label="سبب تعذر التسليم"
+							/>
+							<button
+								class="s-btn s-f"
+								type="button"
+								disabled={busy || !reason.trim()}
+								onclick={() => go('failed_delivery', '', reason.trim())}
+								use:press
+							>
+								تسجيل تعذر التسليم
+							</button>
+							{#if !reason.trim()}
+								<p class="s-why">الزر معطل حتى تكتب سبب التعذر أعلاه.</p>
+							{/if}
+						</div>
+					{:else}
+						<button
+							class="s-btn"
+							class:s-f={kindOf(to) === 'fail'}
+							type="button"
+							disabled={busy}
+							onclick={() => go(to)}
+							use:press
+						>
+							{statusLabel(to)}
+						</button>
+					{/if}
+				{/each}
+			</div>
+
+			<div class="s-h2">الرابط العام</div>
+			<p class="s-help">رابط التتبع يحمل الرمز فقط، لا رقم الشحنة المتسلسل.</p>
+			<div class="m s-tok"><bdi>{s.trackingToken}</bdi></div>
+		</aside>
+	</div>
+</div>
 
 <style>
 	.s-page {

@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { actorFrom, appDb, failFromError, str } from '#lib/server/web.ts';
 import { getDispatchBoard } from '#lib/server/services/reports.ts';
 import { assignCourierToShipment, transitionShipment } from '#lib/server/services/shipments.ts';
+import { getShipmentDetailPayload } from '#lib/server/services/shipment-detail.ts';
 import {
 	DISPATCH_COLUMNS,
 	allowedTransitions,
@@ -26,6 +27,14 @@ function pickCourier(
 }
 
 export const actions: Actions = {
+	/** The board's in-place detail: the same payload the shipment page renders, by code. */
+	detail: async ({ request }) => {
+		const code = str(await request.formData(), 'code');
+		if (!code) return fail(400, { error: 'لا يوجد رقم شحنة.', code: 'bad_request' });
+		const payload = await getShipmentDetailPayload(appDb(), code);
+		if (!payload) return fail(404, { error: 'الشحنة غير موجودة.', code: 'not_found' });
+		return payload;
+	},
 	move: async ({ request, locals }) => {
 		const db = appDb();
 		const form = await request.formData();

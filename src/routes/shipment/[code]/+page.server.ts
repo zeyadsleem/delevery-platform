@@ -6,36 +6,13 @@ import {
 	getShipmentDetail,
 	transitionShipment
 } from '#lib/server/services/shipments.ts';
-import { getDispatchBoard } from '#lib/server/services/reports.ts';
-import { getRateCardByArea, rateInputOf } from '#lib/server/services/tariffs.ts';
-import { calculateQuote } from '#lib/server/domain/pricing.ts';
-import { allowedTransitions, isShipmentStatus } from '#lib/domain/state-machine.ts';
+import { getShipmentDetailPayload } from '#lib/server/services/shipment-detail.ts';
+import { isShipmentStatus } from '#lib/domain/state-machine.ts';
 
 export const load: PageServerLoad = async ({ params }) => {
-	const db = appDb();
-	const detail = await getShipmentDetail(db, params.code);
-	if (!detail) error(404, 'لم نعثر على الشحنة المطلوبة.');
-	const card = await getRateCardByArea(db, detail.shipment.areaId);
-	const recomputed = card
-		? calculateQuote({
-				rate: rateInputOf(card),
-				codAmount: detail.shipment.codAmount,
-				weightGrams: detail.shipment.weightGrams
-			})
-		: null;
-	const board = await getDispatchBoard(db, detail.shipment.branchId);
-	const next = allowedTransitions(
-		isShipmentStatus(detail.shipment.status) ? detail.shipment.status : 'registered'
-	);
-	return {
-		detail,
-		recomputed,
-		hasRateCard: Boolean(card),
-		next,
-		couriers: board.couriers
-			.filter((c) => c.status !== 'offline')
-			.map((c) => ({ id: c.id, name: c.name, load: c.load, capacity: c.capacity }))
-	};
+	const payload = await getShipmentDetailPayload(appDb(), params.code);
+	if (!payload) error(404, 'لم نعثر على الشحنة المطلوبة.');
+	return payload;
 };
 
 export const actions: Actions = {
