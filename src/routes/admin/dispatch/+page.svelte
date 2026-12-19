@@ -32,8 +32,7 @@
 	import { formatNumber } from '#lib/format.ts';
 	import { countTo, enter, press } from '#lib/motion.ts';
 
-	type FormState = { error?: string; ok?: boolean; assigned?: number } | null;
-	let { data, form }: Omit<PageProps, 'form'> & { form: FormState } = $props();
+	let { data }: PageProps = $props();
 
 	type Kind = 'wait' | 'move' | 'late' | 'fail';
 	type Row = {
@@ -198,8 +197,8 @@
 	};
 
 	function nextForFail(s: ShipmentStatus) {
-		return allowedTransitions(s).includes('out_for_delivery' as ShipmentStatus)
-			? ('out_for_delivery' as ShipmentStatus)
+		return allowedTransitions(s).includes('out_for_delivery')
+			? 'out_for_delivery'
 			: allowedTransitions(s)[0];
 	}
 
@@ -209,7 +208,7 @@
 	]);
 	function pickBranch(v: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		goto(v ? `${resolve('/admin/dispatch')}?branch=${v}` : resolve('/admin/dispatch'));
+		void goto(v ? `${resolve('/admin/dispatch')}?branch=${v}` : resolve('/admin/dispatch'));
 	}
 </script>
 

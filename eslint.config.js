@@ -37,6 +37,16 @@ export default defineConfig(
 		}
 	},
 	{
+		// the e2e specs are not part of the app's tsconfig project, so they are linted
+		// without type information instead of failing the project service
+		files: ['e2e/**/*.ts'],
+		rules: { ...ts.configs.disableTypeChecked.rules },
+		languageOptions: {
+			...ts.configs.disableTypeChecked.languageOptions,
+			parserOptions: { projectService: false, project: false }
+		}
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}

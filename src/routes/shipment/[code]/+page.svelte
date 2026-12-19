@@ -6,7 +6,7 @@
 	import { toast } from 'svelte-sonner';
 	import type { PageProps } from './$types';
 	import AppShell from '#lib/components/AppShell.svelte';
-	import { STATUS_META, statusLabel, type ShipmentStatus } from '#lib/status.ts';
+	import { STATUS_META, statusLabel } from '#lib/status.ts';
 	import { formatDateTime, formatNumber } from '#lib/format.ts';
 	import { enter, press } from '#lib/motion.ts';
 
@@ -292,7 +292,7 @@
 								onclick={() => go(to)}
 								use:press
 							>
-								{statusLabel(to as ShipmentStatus)}
+								{statusLabel(to)}
 							</button>
 						{/if}
 					{/each}

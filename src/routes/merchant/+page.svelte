@@ -72,12 +72,7 @@
 	<title>واجهة التاجر · شركة النور للتوصيل</title>
 </svelte:head>
 
-<MerchantShell
-	merchantName={merchant.name}
-	active={page.tab}
-	initials={page.shell?.initials ?? 'ت'}
-	payable={kpis.payable}
->
+<MerchantShell merchantName={merchant.name} active={page.tab} payable={kpis.payable}>
 	<div class="page">
 		<div class="phead">
 			<div>

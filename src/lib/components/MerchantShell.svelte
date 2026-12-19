@@ -12,7 +12,6 @@
 	type Props = {
 		merchantName: string;
 		active: MerchantTab;
-		initials?: string;
 		payable?: number;
 		children: Snippet;
 	};

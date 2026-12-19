@@ -30,7 +30,7 @@
 		open = false;
 		q = '';
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		goto(href);
+		void goto(href);
 	}
 	function search() {
 		const term = q.trim();
