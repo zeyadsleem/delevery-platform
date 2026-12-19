@@ -16,19 +16,17 @@
 		return () => clearInterval(timer);
 	});
 
+	// No background poll: a full invalidateAll every 15 seconds reloaded the page's data
+	// for every open tab, whether or not anyone was looking. The map now refreshes on the
+	// button, and once when the tab becomes visible again.
 	$effect(() => {
-		const tick = async () => {
+		const onVisible = () => {
+			if (document.visibilityState !== 'visible') return;
 			refreshing = true;
-			try {
-				await invalidateAll();
-			} finally {
-				refreshing = false;
-			}
+			void invalidateAll().finally(() => (refreshing = false));
 		};
-		const timer = setInterval(() => {
-			void tick();
-		}, 15000);
-		return () => clearInterval(timer);
+		document.addEventListener('visibilitychange', onVisible);
+		return () => document.removeEventListener('visibilitychange', onVisible);
 	});
 
 	const courierStatusLabel: Record<string, string> = {
@@ -55,7 +53,8 @@
 			...data.board.areaLabels.map((a) => ({ lat: a.lat, lng: a.lng })),
 			...data.board.couriers.map((c) => ({ lat: c.lat, lng: c.lng }))
 		];
-		if (!pts.length) return { minLat: 33.2, maxLat: 33.45, minLng: 44.25, maxLng: 44.55 };
+		// Greater Cairo, not Baghdad: an empty board must not draw pins in Iraq
+		if (!pts.length) return { minLat: 29.95, maxLat: 30.12, minLng: 31.2, maxLng: 31.42 };
 		const lats = pts.map((p) => p.lat);
 		const lngs = pts.map((p) => p.lng);
 		return {
