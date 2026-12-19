@@ -192,6 +192,7 @@
 						</div>
 						<div
 							dir="ltr"
+							class="r-xlabels"
 							style="display:flex;justify-content:space-between;font-size:10px;color:var(--ink-400);margin-top:6px"
 						>
 							{#each r.daily as d, i (d.key)}
@@ -328,6 +329,12 @@
 </AppShell>
 
 <style>
+	@media (max-width: 560px) {
+		/* 14 date labels cannot share 320px; keep every other one */
+		.r-xlabels span:nth-child(even):not(:last-child) {
+			visibility: hidden;
+		}
+	}
 	@media print {
 		:global(.side),
 		:global(.top),

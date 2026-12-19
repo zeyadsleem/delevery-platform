@@ -43,3 +43,6 @@ e2e/.auth/
 
 # Alchemy local state
 .alchemy
+
+# Alchemy/vite build output
+/dist

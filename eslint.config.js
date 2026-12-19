@@ -39,7 +39,7 @@ export default defineConfig(
 	{
 		// the e2e specs are not part of the app's tsconfig project, so they are linted
 		// without type information instead of failing the project service
-		files: ['e2e/**/*.ts', 'alchemy.run.ts'],
+		files: ['e2e/**/*.ts', 'alchemy.run.ts', 'scripts/**/*.mjs'],
 		rules: { ...ts.configs.disableTypeChecked.rules },
 		languageOptions: {
 			parserOptions: { projectService: false, project: false }

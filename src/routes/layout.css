@@ -2564,3 +2564,282 @@ body,
 	min-width: 0;
 	width: 100%;
 }
+
+/* ==========================================================================
+   RESPONSIVE (<=900 login, <=820 console) — adaptation only, same identity.
+   Tables scroll inside their card, never the page/main. Touch targets >=44px.
+   ========================================================================== */
+@media (max-width: 900px) {
+	.login {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto 1fr;
+		min-height: 100dvh;
+	}
+	.login-art {
+		order: -1;
+		padding: 22px 20px 18px;
+		gap: 14px;
+	}
+	.login-art > div:nth-child(3) > div:first-child {
+		font-size: 21px !important;
+	}
+	.login-form {
+		padding: 28px 20px 40px;
+		justify-content: flex-start;
+		border-inline-start: 0;
+	}
+	.otp-row {
+		max-width: 100%;
+	}
+	.otp-row input {
+		flex: 1 1 0;
+		min-width: 0;
+		max-width: 52px;
+		height: 52px;
+	}
+}
+@media (max-width: 820px) {
+	body {
+		overflow-x: clip;
+	}
+	img,
+	video,
+	canvas {
+		max-width: 100%;
+	}
+	.page,
+	.card,
+	.card-bd,
+	.grid,
+	.grid > *,
+	.g2,
+	.g3,
+	.g4,
+	.g5 {
+		min-width: 0;
+	}
+	.g3 {
+		grid-template-columns: repeat(2, 1fr);
+	}
+	.g2 {
+		grid-template-columns: 1fr;
+	}
+	.kpi {
+		padding: 11px 12px 10px;
+	}
+	.kpi .val {
+		font-size: 20px;
+		overflow-wrap: anywhere;
+	}
+	/* tables: contained horizontal scroll inside the card */
+	.card-bd.flush {
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: thin;
+	}
+	.tbl thead th,
+	.tbl tbody td {
+		padding-inline: 10px;
+	}
+	.tbl .w-code {
+		width: auto;
+	}
+	.card-hd {
+		flex-wrap: wrap;
+		row-gap: 6px;
+	}
+	.phead .act {
+		flex-wrap: wrap;
+	}
+	.search {
+		min-width: 0 !important;
+		flex: 1 1 150px;
+	}
+	/* touch targets */
+	button,
+	[role='button'],
+	summary {
+		min-height: 44px;
+		min-width: 44px;
+	}
+	.btn,
+	a.btn {
+		min-height: 44px;
+		min-width: 44px;
+	}
+	nav a,
+	.tabs a,
+	.tabs button,
+	.seg button {
+		min-height: 44px;
+	}
+	.tabs {
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.tabs a,
+	.tabs button {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+	}
+	.seg {
+		max-width: 100%;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.seg button {
+		flex: none;
+	}
+	.linkbtn {
+		min-height: 44px;
+		min-width: 44px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+	}
+	td a,
+	th a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+	}
+	input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+	select,
+	textarea {
+		min-height: 44px;
+		/* 16px stops iOS Safari zooming the page on focus */
+		font-size: 16px;
+	}
+	.input {
+		min-height: 48px;
+	}
+	.input input,
+	.input select,
+	.input textarea {
+		min-height: 0;
+	}
+	input[type='checkbox'],
+	input[type='radio'] {
+		width: 22px;
+		height: 22px;
+		flex: none;
+	}
+	input[type='checkbox'] + label,
+	input[type='radio'] + label,
+	label:has(> input[type='checkbox']),
+	label:has(> input[type='radio']) {
+		min-height: 44px;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.form-grid {
+		grid-template-columns: 1fr;
+	}
+	/* map pins keep their drawn size; the hit area grows invisibly */
+	button.m-pin,
+	a.m-pin {
+		min-height: 0;
+		min-width: 0;
+	}
+	.m-pin::after {
+		content: '';
+		position: absolute;
+		inset: -14px;
+	}
+	/* courier phone frame fills the device, tabs clear the home indicator */
+	.phone {
+		width: 100%;
+		max-width: 480px;
+	}
+	.ph-tab {
+		padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+	}
+	.ph-tab a {
+		min-height: 52px;
+		justify-content: center;
+	}
+	/* dialogs + toasts fit 320 and clear the bottom nav */
+	.modal-backdrop {
+		padding: 12px;
+	}
+	.modal {
+		max-height: calc(100dvh - 24px);
+	}
+	.modal-ft {
+		flex-wrap: wrap;
+	}
+	.modal-ft .btn {
+		flex: 1 1 auto;
+	}
+	.k-toast {
+		min-width: 0;
+		max-width: calc(100vw - 32px);
+	}
+	[data-sonner-toaster] {
+		--width: min(356px, calc(100vw - 32px)) !important;
+	}
+	[data-sonner-toaster][data-y-position='bottom'] {
+		bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
+	}
+	pre {
+		max-width: 100%;
+		overflow-x: auto;
+	}
+	.banner {
+		flex-wrap: wrap;
+	}
+}
+@media (max-width: 820px) {
+	/* scoped per-screen button/link classes (s-btn, d-btn, nb-btn, ...) */
+	a[class*='-btn'],
+	a.s-chip,
+	a.s-vlink,
+	a.ptk-link,
+	a.code {
+		min-height: 44px;
+		min-width: 44px;
+		display: inline-flex;
+		align-items: center;
+	}
+}
+@media (max-width: 820px) {
+	.input > input,
+	.input > select {
+		align-self: stretch;
+	}
+	a.dots,
+	a.m-old,
+	a.n-back,
+	.seg a {
+		min-height: 44px;
+		min-width: 44px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+	}
+	a.m-old {
+		display: flex;
+	}
+}
+@media (max-width: 820px) {
+	.phead .act {
+		min-width: 0;
+		flex: 1 1 100%;
+		margin-inline-start: 0;
+	}
+	td a,
+	th a {
+		min-width: 44px;
+	}
+}
+@media (max-width: 820px) {
+	.kpi .val {
+		white-space: nowrap;
+		font-size: clamp(16px, 5.4vw, 20px);
+	}
+	.kpi .foot {
+		line-height: 1.5;
+	}
+}

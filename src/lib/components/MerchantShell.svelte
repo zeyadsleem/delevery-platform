@@ -221,7 +221,29 @@
 		.m-tabs {
 			order: 3;
 			width: 100%;
-			height: 38px;
+			height: 44px;
+			scrollbar-width: none;
+		}
+		.m-tabs a {
+			flex: none;
+			min-height: 44px;
+			padding: 0 12px;
+		}
+		.m-btn {
+			height: 44px;
+			min-width: 44px;
+			justify-content: center;
+		}
+		.m-brand {
+			min-height: 44px;
+			min-width: 0;
+		}
+		.m-brand b {
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.m-main {
+			min-width: 0;
 		}
 		.m-top {
 			flex: none;

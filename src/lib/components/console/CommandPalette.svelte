@@ -193,4 +193,21 @@
 		clip: rect(0 0 0 0);
 		white-space: nowrap;
 	}
+
+	@media (max-width: 820px) {
+		:global(.k-palette) {
+			top: 12px;
+			width: calc(100vw - 24px);
+		}
+		.k-pq :global(input) {
+			font-size: 16px;
+			min-width: 0;
+		}
+		:global(.k-pit) {
+			min-height: 44px;
+		}
+		:global(.k-pres) {
+			max-height: 60dvh;
+		}
+	}
 </style>

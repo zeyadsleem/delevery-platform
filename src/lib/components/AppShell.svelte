@@ -423,15 +423,56 @@
 			display: none;
 		}
 	}
+	/* tabs become a scrollable strip: hiding them left reports/settlements/
+	   tariffs/audit unreachable on a phone except through search */
 	@media (max-width: 900px) {
+		.k-app {
+			grid-template-rows: var(--bar-h) 44px 1fr var(--status-h);
+		}
 		.k-tabs {
-			display: none;
+			grid-column: 1 / -1;
+			grid-row: 2;
+			height: 44px;
+			overflow-x: auto;
+			scrollbar-width: none;
+			border-bottom: 1px solid var(--line-1);
+			background: var(--bg-2);
+			padding-inline: 6px;
+		}
+		.k-tabs a {
+			flex: none;
+			min-height: 44px;
+			padding: 0 12px;
+		}
+		.k-rail {
+			grid-row: 3 / 5;
+		}
+		.k-main {
+			grid-row: 3;
+		}
+		.k-status {
+			grid-row: 4;
+		}
+		.k-brand,
+		.k-searchbtn,
+		.k-themebtn {
+			min-height: 44px;
+			min-width: 44px;
+		}
+		.k-searchbtn,
+		.k-themebtn {
+			height: 44px;
+			justify-content: center;
 		}
 	}
 	@media (max-width: 820px) {
 		.k-app {
 			grid-template-columns: 1fr;
-			grid-template-rows: var(--bar-h) 1fr 54px;
+			grid-template-rows: var(--bar-h) 44px 1fr minmax(54px, auto);
+		}
+		.k-main {
+			grid-row: 3;
+			grid-column: 1;
 		}
 		.k-top {
 			gap: 8px;
@@ -442,11 +483,17 @@
 		.k-sep {
 			display: none;
 		}
+		.k-brand {
+			flex: 1 1 auto;
+		}
 		.k-brand b {
 			font-size: 12px;
-			max-width: 120px;
 			overflow: hidden;
 			text-overflow: ellipsis;
+		}
+		.k-searchbtn,
+		.k-right {
+			flex: none;
 		}
 		.k-searchbtn {
 			margin-inline-start: auto;
@@ -461,19 +508,30 @@
 			gap: 6px;
 		}
 		.k-rail {
-			grid-row: 3;
+			grid-row: 4;
 			grid-column: 1;
 			flex-direction: row;
 			border-inline-end: 0;
 			border-top: 1px solid var(--line-2);
-			padding: 0;
+			padding: 0 0 env(safe-area-inset-bottom, 0px);
 			overflow-x: auto;
+			scrollbar-width: none;
 		}
 		.k-rail a {
-			flex: 1 0 58px;
+			/* all eight destinations fit 320px; no sideways hunt for the bell */
+			flex: 1 1 0;
+			min-width: 0;
+			min-height: 54px;
+			justify-content: center;
 			border-inline-start: 0;
 			border-top: 2px solid transparent;
-			padding: 7px 0 5px;
+			padding: 7px 2px 5px;
+		}
+		.k-rail a span {
+			max-width: 100%;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
 		}
 		.k-rail a[aria-current='page'] {
 			border-top-color: var(--accent);

@@ -200,29 +200,31 @@
 						</span>
 						<span class="m s-led-at">{formatDateTime(e.postedAt)}</span>
 					</div>
-					<table class="s-tbl">
-						<thead>
-							<tr>
-								<th>الحساب</th><th class="e">مدين</th><th class="e">دائن</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each e.lines as l, i (i)}
+					<div class="s-tblwrap">
+						<table class="s-tbl">
+							<thead>
 								<tr>
-									<td><span class="m">{l.accountCode}</span> {l.accountName}</td>
-									<td class="e m"><bdi>{l.debit ? fmt(l.debit) : '—'}</bdi></td>
-									<td class="e m"><bdi>{l.credit ? fmt(l.credit) : '—'}</bdi></td>
+									<th>الحساب</th><th class="e">مدين</th><th class="e">دائن</th>
 								</tr>
-							{/each}
-						</tbody>
-						<tfoot>
-							<tr>
-								<td>الإجمالي</td>
-								<td class="e m"><bdi>{fmt(e.debitTotal)}</bdi></td>
-								<td class="e m"><bdi>{fmt(e.creditTotal)}</bdi></td>
-							</tr>
-						</tfoot>
-					</table>
+							</thead>
+							<tbody>
+								{#each e.lines as l, i (i)}
+									<tr>
+										<td><span class="m">{l.accountCode}</span> {l.accountName}</td>
+										<td class="e m"><bdi>{l.debit ? fmt(l.debit) : '—'}</bdi></td>
+										<td class="e m"><bdi>{l.credit ? fmt(l.credit) : '—'}</bdi></td>
+									</tr>
+								{/each}
+							</tbody>
+							<tfoot>
+								<tr>
+									<td>الإجمالي</td>
+									<td class="e m"><bdi>{fmt(e.debitTotal)}</bdi></td>
+									<td class="e m"><bdi>{fmt(e.creditTotal)}</bdi></td>
+								</tr>
+							</tfoot>
+						</table>
+					</div>
 				{/each}
 			{/if}
 
@@ -238,53 +240,57 @@
 					بالسعر المحتسب وقت الإنشاء.
 				</p>
 			{/if}
-			<table class="s-tbl">
-				<thead>
-					<tr>
-						<th>البند</th><th class="e">وقت الإنشاء</th><th class="e">التعريفة الحالية</th><th
-							class="e"
-						>
-							الفرق
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr>
-						<td>أجرة التوصيل</td>
-						<td class="e m"><bdi>{fmt(s.deliveryFee)}</bdi></td>
-						<td class="e m">
-							<bdi>{recomputed ? fmt(recomputed.baseFee + recomputed.weightFee) : '—'}</bdi>
-						</td>
-						<td class="e m">
-							<bdi>
-								{recomputed ? fmt(recomputed.baseFee + recomputed.weightFee - s.deliveryFee) : '—'}
-							</bdi>
-						</td>
-					</tr>
-					<tr>
-						<td>عمولة تحصيل COD</td>
-						<td class="e m"><bdi>{fmt(s.codFee)}</bdi></td>
-						<td class="e m"><bdi>{recomputed ? fmt(recomputed.codFee) : '—'}</bdi></td>
-						<td class="e m"><bdi>{recomputed ? fmt(recomputed.codFee - s.codFee) : '—'}</bdi></td>
-					</tr>
-					<tr>
-						<td>أجرة الإرجاع</td>
-						<td class="e m"><bdi>{fmt(s.returnFee)}</bdi></td>
-						<td class="e m"><bdi>{recomputed ? fmt(recomputed.returnFee) : '—'}</bdi></td>
-						<td class="e m">
-							<bdi>{recomputed ? fmt(recomputed.returnFee - s.returnFee) : '—'}</bdi>
-						</td>
-					</tr>
-				</tbody>
-				<tfoot>
-					<tr>
-						<td>إجمالي الرسوم المحتسبة</td>
-						<td class="e m"><bdi>{fmt(s.totalFee)}</bdi></td>
-						<td class="e m"><bdi>{recomputed ? fmt(recomputed.totalFee) : '—'}</bdi></td>
-						<td class="e m"><bdi>{recomputed ? fmt(diff) : '—'}</bdi></td>
-					</tr>
-				</tfoot>
-			</table>
+			<div class="s-tblwrap">
+				<table class="s-tbl">
+					<thead>
+						<tr>
+							<th>البند</th><th class="e">وقت الإنشاء</th><th class="e">التعريفة الحالية</th><th
+								class="e"
+							>
+								الفرق
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td>أجرة التوصيل</td>
+							<td class="e m"><bdi>{fmt(s.deliveryFee)}</bdi></td>
+							<td class="e m">
+								<bdi>{recomputed ? fmt(recomputed.baseFee + recomputed.weightFee) : '—'}</bdi>
+							</td>
+							<td class="e m">
+								<bdi>
+									{recomputed
+										? fmt(recomputed.baseFee + recomputed.weightFee - s.deliveryFee)
+										: '—'}
+								</bdi>
+							</td>
+						</tr>
+						<tr>
+							<td>عمولة تحصيل COD</td>
+							<td class="e m"><bdi>{fmt(s.codFee)}</bdi></td>
+							<td class="e m"><bdi>{recomputed ? fmt(recomputed.codFee) : '—'}</bdi></td>
+							<td class="e m"><bdi>{recomputed ? fmt(recomputed.codFee - s.codFee) : '—'}</bdi></td>
+						</tr>
+						<tr>
+							<td>أجرة الإرجاع</td>
+							<td class="e m"><bdi>{fmt(s.returnFee)}</bdi></td>
+							<td class="e m"><bdi>{recomputed ? fmt(recomputed.returnFee) : '—'}</bdi></td>
+							<td class="e m">
+								<bdi>{recomputed ? fmt(recomputed.returnFee - s.returnFee) : '—'}</bdi>
+							</td>
+						</tr>
+					</tbody>
+					<tfoot>
+						<tr>
+							<td>إجمالي الرسوم المحتسبة</td>
+							<td class="e m"><bdi>{fmt(s.totalFee)}</bdi></td>
+							<td class="e m"><bdi>{recomputed ? fmt(recomputed.totalFee) : '—'}</bdi></td>
+							<td class="e m"><bdi>{recomputed ? fmt(diff) : '—'}</bdi></td>
+						</tr>
+					</tfoot>
+				</table>
+			</div>
 		</section>
 
 		<aside class="s-pane s-side">
@@ -746,10 +752,22 @@
 		margin-top: 6px;
 		word-break: break-all;
 	}
+	.s-tblwrap {
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: thin;
+	}
+	.s-pane {
+		min-width: 0;
+	}
+	.s-stages {
+		max-width: 100%;
+	}
 	@media (max-width: 1100px) {
 		.s-cols {
-			grid-template-columns: 1fr;
-			overflow: auto;
+			grid-template-columns: minmax(0, 1fr);
+			overflow-y: auto;
+			overflow-x: hidden;
 		}
 		.s-side {
 			border-inline-start: 0;
@@ -772,7 +790,20 @@
 			grid-template-columns: repeat(2, 1fr);
 		}
 		.s-kv {
-			grid-template-columns: 90px 1fr;
+			grid-template-columns: 90px minmax(0, 1fr);
+		}
+		.s-pane {
+			padding: 14px 12px;
+		}
+		.s-kpis > div {
+			padding-inline-start: 10px;
+			min-width: 0;
+		}
+		.s-head {
+			flex-wrap: wrap;
+		}
+		.s-btn {
+			min-height: 44px;
 		}
 	}
 

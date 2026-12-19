@@ -305,7 +305,7 @@
 					</div>
 					<div class="field">
 						<label class="lb" for="otp-0">رمز التحقق</label>
-						<div style="display:flex;gap:7px" onpaste={onPaste}>
+						<div class="otp-row" onpaste={onPaste}>
 							{#each digits as digit, i (i)}
 								<input
 									bind:this={codeInputs[i]}

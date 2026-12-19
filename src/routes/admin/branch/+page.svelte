@@ -556,7 +556,8 @@
 						</div>
 					</dl>
 					<p class="b-note">
-						كل هذه الأرقام من دفتر القيود (حساب صندوق الفرع) فقط. لا يوجد إدخال جرد نقدي فعلي، فلا فارق جرد يمكن عرضه أو الحكم عليه هنا.
+						كل هذه الأرقام من دفتر القيود (حساب صندوق الفرع) فقط. لا يوجد إدخال جرد نقدي فعلي، فلا
+						فارق جرد يمكن عرضه أو الحكم عليه هنا.
 					</p>
 				</section>
 
@@ -1393,8 +1394,15 @@
 	}
 	:global(.b-dlg-grid) {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		gap: 0 10px;
+	}
+	:global(.b-dlg) {
+		max-height: calc(100dvh - 28px);
+		overflow-y: auto;
+	}
+	:global(.b-in) {
+		min-width: 0;
 	}
 	:global(.b-lb) {
 		display: block;

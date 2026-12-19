@@ -5,7 +5,7 @@ import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { createAuth } from '#lib/server/auth.ts';
-import { getEnv, registerEnv, type CfEnv } from '#lib/server/cf-env.ts';
+import { getEnv, registerEnv } from '#lib/server/cf-env.ts';
 import { shouldSeedDemoData } from '#lib/domain/bootstrap.ts';
 import { ensureBootstrapped } from '#lib/server/db/bootstrap.ts';
 import { getDb } from '#lib/server/db/index.ts';
@@ -18,7 +18,7 @@ import { roleHome } from '#lib/server/domain/roles.ts';
 // analysis loads route/lib modules in plain Node, where the `cloudflare:`
 // scheme is unsupported. Register the bindings once so the rest of the
 // server code can read them via getEnv() (src/lib/server/cf-env.ts).
-registerEnv(env as CfEnv);
+registerEnv(env);
 
 const STAFF_ROLES = new Set(['admin', 'dispatcher', 'branch']);
 
