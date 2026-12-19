@@ -31,8 +31,8 @@
 
 	const tabs = [
 		{ key: 'dispatch', label: 'لوحة التوزيع', href: '/admin/dispatch' },
-		{ key: 'branch', label: 'الفرع', href: '/admin/branch' },
-		{ key: 'linehaul', label: 'النقل', href: '/admin/linehaul' },
+		{ key: 'branch', label: 'الفروع', href: '/admin/branch' },
+		{ key: 'linehaul', label: 'الشحنات', href: '/admin/linehaul' },
 		{ key: 'money', label: 'الخزينة', href: '/admin/money' },
 		{ key: 'reports', label: 'التقارير', href: '/admin/reports' },
 		{ key: 'settlements', label: 'التسويات', href: '/admin/settlements' },
@@ -43,8 +43,8 @@
 	const rail = [
 		{ key: 'dispatch', label: 'التوزيع', href: '/admin/dispatch', icon: LayoutListIcon },
 		{ key: 'live-map', label: 'الخريطة', href: '/admin/live', icon: MapIcon },
-		{ key: 'branch', label: 'الفرع', href: '/admin/branch', icon: BuildingIcon },
-		{ key: 'linehaul', label: 'النقل', href: '/admin/linehaul', icon: TruckIcon },
+		{ key: 'branch', label: 'الفروع', href: '/admin/branch', icon: BuildingIcon },
+		{ key: 'linehaul', label: 'الشحنات', href: '/admin/linehaul', icon: TruckIcon },
 		{ key: 'merchant', label: 'التجار', href: '/merchant', icon: StoreIcon },
 		{ key: 'money', label: 'الخزينة', href: '/admin/money', icon: LandmarkIcon }
 	] as const;

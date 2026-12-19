@@ -247,7 +247,7 @@
 					if (!v) filter = 'all';
 				}}
 			>
-				{#each [['all', 'الكل'], ['moving', 'قيد النقل'], ['unassigned', 'بلا مندوب'], ['late', 'متأخرة'], ['failed', 'تعذر التسليم']] as [key, label] (key)}
+				{#each [['all', 'الكل'], ['unassigned', 'بلا مندوب'], ['moving', 'قيد النقل'], ['late', 'متأخرة'], ['failed', 'تعذر التسليم']] as [key, label] (key)}
 					<ToggleGroup.Item value={key} class={`d-chip ${key === 'late' ? 'warn' : ''}`}>
 						{label}
 						<span class="d-c">{counts[key as keyof typeof counts]}</span>
