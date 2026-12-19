@@ -30,11 +30,6 @@
 	const areaColors = ['var(--primary)', '#2F5D7C', '#4A6B4F', '#8A5A34', '#6B4A6E', '#7C5A2F'];
 	const topAreas = $derived(r.areas.slice(0, 6));
 
-	function signed(n: number, suffix = ''): string {
-		const v = Math.round(n * 10) / 10;
-		return `${v > 0 ? '▲ ' : v < 0 ? '▼ ' : ''}${Math.abs(v)}${suffix}`;
-	}
-
 	function printReport() {
 		if (typeof window !== 'undefined') window.print();
 	}
@@ -90,8 +85,8 @@
 				<div class="lab">معدل التسليم</div>
 				<div class="val">{r.kpis.deliveryRate.toFixed(1)}<span class="u">%</span></div>
 				<div class="foot">
-					<span class="delta {r.kpis.deliveryRateDeltaPts >= 0 ? 'up' : 'down'}" dir="ltr">
-						{signed(r.kpis.deliveryRateDeltaPts, '%')}
+					<span class="delta {r.kpis.deliveryRateDeltaPts >= 0 ? 'up' : 'down'}">
+						{Math.abs(r.kpis.deliveryRateDeltaPts).toFixed(1)} نقطة
 					</span><span>عن الفترة السابقة</span>
 				</div>
 			</div>
