@@ -70,6 +70,12 @@
 						</a>
 					{/each}
 				</nav>
+				<form method="POST" action="?/markAllRead" use:enhance>
+					<button class="nb-btn" type="submit" disabled={page.unread === 0}>
+						تحديد الكل كمقروء
+						<span class="nb-count">{formatNumber(page.unread)}</span>
+					</button>
+				</form>
 				<form method="POST" action="?/resendAll" use:enhance>
 					<button class="nb-btn" type="submit" disabled={page.counts.failed === 0}>
 						إعادة الفاشل
@@ -123,6 +129,7 @@
 				<table class="nb-tbl">
 					<thead>
 						<tr>
+							<th class="w-r" aria-label="مقروء"></th>
 							<th class="w-t">الوقت</th>
 							<th class="w-ch">القناة</th>
 							<th>المستلم</th>
@@ -135,7 +142,12 @@
 					</thead>
 					<tbody>
 						{#each items as n (n.id)}
-							<tr class:on={n.id === selectedId}>
+							<tr class:on={n.id === selectedId} class:unread={n.readAt === null}>
+								<td class="w-r">
+									{#if n.readAt === null}
+										<span class="nb-dot" aria-label="غير مقروءة"></span>
+									{/if}
+								</td>
 								<td class="nb-m nb-dim">{formatTime(n.createdAt)}</td>
 								<td><span class="nb-tag">{channelLabel[n.channel] ?? n.channel}</span></td>
 								<td class="nb-rec">
@@ -158,7 +170,7 @@
 							</tr>
 						{:else}
 							<tr>
-								<td colspan="8"><div class="nb-empty">لا توجد رسائل في هذا التصنيف.</div></td>
+								<td colspan="9"><div class="nb-empty">لا توجد رسائل في هذا التصنيف.</div></td>
 							</tr>
 						{/each}
 					</tbody>
@@ -439,6 +451,18 @@
 	}
 	.nb-tbl tr.on td {
 		border-bottom-color: var(--line-2);
+	}
+	.w-r {
+		width: 18px;
+	}
+	.nb-dot {
+		display: inline-block;
+		width: 5px;
+		height: 5px;
+		background: var(--accent);
+	}
+	.nb-tbl tr.unread td {
+		color: var(--tx-1);
 	}
 	.w-t {
 		width: 62px;

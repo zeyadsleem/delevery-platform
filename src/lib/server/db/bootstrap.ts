@@ -5,7 +5,7 @@ import { DDL_STATEMENTS } from './ddl';
 import { shipments } from './schema';
 import { seedDatabase } from './seed';
 
-const SCHEMA_VERSION = '4';
+const SCHEMA_VERSION = '5';
 
 let bootstrapPromise: Promise<void> | null = null;
 
@@ -27,6 +27,12 @@ export async function ensureSchema(d1: D1Database): Promise<void> {
 	if (row?.value === SCHEMA_VERSION) return;
 
 	await d1.batch(DDL_STATEMENTS.map((statement) => d1.prepare(idempotent(statement))));
+	// Columns added to a table after it shipped: the statements above only create, so an existing
+	// database needs the column added once. The pragma is what makes this safe on every boot.
+	const cols = await d1.prepare("PRAGMA table_info('notifications')").all<{ name: string }>();
+	if (!(cols.results ?? []).some((c) => c.name === 'read_at')) {
+		await d1.prepare('ALTER TABLE notifications ADD COLUMN read_at integer').run();
+	}
 	await d1
 		.prepare(
 			'INSERT INTO __meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'

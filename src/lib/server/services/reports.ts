@@ -1043,6 +1043,8 @@ export type NotificationItem = {
 	createdAt: number;
 	sentAt: number | null;
 	shipmentCode: string;
+	/** null means the operator has not read it in the inbox yet */
+	readAt: number | null;
 };
 
 export type NotificationAttemptView = {
@@ -1058,6 +1060,7 @@ export type NotificationsPage = {
 	filter: NotificationFilter;
 	items: NotificationItem[];
 	total: number;
+	unread: number;
 	counts: { all: number; failed: number; pending: number; sent: number };
 	kpis: {
 		today: number;
@@ -1132,7 +1135,8 @@ export async function getNotificationsPage(
 		lastError: n.lastError,
 		createdAt: n.createdAt,
 		sentAt: n.sentAt,
-		shipmentCode: shipmentCode ?? ''
+		shipmentCode: shipmentCode ?? '',
+		readAt: n.readAt ?? null
 	}));
 
 	const countBy = (s: string): number => Number(countsRow.find((c) => c.status === s)?.n ?? 0);
@@ -1143,6 +1147,7 @@ export async function getNotificationsPage(
 		sent: countBy('sent')
 	};
 	const items = filter === 'all' ? allItems : allItems.filter((i) => i.status === filter);
+	const unread = allItems.filter((i) => i.readAt === null).length;
 
 	const selected = opts.selectedId
 		? (allItems.find((i) => i.id === opts.selectedId) ?? null)
@@ -1199,6 +1204,7 @@ export async function getNotificationsPage(
 		filter,
 		items,
 		total: counts[filter],
+		unread,
 		counts,
 		kpis: {
 			today,

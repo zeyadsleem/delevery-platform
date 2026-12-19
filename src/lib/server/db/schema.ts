@@ -310,7 +310,9 @@ export const notifications = sqliteTable('notifications', {
 	providerMessageId: text('provider_message_id'),
 	nextAttemptAt: integer('next_attempt_at'),
 	createdAt: integer('created_at').notNull(),
-	sentAt: integer('sent_at')
+	sentAt: integer('sent_at'),
+	/** when an operator read it in the inbox; null means unread. Nothing else depends on it. */
+	readAt: integer('read_at')
 });
 
 export const notificationAttempts = sqliteTable('notification_attempts', {

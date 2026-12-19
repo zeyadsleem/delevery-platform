@@ -148,7 +148,8 @@ export async function enqueueNotification(
 		providerMessageId: null,
 		nextAttemptAt: null,
 		createdAt: now,
-		sentAt: null
+		sentAt: null,
+		readAt: null
 	};
 	await db.insert(notifications).values(row);
 	try {
