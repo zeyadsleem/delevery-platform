@@ -144,28 +144,30 @@
 	const current = $derived(REGIONS.find((r) => r.key === region)!);
 	const inRegion = $derived(all.filter((p) => p.region === region && matches(p)));
 	const elsewhere = $derived(all.filter((p) => p.region !== region && matches(p)));
-	const labels = $derived(data.board.areaLabels.filter((a) => current.cities.includes(a.city)));
 
-	/* The default view is the region's own couriers and area labels, so a few */
-	/* hundred metres is a visible distance rather than a pixel.               */
+	/* The frame is the ground's own extent, not the couriers': a city keeps its */
+	/* shape when a zone is quiet, and a courier outside it is named in its row.  */
 	const baseFrame = $derived.by<Frame>(() => {
-		const pts = [
-			...inRegion.filter((p) => p.gps !== 'none').map((p) => ({ lat: p.lat, lng: p.lng })),
-			...labels.map((a) => ({ lat: a.lat, lng: a.lng }))
-		];
+		const g = GROUND[region];
+		const pts = g.labels.map((a) => ({ lat: a.lat, lng: a.lng }));
+		if (g.ring) {
+			pts.push({ lat: g.ring.lat - g.ring.rLat, lng: g.ring.lng - g.ring.rLng });
+			pts.push({ lat: g.ring.lat + g.ring.rLat, lng: g.ring.lng + g.ring.rLng });
+		}
 		if (!pts.length) return current.frame;
 		const lats = pts.map((p) => p.lat);
 		const lngs = pts.map((p) => p.lng);
-		const spanLat = Math.max(Math.max(...lats) - Math.min(...lats), 0.06);
-		const spanLng = Math.max(Math.max(...lngs) - Math.min(...lngs), 0.08);
-		const cLat = (Math.min(...lats) + Math.max(...lats)) / 2;
-		const cLng = (Math.min(...lngs) + Math.max(...lngs)) / 2;
-		const pad = 0.16;
+		const minLat = Math.min(...lats);
+		const maxLat = Math.max(...lats);
+		const minLng = Math.min(...lngs);
+		const maxLng = Math.max(...lngs);
+		const padLat = Math.max((maxLat - minLat) * 0.05, 0.008);
+		const padLng = Math.max((maxLng - minLng) * 0.05, 0.008);
 		return {
-			minLat: cLat - (spanLat * (1 + pad)) / 2,
-			maxLat: cLat + (spanLat * (1 + pad)) / 2,
-			minLng: cLng - (spanLng * (1 + pad)) / 2,
-			maxLng: cLng + (spanLng * (1 + pad)) / 2
+			minLat: minLat - padLat,
+			maxLat: maxLat + padLat,
+			minLng: minLng - padLng,
+			maxLng: maxLng + padLng
 		};
 	});
 
@@ -272,40 +274,97 @@
 		return cards.sort((a, b) => b.ageMs - a.ageMs).slice(0, 5);
 	});
 
-	/* Decorative geography, drawn from the same projection as the markers so */
-	/* the frame stays a map and not a scatter plot.                          */
+	/* The ground: hand-placed districts and the two lines that make Cairo legible. */
+	/* A shipment cannot be drawn this way: it carries an area, not a coordinate.  */
 	type LL = [number, number];
-	const NILE: LL[] = [
-		[30.18, 31.19],
-		[30.13, 31.21],
-		[30.1, 31.225],
-		[30.06, 31.232],
-		[30.02, 31.222],
-		[29.98, 31.205],
-		[29.94, 31.19],
-		[29.9, 31.17]
-	];
-	const ROSETTA: LL[] = [
-		[30.13, 31.21],
-		[31.0, 31.1],
-		[30.9, 30.98],
-		[30.8, 30.85],
-		[30.72, 30.75]
-	];
-	const DAMIETTA: LL[] = [
-		[30.13, 31.21],
-		[31.0, 31.24],
-		[30.9, 31.32],
-		[30.8, 31.4]
-	];
-	const COAST: LL[] = [
-		[31.29, 29.79],
-		[31.26, 29.86],
-		[31.23, 29.91],
-		[31.2, 29.955],
-		[31.17, 29.985],
-		[31.14, 30.02]
-	];
+	type Label = { name: string; lat: number; lng: number };
+	type Ground = {
+		labels: Label[];
+		water: LL[];
+		ring?: { lat: number; lng: number; rLat: number; rLng: number };
+		road?: LL[];
+	};
+	const GROUND: Record<RegionKey, Ground> = {
+		cairo: {
+			labels: [
+				{ name: 'شبرا', lat: 30.09, lng: 31.245 },
+				{ name: 'روض الفرج', lat: 30.08, lng: 31.238 },
+				{ name: 'إمبابة', lat: 30.07, lng: 31.2 },
+				{ name: 'الزمالك', lat: 30.062, lng: 31.222 },
+				{ name: 'المهندسين', lat: 30.056, lng: 31.2 },
+				{ name: 'العجوزة', lat: 30.06, lng: 31.205 },
+				{ name: 'وسط البلد', lat: 30.045, lng: 31.24 },
+				{ name: 'جاردن سيتي', lat: 30.038, lng: 31.23 },
+				{ name: 'العباسية', lat: 30.07, lng: 31.27 },
+				{ name: 'مصر الجديدة', lat: 30.09, lng: 31.32 },
+				{ name: 'مدينة نصر', lat: 30.058, lng: 31.33 },
+				{ name: 'النزهة', lat: 30.095, lng: 31.345 },
+				{ name: 'المقطم', lat: 30.01, lng: 31.28 },
+				{ name: 'مصر القديمة', lat: 30.015, lng: 31.235 },
+				{ name: 'السيدة زينب', lat: 30.03, lng: 31.24 },
+				{ name: 'المعادي', lat: 29.9608, lng: 31.2589 },
+				{ name: 'الدقي', lat: 30.038, lng: 31.201 },
+				{ name: 'الجيزة', lat: 30.02, lng: 31.21 },
+				{ name: 'بولاق الدكرور', lat: 30.035, lng: 31.19 },
+				{ name: 'فيصل', lat: 30.01, lng: 31.16 },
+				{ name: 'الهرم', lat: 29.995, lng: 31.145 }
+			],
+			water: [
+				[30.16, 31.196],
+				[30.12, 31.213],
+				[30.09, 31.224],
+				[30.06, 31.231],
+				[30.03, 31.228],
+				[30.0, 31.218],
+				[29.97, 31.202],
+				[29.94, 31.185],
+				[29.9, 31.165]
+			],
+			ring: { lat: 30.045, lng: 31.265, rLat: 0.062, rLng: 0.085 },
+			road: [
+				[30.135, 31.14],
+				[29.945, 31.36]
+			]
+		},
+		alex: {
+			labels: [
+				{ name: 'سان ستيفانو', lat: 31.235, lng: 29.96 },
+				{ name: 'كليوباترا', lat: 31.23, lng: 29.95 },
+				{ name: 'سيدي جابر', lat: 31.219, lng: 29.942 },
+				{ name: 'سموحة', lat: 31.216, lng: 29.945 },
+				{ name: 'محرم بك', lat: 31.19, lng: 29.92 },
+				{ name: 'العطارين', lat: 31.19, lng: 29.9 },
+				{ name: 'المنشية', lat: 31.195, lng: 29.89 },
+				{ name: 'المكس', lat: 31.16, lng: 29.85 },
+				{ name: 'الدخيلة', lat: 31.14, lng: 29.82 },
+				{ name: 'العجمي', lat: 31.133, lng: 29.829 }
+			],
+			water: [
+				[31.29, 29.79],
+				[31.26, 29.86],
+				[31.235, 29.905],
+				[31.21, 29.94],
+				[31.18, 29.97],
+				[31.15, 30.0]
+			]
+		},
+		delta: {
+			labels: [
+				{ name: 'المحلة الكبرى', lat: 30.97, lng: 31.166 },
+				{ name: 'سمنود', lat: 30.96, lng: 31.24 },
+				{ name: 'طنطا', lat: 30.788, lng: 31.0 },
+				{ name: 'كفر الزيات', lat: 30.82, lng: 30.95 },
+				{ name: 'زفتى', lat: 30.83, lng: 31.07 }
+			],
+			water: [
+				[30.13, 31.21],
+				[31.0, 31.1],
+				[30.9, 30.98],
+				[30.8, 30.85],
+				[30.72, 30.75]
+			]
+		}
+	};
 
 	function path(pts: LL[]): string {
 		return pts
@@ -315,9 +374,16 @@
 			})
 			.join(' ');
 	}
-	// the sea is everything north of the Alexandria coast, filled to the frame edge
+	function ringPath(): string {
+		const g = GROUND[region];
+		if (!g.ring) return '';
+		const c = xy(g.ring.lat, g.ring.lng);
+		const rx = (g.ring.rLng / frame.spanLng) * 100;
+		const ry = (g.ring.rLat / frame.spanLat) * 100;
+		return `M${(c.x * 100 - rx).toFixed(2)} ${(c.y * 100).toFixed(2)} a${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 0 ${(rx * 2).toFixed(2)} 0 a${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 0 -${(rx * 2).toFixed(2)} 0`;
+	}
 	function seaPath(): string {
-		const pts = COAST.map(([lat, lng]) => {
+		const pts = GROUND[region].water.map(([lat, lng]) => {
 			const p = xy(lat, lng);
 			return `${(p.x * 100).toFixed(2)} ${(p.y * 100).toFixed(2)}`;
 		});
@@ -395,118 +461,125 @@
 
 		<div class="m-wrap">
 			<section class="m-map" aria-label="مواقع المناديب">
-				<div class="m-grid" aria-hidden="true"></div>
-				<svg class="m-geo" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-					{#if region === 'cairo'}
-						<path d={path(NILE)} class="g-nile" />
-					{:else if region === 'alex'}
-						<path d={seaPath()} class="g-sea" />
-						<path d={path(COAST)} class="g-coast" />
-					{:else}
-						<path d={path(ROSETTA)} class="g-nile" />
-						<path d={path(DAMIETTA)} class="g-nile" />
-					{/if}
-				</svg>
+				<div class="m-canvas">
+					<svg class="m-geo" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+						{#if region === 'alex'}
+							<path d={seaPath()} class="g-sea" />
+							<path d={path(GROUND[region].water)} class="g-coast" />
+						{:else}
+							<path d={path(GROUND[region].water)} class="g-nile" />
+						{/if}
+						{#if GROUND[region].ring}
+							<path d={ringPath()} class="g-ring" />
+						{/if}
+						{#if GROUND[region].road}
+							<path d={path(GROUND[region].road!)} class="g-road" />
+						{/if}
+					</svg>
 
-				{#each labels as a (a.id)}
-					{#if inFrame(a.lat, a.lng)}
-						<span class="m-lbl" style={place(a.lat, a.lng)}>{a.name}</span>
-					{/if}
-				{/each}
+					{#each GROUND[region].labels as a (a.name)}
+						{#if inFrame(a.lat, a.lng)}
+							<span class="m-lbl" style={place(a.lat, a.lng)}>{a.name}</span>
+						{/if}
+					{/each}
 
-				{#each clusters as cl (cl.key)}
-					{#if cl.list.length === 1}
-						{@const c = cl.anchor}
-						<span
-							class="m-pin m-{c.gps}"
-							class:sel={focused === c.id}
-							style={place(c.lat, c.lng)}
-							title={`${c.name} · ${GPS_LABEL[c.gps]} · ${c.load}/${c.capacity} · ${c.open} شحنة`}
-						>
-							<span class="m-dot" aria-hidden="true"></span>
-							{#if c.gps === 'live'}<span class="m-cap">{c.name.split(' ')[0]}</span>{/if}
-						</span>
-					{:else}
-						<button
-							type="button"
-							class="m-pin m-cluster m-{cl.gps}"
-							class:sel={openCluster === cl.key}
-							style={place(cl.anchor.lat, cl.anchor.lng)}
-							onclick={() => (openCluster = openCluster === cl.key ? null : cl.key)}
-							title={cl.list.map((c) => c.name).join(' · ')}
-							aria-label={`${cl.list.length} مناديب في هذا الموقع، اعرضهم`}
-							use:press
-						>
-							<span class="m-dot" aria-hidden="true"></span>
-							<span class="m-cap">{formatNumber(cl.list.length)}</span>
-						</button>
-						{#if openCluster === cl.key}
-							<div class="m-pop" style={popPlace(cl.anchor.lat, cl.anchor.lng)}>
-								<div class="m-pop-h">
-									<span>{formatNumber(cl.list.length)} مناديب هنا</span>
-									<button type="button" class="m-pop-x" onclick={() => (openCluster = null)}>
-										إغلاق
-									</button>
-								</div>
-								{#each cl.list as m (m.id)}
+					{#each clusters as cl (cl.key)}
+						{#if cl.list.length === 1}
+							{@const c = cl.anchor}
+							<span
+								class="m-pin m-{c.gps}"
+								class:sel={focused === c.id}
+								style={place(c.lat, c.lng)}
+								title={`${c.name} · ${GPS_LABEL[c.gps]} · ${c.load}/${c.capacity} · ${c.open} شحنة`}
+							>
+								<span class="m-dot" aria-hidden="true"></span>
+								{#if c.gps === 'live'}<span class="m-cap">{c.name.split(' ')[0]}</span>{/if}
+							</span>
+						{:else}
+							<button
+								type="button"
+								class="m-pin m-cluster m-{cl.gps}"
+								class:sel={openCluster === cl.key}
+								style={place(cl.anchor.lat, cl.anchor.lng)}
+								onclick={() => (openCluster = openCluster === cl.key ? null : cl.key)}
+								title={cl.list.map((c) => c.name).join(' · ')}
+								aria-label={`${cl.list.length} مناديب في هذا الموقع، اعرضهم`}
+								use:press
+							>
+								<span class="m-dot" aria-hidden="true"></span>
+								<span class="m-cap">{formatNumber(cl.list.length)}</span>
+							</button>
+							{#if openCluster === cl.key}
+								<div class="m-pop" style={popPlace(cl.anchor.lat, cl.anchor.lng)}>
+									<div class="m-pop-h">
+										<span>{formatNumber(cl.list.length)} مناديب هنا</span>
+										<button type="button" class="m-pop-x" onclick={() => (openCluster = null)}>
+											إغلاق
+										</button>
+									</div>
+									{#each cl.list as m (m.id)}
+										<button
+											type="button"
+											class="m-pop-r"
+											class:on={focused === m.id}
+											onclick={() => (focused = m.id)}
+										>
+											<span class="m-pop-n">{m.name}</span>
+											<span class="m-st m-{m.gps}">
+												<i aria-hidden="true"></i>{GPS_LABEL[m.gps]}
+											</span>
+											<span class="m-mono">{m.load}/{m.capacity}</span>
+										</button>
+									{/each}
 									<button
 										type="button"
-										class="m-pop-r"
-										class:on={focused === m.id}
-										onclick={() => (focused = m.id)}
+										class="m-pop-z"
+										onclick={() => zoomIn({ lat: cl.anchor.lat, lng: cl.anchor.lng })}
 									>
-										<span class="m-pop-n">{m.name}</span>
-										<span class="m-st m-{m.gps}"><i aria-hidden="true"></i>{GPS_LABEL[m.gps]}</span>
-										<span class="m-mono">{m.load}/{m.capacity}</span>
+										قرّب على هذا الموقع
 									</button>
-								{/each}
-								<button
-									type="button"
-									class="m-pop-z"
-									onclick={() => zoomIn({ lat: cl.anchor.lat, lng: cl.anchor.lng })}
-								>
-									قرّب على هذا الموقع
-								</button>
-							</div>
+								</div>
+							{/if}
 						{/if}
-					{/if}
-				{:else}
-					<p class="m-empty">لا يوجد مناديب بموقع داخل هذا الإطار.</p>
-				{/each}
+					{:else}
+						<p class="m-empty">لا يوجد مناديب بموقع داخل هذا الإطار.</p>
+					{/each}
 
-				<div class="m-zoom">
-					<button
-						type="button"
-						class="m-zb"
-						onclick={zoomOut}
-						disabled={zoom === 0}
-						aria-label="تصغير"
-						use:press
-					>
-						−
-					</button>
-					<button
-						type="button"
-						class="m-zb"
-						onclick={() => zoomIn()}
-						disabled={zoom === ZOOMS.length - 1}
-						aria-label="تكبير"
-						use:press
-					>
-						+
-					</button>
+					<div class="m-zoom">
+						<button
+							type="button"
+							class="m-zb"
+							onclick={zoomOut}
+							disabled={zoom === 0}
+							aria-label="تصغير"
+							use:press
+						>
+							−
+						</button>
+						<button
+							type="button"
+							class="m-zb"
+							onclick={() => zoomIn()}
+							disabled={zoom === ZOOMS.length - 1}
+							aria-label="تكبير"
+							use:press
+						>
+							+
+						</button>
+					</div>
 				</div>
 
-				<div class="m-scale" aria-hidden="true">
-					<span class="m-scale-bar" style={`width:${scale.px}px`}></span>
-					<span class="m-scale-n">{scale.label}</span>
-				</div>
-
-				<div class="m-legend">
-					<b>آخر موقع</b>
-					<span><i class="l-live" aria-hidden="true"></i>إشارة حديثة</span>
-					<span><i class="l-stale" aria-hidden="true"></i>إشارة قديمة</span>
-					<span><i class="l-none" aria-hidden="true"></i>بدون موقع</span>
+				<div class="m-foot">
+					<div class="m-legend">
+						<b>آخر موقع</b>
+						<span><i class="l-live" aria-hidden="true"></i>إشارة حديثة</span>
+						<span><i class="l-stale" aria-hidden="true"></i>إشارة قديمة</span>
+						<span><i class="l-none" aria-hidden="true"></i>بدون موقع</span>
+					</div>
+					<div class="m-scale" aria-hidden="true">
+						<span class="m-scale-n">{scale.label}</span>
+						<span class="m-scale-bar" style={`width:${scale.px}px`}></span>
+					</div>
 				</div>
 			</section>
 
@@ -642,20 +715,41 @@
 		grid-template-columns: minmax(0, 1fr) 340px;
 	}
 	.m-map {
-		position: relative;
+		display: flex;
+		flex-direction: column;
 		min-height: 0;
 		overflow: hidden;
 		background: var(--bg-2);
 		border-inline-end: 1px solid var(--line-2);
 	}
-	.m-grid {
-		position: absolute;
-		inset: 0;
-		background-image:
-			linear-gradient(to right, var(--line-1) 1px, transparent 1px),
-			linear-gradient(to bottom, var(--line-1) 1px, transparent 1px);
-		background-size: 72px 72px;
-		opacity: 0.5;
+	.m-canvas {
+		position: relative;
+		flex: 1;
+		min-height: 0;
+	}
+	.m-foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		flex-wrap: wrap;
+		padding: 7px 12px;
+		border-top: 1px solid var(--line-1);
+		flex: none;
+	}
+	.m-geo .g-ring {
+		fill: none;
+		stroke: var(--line-3);
+		stroke-opacity: 0.55;
+		stroke-width: 1;
+		vector-effect: non-scaling-stroke;
+	}
+	.m-geo .g-road {
+		fill: none;
+		stroke: var(--line-3);
+		stroke-opacity: 0.4;
+		stroke-width: 1;
+		vector-effect: non-scaling-stroke;
 	}
 	.m-geo {
 		position: absolute;
@@ -845,9 +939,6 @@
 		color: inherit;
 	}
 	.m-scale {
-		position: absolute;
-		inset-inline-end: 14px;
-		bottom: 14px;
 		display: flex;
 		align-items: center;
 		gap: 7px;
@@ -861,17 +952,12 @@
 		border-top: 0;
 	}
 	.m-legend {
-		position: absolute;
-		inset-inline-start: 14px;
-		bottom: 14px;
 		display: flex;
 		align-items: center;
 		gap: 12px;
+		flex-wrap: wrap;
 		font-size: 10.5px;
 		color: var(--tx-3);
-		background: var(--bg);
-		border: 1px solid var(--line-2);
-		padding: 6px 10px;
 	}
 	.m-legend b {
 		font-weight: var(--label-weight);
@@ -1129,7 +1215,7 @@
 			display: block;
 		}
 		.m-map {
-			height: 340px;
+			height: 360px;
 			border-inline-end: 0;
 			border-bottom: 1px solid var(--line-2);
 		}
@@ -1137,13 +1223,7 @@
 			overflow: visible;
 		}
 		.m-legend {
-			inset-inline-start: 8px;
-			bottom: 8px;
 			gap: 8px;
-			padding: 5px 7px;
-		}
-		.m-scale {
-			display: none;
 		}
 	}
 </style>

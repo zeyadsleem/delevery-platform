@@ -68,6 +68,27 @@ deployment; see [Deployment prerequisites](#deployment-prerequisites-not-done).
 Miniflare keeps the local D1 state under `.cloudflare/state/v3/d1/`. To start from an empty
 database again, stop the dev server and delete `.cloudflare/state/`.
 
+### Freshening the demo before a walkthrough
+
+The demo couriers' last positions are stored timestamps, so they age like real ones. Before showing
+the map to someone, stop the dev server and run:
+
+```sh
+pnpm demo:freshen
+```
+
+It re-stamps every demo courier's `last_ping_at` to the offsets the seed writes, and leaves the two
+states that are worth seeing alone: CR-07 stays eight hours old and CR-08 stays without a position.
+It writes to the local database rather than papering over the age at read time, so the map keeps
+telling the truth about how old each signal is.
+
+### A note on the local gate
+
+`pnpm exec eslint .` over the whole repository aborts with a V8 out-of-memory on a 2 GB machine
+(node is killed before it reports). Lint runs per changed file in this environment, and that is what
+the commit messages record. It is the sandbox, not the code: the same command fails the same way on
+earlier heads.
+
 Note that `drizzle.local.config.ts` points at `./.cloudflare/local-dev.sqlite`, which is **not**
 the file the dev server uses. `pnpm db:push` therefore does not modify the database your dev server
 is reading. Treat the dev server's own bootstrap as the source of the local schema.

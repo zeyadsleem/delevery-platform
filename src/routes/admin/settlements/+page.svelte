@@ -56,14 +56,14 @@
 </script>
 
 <svelte:head>
-	<title>التسويات المالية · شركة النور للتوصيل</title>
+	<title>إقفال الورديات والتسويات · شركة النور للتوصيل</title>
 </svelte:head>
 
-<AppShell title="التسويات المالية" crumb="المال · التسويات" active="settlements">
+<AppShell title="إقفال الورديات والتسويات" crumb="المال · التسويات" active="settlements">
 	<div class="page">
 		<div class="phead">
 			<div>
-				<h2>التسويات المالية</h2>
+				<h2>إقفال الورديات والتسويات</h2>
 				<div class="sub">
 					تسوية تحصيلات الدفع عند الاستلام مع التجار: إنشاء، اعتماد، ثم دفع وترحيل القيد المحاسبي
 				</div>
