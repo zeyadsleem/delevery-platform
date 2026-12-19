@@ -95,9 +95,9 @@
 						<th class="s-id">رقم الشحنة</th>
 						<th>الحالة</th>
 						<th>المندوب</th>
-						<th>المنطقة</th>
-						<th>التاجر</th>
-						<th class="s-num">عند التسليم</th>
+						<th class="s-area">المنطقة</th>
+						<th class="s-merchant">التاجر</th>
+						<th class="s-num s-amt">عند التسليم</th>
 						<th class="s-num">العمر</th>
 						<th class="s-open">فتح</th>
 					</tr>
@@ -112,8 +112,8 @@
 								<span class="s-stage s-t-{r.tone}"><i aria-hidden="true"></i>{r.statusLabel}</span>
 							</td>
 							<td class="s-who" class:none={!r.courierName}>{r.courierName || '— غير مسند'}</td>
-							<td>{r.areaName || '—'}</td>
-							<td>{r.merchantName || '—'}</td>
+							<td class="s-area">{r.areaName || '—'}</td>
+							<td class="s-merchant">{r.merchantName || '—'}</td>
 							<td class="s-amt"><bdi>{formatMoney(r.codAmount)}</bdi></td>
 							<td class="s-age" class:hot={r.ageMs > 24 * 3600_000}>
 								<bdi>{age(Math.floor(r.ageMs / 60_000))}</bdi>
@@ -449,6 +449,26 @@
 		.s-hint {
 			width: 100%;
 			margin-inline-start: 0;
+		}
+	}
+	@media (max-width: 700px) {
+		/* The row's identity must not be the thing that scrolls away. The area, the merchant and
+		   the amount are the widest cells and the least needed on a phone; the shipment number,
+		   its state, who carries it, its age and the way in all fit without a scroll. */
+		.s-tablewrap {
+			overflow-x: visible;
+		}
+		.s-table {
+			min-width: 0;
+		}
+		.s-table th,
+		.s-table td {
+			padding-inline: 6px;
+		}
+		.s-area,
+		.s-merchant,
+		.s-amt {
+			display: none;
 		}
 	}
 </style>
