@@ -155,6 +155,14 @@ These are read from the code at `d759877`, not guesses:
   process. The retry timestamps are written but no worker reads them, and there is no cron trigger.
 - **No rate limiting** on `/v1` or on public tracking. `/v1/public/track/:code` accepts the
   sequential shipment code as well as the random token.
+- **No shift model.** The approved header carries a shift («الوردية ب · 22:00–14:00») and the
+  treasury screen closes a shift with its differences, but the app has no shift table and no shift
+  on a session: the header has a person and a clock and nothing between them. A shift label has not
+  been faked onto it. The map's demo script re-stamps courier pings only, because that is the only
+  time-based demo state the app actually stores.
+- **Shipments are not plotted on the map.** The approved map draws shipments; a shipment in this
+  schema carries an area, not a coordinate, so a dot for it would be a district centroid presented
+  as a position. The map plots couriers, which do carry coordinates.
 - **No password change or reset flow.** "Forgot password" on the login page is a mailto link.
 - **No migrations, no backups, no observability** beyond `console.error`, and no licence file (see
   below).

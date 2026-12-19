@@ -214,6 +214,31 @@
 	};
 
 	const drawable = $derived(inRegion.filter((p) => p.gps !== 'none' && inFrame(p.lat, p.lng)));
+
+	// a label that lands on a marker is dropped rather than stacked on it; the
+	// canvas is measured so the rule holds at 390 as well as at 1440
+	let canvasW = $state(CANVAS.w);
+	const labelGap = $derived(38 * (CANVAS.w / Math.max(canvasW, 200)));
+	const shownLabels = $derived.by(() => {
+		const pins = drawable.map((p) => xy(p.lat, p.lng));
+		return GROUND[region].labels.filter((a) => {
+			const q = xy(a.lat, a.lng);
+			// keep labels off the frame edge: a name cut in half reads as a bug
+			if (!(q.x >= 0.04 && q.x <= 0.96 && q.y >= 0.04 && q.y <= 0.96)) return false;
+			return !pins.some(
+				(p) => Math.hypot((p.x - q.x) * CANVAS.w, (p.y - q.y) * CANVAS.h) < labelGap
+			);
+		});
+	});
+	$effect(() => {
+		const node = document.querySelector('.m-canvas');
+		if (!node) return;
+		const ro = new ResizeObserver(([entry]) => {
+			canvasW = entry.contentRect.width;
+		});
+		ro.observe(node);
+		return () => ro.disconnect();
+	});
 	const offFrame = $derived(inRegion.filter((p) => p.gps !== 'none' && !inFrame(p.lat, p.lng)));
 
 	type Cluster = { key: string; list: Pin[]; anchor: Pin; gps: Gps | 'mixed' };
@@ -337,15 +362,19 @@
 				{ name: 'المنشية', lat: 31.195, lng: 29.89 },
 				{ name: 'المكس', lat: 31.16, lng: 29.85 },
 				{ name: 'الدخيلة', lat: 31.14, lng: 29.82 },
-				{ name: 'العجمي', lat: 31.133, lng: 29.829 }
+				{ name: 'العجمي', lat: 31.133, lng: 29.829 },
+				{ name: 'الورديان', lat: 31.175, lng: 29.87 },
+				{ name: 'كرموز', lat: 31.165, lng: 29.885 },
+				{ name: 'سيدي بشر', lat: 31.245, lng: 29.965 },
+				{ name: 'المنتزه', lat: 31.285, lng: 30.02 }
 			],
 			water: [
-				[31.29, 29.79],
-				[31.26, 29.86],
-				[31.235, 29.905],
-				[31.21, 29.94],
-				[31.18, 29.97],
-				[31.15, 30.0]
+				[31.1, 29.79],
+				[31.15, 29.85],
+				[31.19, 29.9],
+				[31.215, 29.945],
+				[31.24, 29.99],
+				[31.285, 30.03]
 			]
 		},
 		delta: {
@@ -381,14 +410,6 @@
 		const rx = (g.ring.rLng / frame.spanLng) * 100;
 		const ry = (g.ring.rLat / frame.spanLat) * 100;
 		return `M${(c.x * 100 - rx).toFixed(2)} ${(c.y * 100).toFixed(2)} a${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 0 ${(rx * 2).toFixed(2)} 0 a${rx.toFixed(2)} ${ry.toFixed(2)} 0 1 0 -${(rx * 2).toFixed(2)} 0`;
-	}
-	function seaPath(): string {
-		const pts = GROUND[region].water.map(([lat, lng]) => {
-			const p = xy(lat, lng);
-			return `${(p.x * 100).toFixed(2)} ${(p.y * 100).toFixed(2)}`;
-		});
-		const last = pts[pts.length - 1].split(' ')[0];
-		return `M${pts.join(' L')} L${last} -12 L-12 -12 L-12 ${pts[0].split(' ')[1]} Z`;
 	}
 
 	/* A scale bar, so the frame states its own scale instead of implying one. */
@@ -464,7 +485,7 @@
 				<div class="m-canvas">
 					<svg class="m-geo" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
 						{#if region === 'alex'}
-							<path d={seaPath()} class="g-sea" />
+							<path d={path(GROUND[region].water)} class="g-sea" />
 							<path d={path(GROUND[region].water)} class="g-coast" />
 						{:else}
 							<path d={path(GROUND[region].water)} class="g-nile" />
@@ -477,10 +498,8 @@
 						{/if}
 					</svg>
 
-					{#each GROUND[region].labels as a (a.name)}
-						{#if inFrame(a.lat, a.lng)}
-							<span class="m-lbl" style={place(a.lat, a.lng)}>{a.name}</span>
-						{/if}
+					{#each shownLabels as a (a.name)}
+						<span class="m-lbl" style={place(a.lat, a.lng)}>{a.name}</span>
 					{/each}
 
 					{#each clusters as cl (cl.key)}
@@ -765,8 +784,11 @@
 		vector-effect: non-scaling-stroke;
 	}
 	.m-geo .g-sea {
-		fill: var(--st-move);
-		fill-opacity: 0.1;
+		fill: none;
+		stroke: var(--st-move);
+		stroke-opacity: 0.09;
+		stroke-width: 64;
+		vector-effect: non-scaling-stroke;
 	}
 	.m-geo .g-coast {
 		fill: none;
