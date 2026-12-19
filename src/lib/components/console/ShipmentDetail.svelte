@@ -5,7 +5,8 @@
 	import { DropdownMenu } from 'bits-ui';
 	import { toast } from 'svelte-sonner';
 	import { STATUS_META, statusLabel } from '#lib/status.ts';
-	import { formatDateTime, formatNumber } from '#lib/format.ts';
+	import { SHIPMENT_STATUSES, type ShipmentStatus } from '#lib/domain/state-machine.ts';
+	import { formatDateTime, formatNumber, formatTime } from '#lib/format.ts';
 	import { enter, press } from '#lib/motion.ts';
 
 	import type { ShipmentDetailData } from './shipment-detail-payload.ts';
@@ -20,7 +21,41 @@
 	);
 	const events = $derived(detail.events);
 	const diff = $derived(recomputed ? recomputed.totalFee - s.totalFee : 0);
+	/** when the shipment first reached each stage, from its own event log */
+	const stageAt = $derived.by(() => {
+		const m: Record<string, number> = {};
+		for (const ev of events) {
+			const to = ev.toStatus;
+			if (!to) continue;
+			if (!(to in m) || ev.createdAt < m[to]) m[to] = ev.createdAt;
+		}
+		return m;
+	});
+	const stageNow = $derived(
+		Math.max(
+			0,
+			(SHIPMENT_STATUSES as readonly string[]).indexOf(s.status)
+		)
+	);
 	const weightKg = $derived((s.weightGrams / 1000).toFixed(s.weightGrams % 1000 === 0 ? 0 : 1));
+
+	/** A transition button says what pressing it does; a status word says what the shipment is. */
+	const ACTION_LABEL: Partial<Record<ShipmentStatus, string>> = {
+		picked_up: 'تأكيد الاستلام من التاجر',
+		at_branch: 'إدخال إلى الفرع',
+		in_transit: 'إخراج في نقلة',
+		arrived_branch: 'تأكيد وصول الفرع',
+		out_for_delivery: 'تعيين مندوب وإخراج للتسليم',
+		delivered: 'تسجيل التسليم',
+		failed_delivery: 'تسجيل تعذر التسليم',
+		returned_to_branch: 'إرجاع إلى الفرع',
+		out_for_return: 'إخراج في طريق الإرجاع',
+		returned: 'تسجيل الإرجاع إلى التاجر',
+		cancelled: 'إلغاء الشحنة'
+	};
+	function actionLabel(to: ShipmentStatus): string {
+		return ACTION_LABEL[to] ?? statusLabel(to);
+	}
 
 	type Kind = 'wait' | 'move' | 'done' | 'fail';
 	function kindOf(st: string): Kind {
@@ -107,6 +142,17 @@
 				<div><span>الوزن (كجم)</span><b class="m"><bdi>{weightKg}</bdi></b></div>
 				<div><span>محاولات التسليم</span><b class="m"><bdi>{fmt(s.attempts)}</bdi></b></div>
 			</div>
+
+				<div class="s-h2">مسار الشحنة</div>
+				<ol class="s-stages" aria-label="مسار الشحنة">
+					{#each SHIPMENT_STATUSES as st, i (st)}
+						<li class:done={Boolean(stageAt[st]) && i !== stageNow} class:now={i === stageNow}>
+							<span class="sd"></span>
+							<span class="sl">{statusLabel(st)}</span>
+							<span class="st">{stageAt[st] ? formatTime(stageAt[st]) : '—'}</span>
+						</li>
+					{/each}
+				</ol>
 
 			<div class="s-h2">سجل الحركات</div>
 			{#if events.length === 0}
@@ -301,7 +347,7 @@
 							onclick={() => go(to)}
 							use:press
 						>
-							{statusLabel(to)}
+								{actionLabel(to)}
 						</button>
 					{/if}
 				{/each}
@@ -671,5 +717,80 @@
 		.s-kv {
 			grid-template-columns: 90px 1fr;
 		}
+	}
+
+	/* مسار الشحنة: the state machine's own twelve stages, current one lit */
+	.s-stages {
+		display: flex;
+		align-items: flex-start;
+		gap: 0;
+		margin: 4px 0 14px;
+		padding: 0;
+		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: thin;
+	}
+	.s-stages li {
+		flex: 1 0 auto;
+		min-width: 74px;
+		position: relative;
+		padding: 0 4px;
+		text-align: center;
+		color: var(--tx-3);
+	}
+	.s-stages li::before {
+		content: '';
+		position: absolute;
+		top: 5px;
+		inset-inline-start: 0;
+		width: 100%;
+		height: 1px;
+		background: var(--line-2);
+	}
+	.s-stages li:first-child::before {
+		inset-inline-start: 50%;
+		width: 50%;
+	}
+	.s-stages li:last-child::before {
+		width: 50%;
+	}
+	.s-stages li.done::before,
+	.s-stages li.now::before {
+		background: var(--tx-2);
+	}
+	.s-stages .sd {
+		position: relative;
+		display: block;
+		width: 9px;
+		height: 9px;
+		margin: 0 auto 5px;
+		border: 1px solid var(--line-3);
+		background: var(--bg-1);
+	}
+	.s-stages li.done .sd {
+		background: var(--tx-2);
+		border-color: var(--tx-2);
+	}
+	.s-stages li.now .sd {
+		background: var(--accent);
+		border-color: var(--accent);
+	}
+	.s-stages .sl {
+		display: block;
+		font-size: 10px;
+		line-height: 1.3;
+	}
+	.s-stages li.now .sl {
+		color: var(--tx-1);
+	}
+	.s-stages li.done .sl {
+		color: var(--tx-2);
+	}
+	.s-stages .st {
+		display: block;
+		font-family: var(--f-mono);
+		font-size: 9px;
+		color: var(--tx-3);
+		margin-top: 2px;
 	}
 </style>
