@@ -81,16 +81,16 @@
 	/* type: IBM Plex Sans Arabic and Plex Mono, dense console scale */
 	--f-ar: 'IBM Plex Sans Arabic', 'Plex Arabic Fallback', 'Segoe UI', Tahoma, sans-serif;
 	--f-mono: 'IBM Plex Mono', 'Plex Mono Fallback', ui-monospace, monospace;
-	--fs-label: 10px;
-	--fs-meta: 11px;
-	--fs-body: 12.5px;
-	--fs-title: 13px;
-	--fs-h1: 15px;
-	--fs-kpi: 23px;
+	--fs-label: 11.5px;
+	--fs-meta: 12.5px;
+	--fs-body: 14px;
+	--fs-title: 14.5px;
+	--fs-h1: 17px;
+	--fs-kpi: 24px;
 	--lh-tight: 1.25;
 	--lh-body: 1.55;
 	/* geometry: no radius, no elevation beyond the palette overlay */
-	--rh: 32px;
+	--rh: 36px;
 	--pad: 10px;
 	--hair: 1px;
 	--bar-h: 46px;
@@ -160,14 +160,14 @@
 	--sh-1: none;
 	--sh-2: none;
 	--sh-pop: var(--shadow-pop);
-	--t-display: 28px;
-	--t-h1: 18px;
-	--t-h2: 15px;
-	--t-h3: 13px;
-	--t-body: 12.5px;
-	--t-sm: 12px;
-	--t-cap: 11px;
-	--t-micro: 10px;
+	--t-display: 30px;
+	--t-h1: 20px;
+	--t-h2: 16.5px;
+	--t-h3: 14.5px;
+	--t-body: 14px;
+	--t-sm: 13px;
+	--t-cap: 12.5px;
+	--t-micro: 11.5px;
 	--lh-num: 1.1;
 }
 
@@ -190,7 +190,7 @@
 	border: 1px solid var(--line-3);
 	color: var(--tx-1);
 	font-family: var(--f-ar);
-	font-size: 12px;
+	font-size: 13px;
 }
 .k-toast-err {
 	border-color: var(--st-fail);

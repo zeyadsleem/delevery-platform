@@ -114,16 +114,16 @@
 		min-width: 0;
 	}
 	.ptk-who b {
-		font-size: 12.5px;
+		font-size:14px;
 		font-weight: 600;
 	}
 	.ptk-who span {
-		font-size: 10.5px;
+		font-size:12px;
 		color: var(--tx-2);
 	}
 	.ptk-link {
 		margin-inline-start: auto;
-		font-size: 11px;
+		font-size:12.5px;
 		color: var(--tx-2);
 		text-decoration: none;
 		border-bottom: 1px solid var(--line-2);
@@ -168,7 +168,7 @@
 		gap: 8px;
 	}
 	.ptk-form label {
-		font-size: 11px;
+		font-size:12.5px;
 		color: var(--tx-2);
 	}
 	.ptk-row {
@@ -224,7 +224,7 @@
 		border-inline-start-width: 3px;
 		background: var(--bg-2);
 		color: var(--st-fail-tx);
-		font-size: 12px;
+		font-size:13px;
 		line-height: 1.6;
 	}
 
@@ -240,11 +240,11 @@
 		border-bottom: 1px solid var(--line-1);
 	}
 	.ptk-notes dt {
-		font-size: 11.5px;
+		font-size:13px;
 	}
 	.ptk-notes dd {
 		margin: 0;
-		font-size: 12px;
+		font-size:13px;
 		line-height: 1.7;
 		color: var(--tx-2);
 	}
@@ -260,7 +260,7 @@
 		gap: 6px;
 		padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
 		border-top: 1px solid var(--line-1);
-		font-size: 10.5px;
+		font-size:12px;
 		color: var(--tx-2);
 	}
 

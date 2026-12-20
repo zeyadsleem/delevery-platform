@@ -220,7 +220,7 @@
 								<tr class={data.selectedEntry?.id === entry.id ? 'selected' : ''}>
 									<td><span class="code">{entry.entryNo.replace('JE-', '#')}</span></td>
 									<td>
-										<div class="b" style="font-size:12.5px">{entry.description}</div>
+										<div class="b" style="font-size:14px">{entry.description}</div>
 										<div class="tiny muted">
 											{entry.branchName || 'المقر الرئيسي'}{entry.reversesEntryId
 												? ' · قيد عكسي'
@@ -356,8 +356,8 @@
 					{#if data.selectedEntry}
 						{@const entry = data.selectedEntry}
 						<div style="display:flex;align-items:center;gap:7px;margin-bottom:10px">
-							<span class="code" style="font-size:12px">{entry.entryNo}</span>
-							<span class="b" style="font-size:12.5px">{entry.description}</span>
+							<span class="code" style="font-size:13px">{entry.entryNo}</span>
+							<span class="b" style="font-size:14px">{entry.description}</span>
 						</div>
 						<div style="display:flex;flex-direction:column;gap:0">
 							{#each entry.lines as line (line.id)}
@@ -365,7 +365,7 @@
 									style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)"
 								>
 									<span class="tag mono">{line.accountCode}</span>
-									<span style="font-size:12px">{line.accountName}</span>
+									<span style="font-size:13px">{line.accountName}</span>
 									<span style="margin-inline-start:auto" class="b">
 										{#if line.debit}
 											<span class="amount">
@@ -548,7 +548,7 @@
 {/if}
 <div
 	class="foot-note"
-	style="padding:0 22px 18px;font-size:11px;color:var(--ink-400);text-align:center"
+	style="padding:0 22px 18px;font-size:12.5px;color:var(--ink-400);text-align:center"
 >
 	بتوقيت القاهرة
 </div>

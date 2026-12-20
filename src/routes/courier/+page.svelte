@@ -343,13 +343,13 @@
 			{/if}
 			{#if queued.length > 0}
 				<div class="ph-card" data-testid="courier-queue">
-					<div class="b" style="font-size:12.5px">
+					<div class="b" style="font-size:14px">
 						إجراءات محفوظة على الجهاز ولم تسجل بعد ({queued.length})
 					</div>
 					{#each queued as q (q.id)}
 						<div style="padding:7px 0;border-bottom:1px solid var(--line)">
 							<div style="display:flex;align-items:center;gap:8px">
-								<span style="font-size:12.5px">
+								<span style="font-size:14px">
 									{q.action === 'deliver' ? 'تسليم' : 'تعذر تسليم'}
 									<span class="code">{q.code}</span>
 								</span>
@@ -384,7 +384,7 @@
 				{#if currentTask}
 					<div class="ph-card hero">
 						<div
-							style="display:flex;align-items:center;gap:6px;font-size:11px;color:rgba(255,255,255,.7)"
+							style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:rgba(255,255,255,.7)"
 						>
 							<svg
 								width="13"
@@ -408,23 +408,23 @@
 						<div style="font-size:19px;font-weight:600;margin-top:8px">
 							{currentTask.recipientName}
 						</div>
-						<div style="font-size:12px;color:rgba(255,255,255,.72);margin-top:2px">
+						<div style="font-size:13px;color:rgba(255,255,255,.72);margin-top:2px">
 							{currentTask.areaName} · {currentTask.recipientAddress}
 						</div>
 						<div
 							style="display:flex;align-items:center;gap:14px;margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.16)"
 						>
 							<div>
-								<div style="font-size:10.5px;color:rgba(255,255,255,.6)">
+								<div style="font-size:12px;color:rgba(255,255,255,.6)">
 									مبلغ التحصيل نقدا من العميل
 								</div>
 								<div style="font-size:16px;font-weight:600;font-variant-numeric:tabular-nums">
 									{formatNumber(currentTask.codAmount)}
-									<span style="font-size:11px;font-weight:400">ج.م</span>
+									<span style="font-size:12.5px;font-weight:400">ج.م</span>
 								</div>
 							</div>
 							<div>
-								<div style="font-size:10.5px;color:rgba(255,255,255,.6)">الهاتف</div>
+								<div style="font-size:12px;color:rgba(255,255,255,.6)">الهاتف</div>
 								<div class="code" style="font-size:13px;color:#fff;margin-top:2px" dir="ltr">
 									{currentTask.recipientPhone}
 								</div>
@@ -585,7 +585,7 @@
 					</a>
 				{:else}
 					<div class="ph-card hero">
-						<div style="font-size:11px;color:rgba(255,255,255,.7)">المهام المسندة</div>
+						<div style="font-size:12.5px;color:rgba(255,255,255,.7)">المهام المسندة</div>
 						<div style="font-size:17px;font-weight:600;margin-top:6px">
 							{failedTasks.length > 0
 								? 'لا مهام للتسليم الآن، وعندك تعذرات بانتظار قرار الفرع'
@@ -593,7 +593,7 @@
 									? 'حالتك في النظام: غير متصل، ولا مهام مسندة إليك'
 									: 'لا توجد مهام مسندة إليك حاليا'}
 						</div>
-						<div style="font-size:12px;color:rgba(255,255,255,.72);margin-top:3px">
+						<div style="font-size:13px;color:rgba(255,255,255,.72);margin-top:3px">
 							{board.deliveredToday > 0
 								? `أنجزت ${board.deliveredToday} تسليم اليوم — أحسنت!`
 								: 'سيظهر هنا أول إسناد من مسؤول التوزيع.'}
@@ -603,7 +603,7 @@
 
 				<div class="ph-card">
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
-						<span class="b" style="font-size:12.5px">العهدة والفلوس</span>
+						<span class="b" style="font-size:14px">العهدة والفلوس</span>
 					</div>
 					<div style="display:flex;justify-content:space-between;margin-top:8px">
 						<div>
@@ -629,7 +629,7 @@
 
 				<div class="ph-card">
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-						<span class="b" style="font-size:12.5px">مهام أخرى مسندة إليك</span>
+						<span class="b" style="font-size:14px">مهام أخرى مسندة إليك</span>
 						<span class="tag" style="margin-inline-start:auto">
 							{countLabelAr(otherTasks.length, 'شحنة واحدة', 'شحنتان', 'شحنات', 'شحنة')}
 						</span>
@@ -647,7 +647,7 @@
 							aria-label={`اختيار الشحنة ${t.code}`}
 						>
 							<div style="min-width:0">
-								<div class="b" style="font-size:12.5px"><span class="code">{t.code}</span></div>
+								<div class="b" style="font-size:14px"><span class="code">{t.code}</span></div>
 								<div class="tiny muted">{t.areaName} · {t.recipientName}</div>
 							</div>
 							<div style="margin-inline-start:auto;text-align:end">
@@ -658,7 +658,7 @@
 								{:else}
 									<span class="muted">—</span>
 								{/if}
-								<div style="font-size:11px;margin-top:2px">
+								<div style="font-size:12.5px;margin-top:2px">
 									<span class="pill {tonePill(t.tone)}">{t.statusLabel}</span>
 								</div>
 							</div>
@@ -669,13 +669,13 @@
 				</div>
 				{#if failedTasks.length > 0}
 					<div class="ph-card">
-						<div class="b" style="font-size:12.5px;margin-bottom:4px">
+						<div class="b" style="font-size:14px;margin-bottom:4px">
 							تعذر تسليمها وبانتظار قرار الفرع
 						</div>
 						{#each failedTasks as t (t.id)}
 							<div style="padding:7px 0;border-bottom:1px solid var(--line)">
 								<div style="display:flex;align-items:center;gap:8px">
-									<span class="b" style="font-size:12.5px"><span class="code">{t.code}</span></span>
+									<span class="b" style="font-size:14px"><span class="code">{t.code}</span></span>
 									<span class="pill {tonePill(t.tone)}" style="margin-inline-start:auto">
 										{t.statusLabel}
 									</span>
@@ -694,7 +694,7 @@
 			{:else if view === 'map'}
 				<div class="ph-card">
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
-						<span class="b" style="font-size:12.5px">موقعك ومهامك</span>
+						<span class="b" style="font-size:14px">موقعك ومهامك</span>
 						<span class="tag" style="margin-inline-start:auto">
 							{activeTasks.length} للتسليم{#if failedTasks.length > 0}
 								· {failedTasks.length} تعذر{/if}
@@ -718,7 +718,7 @@
 									x={xy.x}
 									y={xy.y - 12}
 									text-anchor="middle"
-									font-size="9"
+									font-size="11"
 									fill="#1f7a5a"
 									font-weight="700"
 								>
@@ -726,7 +726,7 @@
 								</text>
 							{:else}
 								<circle cx={xy.x} cy={xy.y} r="4" fill="#b26a2c" stroke="#fff" stroke-width="1.2" />
-								<text x={xy.x} y={xy.y + 14} text-anchor="middle" font-size="8.5" fill="#6b5b45">
+								<text x={xy.x} y={xy.y + 14} text-anchor="middle" font-size="11" fill="#6b5b45">
 									{p.label}
 								</text>
 							{/if}
@@ -768,7 +768,7 @@
 					{/if}
 				</form>
 				<div class="ph-card">
-					<div class="b" style="font-size:12.5px;margin-bottom:4px">
+					<div class="b" style="font-size:14px;margin-bottom:4px">
 						المهام المسندة حاليا حسب المنطقة
 					</div>
 					{#each board.tasks as t (t.id)}
@@ -776,7 +776,7 @@
 							style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--line)"
 						>
 							<div style="min-width:0">
-								<div class="b" style="font-size:12.5px"><span class="code">{t.code}</span></div>
+								<div class="b" style="font-size:14px"><span class="code">{t.code}</span></div>
 								<div class="tiny muted">{t.areaName} · {t.recipientName}</div>
 							</div>
 							<span class="pill {tonePill(t.tone)}" style="margin-inline-start:auto">
@@ -790,7 +790,7 @@
 			{:else if view === 'wallet'}
 				<div class="ph-card">
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
-						<span class="b" style="font-size:12.5px">العهدة النقدية</span>
+						<span class="b" style="font-size:14px">العهدة النقدية</span>
 						<span class="tag" style="margin-inline-start:auto">
 							{board.status === 'busy'
 								? 'في مهمة'
@@ -828,7 +828,7 @@
 						style="display:flex;flex-direction:column;gap:9px"
 						use:enhance={onlineOnly('توريد العهدة')}
 					>
-						<div class="b" style="font-size:12.5px">توريد عهدة للفرع</div>
+						<div class="b" style="font-size:14px">توريد عهدة للفرع</div>
 						<label class="field" style="margin:0">
 							<span class="lb">المبلغ (ج.م)</span>
 							<div class="input">
@@ -856,7 +856,7 @@
 				{/if}
 				<div class="ph-card">
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-						<span class="b" style="font-size:12.5px">آخر التسليمات</span>
+						<span class="b" style="font-size:14px">آخر التسليمات</span>
 						<span class="tag" style="margin-inline-start:auto">
 							يعرض {page.recentDeliveries.length}
 						</span>
@@ -866,7 +866,7 @@
 							style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--line)"
 						>
 							<div style="min-width:0">
-								<div class="b" style="font-size:12px"><span class="code">{d.code}</span></div>
+								<div class="b" style="font-size:13px"><span class="code">{d.code}</span></div>
 								<div class="tiny muted">{d.recipientName} · {formatDateTime(d.createdAt)}</div>
 							</div>
 							<div style="margin-inline-start:auto;text-align:end">
@@ -885,7 +885,7 @@
 				</div>
 				<div class="ph-card">
 					<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-						<span class="b" style="font-size:12.5px">سجل التوريدات</span>
+						<span class="b" style="font-size:14px">سجل التوريدات</span>
 						<span class="tag" style="margin-inline-start:auto">يعرض {page.handovers.length}</span>
 					</div>
 					{#each page.handovers as h (h.entryNo)}
@@ -893,7 +893,7 @@
 							style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--line)"
 						>
 							<div style="min-width:0">
-								<div class="b" style="font-size:12px"><span class="code">{h.entryNo}</span></div>
+								<div class="b" style="font-size:13px"><span class="code">{h.entryNo}</span></div>
 								<div class="tiny muted">{h.description}</div>
 							</div>
 							<div class="tiny muted" style="margin-inline-start:auto;white-space:nowrap">
@@ -949,7 +949,7 @@
 					</div>
 				</div>
 				<div class="ph-card">
-					<div class="b" style="font-size:12.5px;margin-bottom:4px">تطبيق المندوب</div>
+					<div class="b" style="font-size:14px;margin-bottom:4px">تطبيق المندوب</div>
 					<div class="tiny muted" style="line-height:1.7">
 						{#if installed}
 							مثبت. التسليم والتعذر يُحفظان دون اتصال؛ العهدة والموقع يحتاجان اتصالًا.

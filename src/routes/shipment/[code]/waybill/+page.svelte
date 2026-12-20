@@ -136,7 +136,7 @@
 		font-weight: 600;
 	}
 	.w-sub {
-		font-size: 11px;
+		font-size:12.5px;
 		color: var(--tx-3);
 	}
 	.w-code {
@@ -161,7 +161,7 @@
 		padding-inline-start: 18px;
 	}
 	h3 {
-		font-size: 10px;
+		font-size:12px;
 		font-weight: 400;
 		color: var(--tx-3);
 		margin: 0 0 4px;
@@ -172,7 +172,7 @@
 	}
 	.w-mut {
 		color: var(--tx-3);
-		font-size: 11.5px;
+		font-size:13px;
 	}
 	.w-mono {
 		font-family: var(--f-mono);
@@ -186,7 +186,7 @@
 		align-items: center;
 		padding: 14px 0;
 		border-bottom: 1px solid var(--line-2);
-		font-size: 12px;
+		font-size:13px;
 	}
 	.w-cod b {
 		font-size: 28px;
@@ -203,12 +203,12 @@
 		grid-template-columns: 90px 1fr;
 		gap: 6px 10px;
 		margin: 0;
-		font-size: 12px;
+		font-size:13px;
 		align-content: start;
 	}
 	.w-foot dt {
 		color: var(--tx-3);
-		font-size: 10.5px;
+		font-size:12px;
 	}
 	.w-foot dd {
 		margin: 0;
@@ -217,7 +217,7 @@
 		display: grid;
 		justify-items: center;
 		gap: 6px;
-		font-size: 10px;
+		font-size:12px;
 		color: var(--tx-3);
 	}
 	.w-qr :global(svg) {

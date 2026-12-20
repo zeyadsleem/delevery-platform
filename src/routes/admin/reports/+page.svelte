@@ -193,7 +193,7 @@
 						<div
 							dir="ltr"
 							class="r-xlabels"
-							style="display:flex;justify-content:space-between;font-size:10px;color:var(--ink-400);margin-top:6px"
+							style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink-400);margin-top:6px"
 						>
 							{#each r.daily as d, i (d.key)}
 								<span>{days <= 14 || i % 3 === 0 || i === r.daily.length - 1 ? d.label : ''}</span>
@@ -264,7 +264,7 @@
 						<div style="display:flex;flex-direction:column;gap:10px">
 							{#each topAreas as a, i (a.name)}
 								<div>
-									<div style="display:flex;font-size:11.5px;margin-bottom:3px">
+									<div style="display:flex;font-size:13px;margin-bottom:3px">
 										<span>{a.name}</span>
 										<span style="margin-inline-start:auto" class="b">{a.sharePct.toFixed(0)}%</span>
 									</div>
@@ -322,7 +322,7 @@
 	</div>
 	<div
 		class="foot-note"
-		style="padding:0 22px 18px;font-size:11px;color:var(--ink-400);text-align:center"
+		style="padding:0 22px 18px;font-size:12.5px;color:var(--ink-400);text-align:center"
 	>
 		بتوقيت القاهرة
 	</div>

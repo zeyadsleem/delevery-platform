@@ -675,7 +675,7 @@
 		border-color: var(--st-fail);
 	}
 	:global(.d-btn.d-sm) {
-		font-size: 10.5px;
+		font-size:12px;
 		padding: 5px 9px;
 	}
 
@@ -755,7 +755,7 @@
 	}
 	:global(.d-chip .d-c) {
 		font-family: var(--f-mono);
-		font-size: 10px;
+		font-size:12px;
 		color: var(--tx-3);
 		margin-inline-start: 4px;
 	}
@@ -764,7 +764,7 @@
 		align-items: center;
 		gap: 8px;
 		font: inherit;
-		font-size: 10.5px;
+		font-size:12px;
 		height: 26px;
 		padding: 0 8px;
 		background: var(--zebra);
@@ -782,7 +782,7 @@
 		border: 1px solid var(--line-3);
 		box-shadow: var(--shadow-pop);
 		padding: 3px 0;
-		font-size: 11.5px;
+		font-size:13px;
 		color: var(--tx-1);
 	}
 	:global(.d-mi) {
@@ -804,13 +804,13 @@
 		cursor: not-allowed;
 	}
 	:global(.d-mh) {
-		font-size: 9.5px;
+		font-size:11.5px;
 		color: var(--tx-3);
 		padding: 6px 12px 3px;
 	}
 	:global(.d-mm) {
 		font-family: var(--f-mono);
-		font-size: 10px;
+		font-size:12px;
 		color: var(--tx-3);
 	}
 	.d-search {
@@ -834,7 +834,7 @@
 		border: 0;
 		outline: none;
 		font: inherit;
-		font-size: 11.5px;
+		font-size:13px;
 		color: var(--tx-1);
 	}
 	.d-count {
@@ -935,7 +935,7 @@
 	.d-id a {
 		font-family: var(--f-mono);
 		font-weight: var(--mono-weight);
-		font-size: 11.5px;
+		font-size:13px;
 		color: var(--tx-2);
 		text-decoration: none;
 		direction: ltr;
@@ -962,10 +962,10 @@
 		text-align: end;
 	}
 	.d-amt {
-		font-size: 12px;
+		font-size:13px;
 	}
 	.d-age {
-		font-size: 11.5px;
+		font-size:13px;
 		color: var(--tx-2);
 	}
 	.d-age.hot {
@@ -988,13 +988,13 @@
 
 	/* status: the stage word first, markers beside it, never in place of it */
 	.d-stage {
-		font-size: 12px;
+		font-size:13px;
 	}
 	.d-flag {
 		display: inline-block;
 		margin-inline-start: 6px;
 		padding: 0 5px;
-		font-size: 10px;
+		font-size:12px;
 		line-height: 1.6;
 		color: var(--tx-2);
 		border: 1px solid var(--line-2);
@@ -1083,7 +1083,7 @@
 			content: 'عند التسليم ';
 			color: var(--tx-3);
 			font-family: var(--f-ar);
-			font-size: 10px;
+			font-size:12px;
 		}
 		.d-act {
 			text-align: start;
@@ -1111,7 +1111,7 @@
 	}
 	.d-keys kbd {
 		font-family: var(--f-mono);
-		font-size: 10px;
+		font-size:12px;
 		padding: 1px 5px;
 		border: 1px solid var(--line-2);
 		color: var(--tx-2);

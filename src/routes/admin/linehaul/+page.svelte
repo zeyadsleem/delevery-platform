@@ -250,29 +250,29 @@
 				<div class="card-bd" style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px">
 					<div>
 						<div class="tiny muted">الشاحنة</div>
-						<div class="b" style="font-size:12.5px;margin-top:2px">
+						<div class="b" style="font-size:14px;margin-top:2px">
 							<span class="code">{lh.truckPlate}</span> · {lh.truckMake}
 						</div>
 					</div>
 					<div>
 						<div class="tiny muted">السائق</div>
-						<div class="b" style="font-size:12.5px;margin-top:2px">{lh.driverName}</div>
+						<div class="b" style="font-size:14px;margin-top:2px">{lh.driverName}</div>
 					</div>
 					<div>
 						<div class="tiny muted">الحمولة</div>
-						<div class="b" style="font-size:12.5px;margin-top:2px">
+						<div class="b" style="font-size:14px;margin-top:2px">
 							{formatNumber(shipmentCount)} من {formatNumber(lh.capacity)} شحنة
 						</div>
 					</div>
 					<div>
 						<div class="tiny muted">الوزن</div>
-						<div class="b" style="font-size:12.5px;margin-top:2px">
+						<div class="b" style="font-size:14px;margin-top:2px">
 							<bdi>{weightKg}</bdi> كجم
 						</div>
 					</div>
 					<div>
 						<div class="tiny muted">رقم الشمع</div>
-						<div class="b" style="font-size:12.5px;margin-top:2px">
+						<div class="b" style="font-size:14px;margin-top:2px">
 							<span class="code">{lh.sealNo}</span>
 						</div>
 					</div>
@@ -663,7 +663,7 @@
 	</div>
 	<div
 		class="foot-note"
-		style="padding:0 22px 18px;font-size:11px;color:var(--ink-400);text-align:center"
+		style="padding:0 22px 18px;font-size:12.5px;color:var(--ink-400);text-align:center"
 	>
 		بتوقيت القاهرة
 	</div>
@@ -677,7 +677,7 @@
 	}
 	.scan-form .input {
 		height: 28px;
-		font-size: 11px;
+		font-size:12.5px;
 		width: 190px;
 	}
 	.new-lh {

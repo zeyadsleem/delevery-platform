@@ -245,7 +245,7 @@
 		display: flex;
 		align-items: center;
 		padding: 0 11px;
-		font-size: 12px;
+		font-size:13px;
 		color: var(--tx-2);
 		text-decoration: none;
 		border-bottom: 1px solid transparent;
@@ -272,7 +272,7 @@
 		border: 1px solid var(--line-2);
 		color: var(--tx-2);
 		font: inherit;
-		font-size: 11.5px;
+		font-size:13px;
 		min-width: 260px;
 		background: var(--zebra);
 		cursor: pointer;
@@ -287,7 +287,7 @@
 	}
 	.k-kbd {
 		font-family: var(--f-mono);
-		font-size: 9.5px;
+		font-size:11.5px;
 		border: 1px solid var(--line-2);
 		padding: 1px 4px;
 		color: var(--tx-2);
@@ -308,7 +308,7 @@
 	}
 	.k-clock {
 		font-family: var(--f-mono);
-		font-size: 12px;
+		font-size:13px;
 		color: var(--tx-1);
 		min-width: 6ch;
 	}
@@ -348,7 +348,7 @@
 		gap: 4px;
 		padding: 9px 0 8px;
 		color: var(--tx-3);
-		font-size: 9.5px;
+		font-size:11.5px;
 		text-decoration: none;
 		border-inline-start: 2px solid transparent;
 		transition:
@@ -374,7 +374,7 @@
 		background: var(--accent);
 		color: var(--accent-ink);
 		font-family: var(--f-mono);
-		font-size: 8.5px;
+		font-size:11px;
 		line-height: 1;
 		padding: 2px 3px;
 	}
@@ -488,7 +488,7 @@
 			flex: 1 1 auto;
 		}
 		.k-brand b {
-			font-size: 12px;
+			font-size:13px;
 			overflow: hidden;
 			text-overflow: ellipsis;
 		}

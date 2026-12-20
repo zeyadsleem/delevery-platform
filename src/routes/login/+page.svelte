@@ -180,7 +180,7 @@
 	<div class="login-form">
 		<div class="login-card">
 			<div class="login-logo" aria-label="وصل Wasl">
-				<img class="login-logo-mark" src="/icons/logo.png" alt="" width="52" height="52" />
+				<img class="login-logo-mark" src="/icons/logo.png" alt="" width="44" height="44" />
 				<span class="login-logo-text"><b>وصل</b><small>Wasl</small></span>
 			</div>
 			<h1>تسجيل الدخول</h1>
@@ -265,9 +265,9 @@
 							id="remember"
 							name="remember"
 							checked
-							style="accent-color:var(--primary)"
+							style="accent-color:var(--primary);width:18px;height:18px"
 						/>
-						<label for="remember" style="font-size:12px;color:var(--ink-600)">
+						<label for="remember" style="font-size:14px;color:var(--ink-600)">
 							تذكّرني
 						</label>
 					</div>
@@ -275,7 +275,7 @@
 						{submitting ? 'قيد التحقق…' : 'دخول'}
 					</button>
 				</form>
-				<div style="display:flex;justify-content:space-between;margin-top:12px;font-size:11.5px">
+				<div style="display:flex;justify-content:space-between;margin-top:12px;font-size:13.5px">
 					<a
 						href="mailto:support@wasl.delivery?subject=استعادة%20كلمة%20المرور"
 						class="linkbtn"
@@ -296,7 +296,7 @@
 							<button
 								type="button"
 								class="linkbtn"
-								style="color:var(--primary);font-size:11px"
+								style="color:var(--primary);font-size:13.5px"
 								onclick={backToCredentials}
 							>
 								تغيير

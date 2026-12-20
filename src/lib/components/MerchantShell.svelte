@@ -144,7 +144,7 @@
 		display: flex;
 		align-items: center;
 		padding: 0 11px;
-		font-size: 12px;
+		font-size:13px;
 		color: var(--tx-2);
 		text-decoration: none;
 		border-bottom: 1px solid transparent;

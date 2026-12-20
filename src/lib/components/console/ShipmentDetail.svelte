@@ -449,7 +449,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 7px;
-		font-size: 12px;
+		font-size:13px;
 	}
 	.s-st i {
 		width: 9px;
@@ -642,26 +642,26 @@
 	}
 	.s-tl .t {
 		font-family: var(--f-mono);
-		font-size: 10px;
+		font-size:12px;
 		color: var(--tx-3);
 		unicode-bidi: isolate;
 	}
 	.s-tl .h {
-		font-size: 12.5px;
+		font-size:14px;
 	}
 	.s-tl .from {
 		color: var(--tx-3);
-		font-size: 11px;
+		font-size:12.5px;
 	}
 	.s-tl .p {
-		font-size: 11px;
+		font-size:12.5px;
 		color: var(--tx-2);
 		margin-top: 2px;
 	}
 	.s-tbl {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 11.5px;
+		font-size:13px;
 	}
 	.s-tbl th {
 		text-align: start;
@@ -686,12 +686,12 @@
 		display: grid;
 		grid-template-columns: 110px 1fr;
 		gap: 7px 10px;
-		font-size: 12px;
+		font-size:13px;
 		margin: 0;
 	}
 	.s-kv dt {
 		color: var(--tx-3);
-		font-size: 10.5px;
+		font-size:12px;
 		padding-top: 1px;
 	}
 	.s-kv dd {
@@ -701,23 +701,23 @@
 		color: var(--st-fail-tx);
 	}
 	.s-cn {
-		font-size: 12.5px;
+		font-size:14px;
 	}
 	.s-cp {
-		font-size: 11px;
+		font-size:12.5px;
 		color: var(--tx-2);
 		margin-top: 3px;
 	}
 	.s-none,
 	.s-help {
-		font-size: 11px;
+		font-size:12.5px;
 		color: var(--tx-3);
 		margin: 0;
 	}
 	.s-note {
 		border: 1px solid var(--accent);
 		padding: 8px 10px;
-		font-size: 11px;
+		font-size:12.5px;
 		color: var(--accent);
 		margin: 0 0 10px;
 	}
@@ -740,7 +740,7 @@
 		border: 1px solid var(--line-2);
 		color: var(--tx-1);
 		font: inherit;
-		font-size: 11.5px;
+		font-size:13px;
 		padding: 0 8px;
 	}
 	.s-failrow input:focus {
@@ -748,7 +748,7 @@
 		border-color: var(--accent);
 	}
 	.s-tok {
-		font-size: 10.5px;
+		font-size:12px;
 		margin-top: 6px;
 		word-break: break-all;
 	}
@@ -872,7 +872,7 @@
 	}
 	.s-stages .sl {
 		display: block;
-		font-size: 10px;
+		font-size:12px;
 		line-height: 1.3;
 	}
 	.s-stages li.now .sl {
@@ -884,7 +884,7 @@
 	.s-stages .st {
 		display: block;
 		font-family: var(--f-mono);
-		font-size: 9px;
+		font-size:11px;
 		color: var(--tx-3);
 		margin-top: 2px;
 	}
@@ -894,7 +894,7 @@
 		align-items: baseline;
 		gap: 10px;
 		padding: 10px 0 6px;
-		font-size: 12px;
+		font-size:13px;
 		color: var(--tx-2);
 		border-top: 1px solid var(--line-1);
 	}
@@ -902,7 +902,7 @@
 		color: var(--tx-1);
 	}
 	.s-led-tag {
-		font-size: 10px;
+		font-size:12px;
 		padding: 0 6px;
 		border: 1px solid var(--line-2);
 		color: var(--tx-2);
@@ -913,6 +913,6 @@
 	}
 	.s-led-at {
 		margin-inline-start: auto;
-		font-size: 11px;
+		font-size:12.5px;
 	}
 </style>
