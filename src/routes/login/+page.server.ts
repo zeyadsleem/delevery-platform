@@ -15,22 +15,25 @@ import {
 } from '#lib/server/db/schema.ts';
 import { generateOtp, randomId } from '#lib/server/domain/ids.ts';
 import { roleHome } from '#lib/server/domain/roles.ts';
+import { shouldSeedDemoData } from '#lib/domain/bootstrap.ts';
 import { recordAudit } from '#lib/server/services/audit.ts';
 import type { Actor } from '#lib/server/services/types.ts';
 
-const OTP_TTL_MS = 30_000;
+const OTP_TTL_MS = 5 * 60_000;
 const MAX_ATTEMPTS = 3;
 const MAX_OTP_ATTEMPTS = 5;
 const LOCK_MS = 15 * 60_000;
 const CHALLENGE_COOKIE = 'login_challenge';
 /** Local development only: never set in a deployment. */
 /**
- * The code is shown on screen only while the dev server is running. `dev` is false in any
- * build, so a deployment cannot display it. Read lazily: touching the worker env at module
+ * The code is shown on screen in dev and in the explicitly seeded demo deployment
+ * (`SEED_DEMO_DATA=true`), which has no SMS/email delivery channel — without this the
+ * demo login could never be completed. A real deployment leaves the flag unset and
+ * the code is never displayed. Read lazily: touching the worker env at module
  * scope breaks prerendering.
  */
 function devOtpVisible(): boolean {
-	return dev;
+	return dev || shouldSeedDemoData(getEnv().SEED_DEMO_DATA);
 }
 
 function formString(raw: FormDataEntryValue | null | undefined): string {
@@ -186,6 +189,23 @@ export const load: PageServerLoad = async ({ cookies }) => {
 };
 
 export const actions: Actions = {
+	// One-click demo: only in the seeded demo deployment, never a real one.
+	demo: async ({ request, cookies }) => {
+		if (!devOtpVisible()) return fail(403, { step: 'credentials' as const, error: 'الدخول التجريبي غير متاح.' });
+		const email = 'dispatcher@alnour.iq';
+		const db = getDb(getEnv().DB);
+		const [found] = await db.select().from(user).where(eq(user.email, email)).limit(1);
+		if (!found) return fail(503, { step: 'credentials' as const, error: 'بيانات التجربة غير جاهزة بعد.' });
+		try { await signInWithBetterAuth(request, email, 'Alnour2026!'); }
+		catch { return fail(503, { step: 'credentials' as const, error: 'بيانات التجربة غير جاهزة بعد.' }); }
+		const now = Date.now();
+		await db.delete(loginChallenges).where(eq(loginChallenges.userId, found.id));
+		const challengeId = randomId('ch', 16);
+		await db.insert(loginChallenges).values({ sessionId: challengeId, userId: found.id, code: '000000', expiresAt: now + OTP_TTL_MS, verifiedAt: now, createdAt: now });
+		cookies.delete(CHALLENGE_COOKIE, { path: '/login' });
+		redirect(303, '/admin');
+	},
+
 	credentials: async ({ request, cookies, getClientAddress }) => {
 		const form = await request.formData();
 		const email = cleanEmail(form.get('email'));
@@ -337,7 +357,7 @@ export const actions: Actions = {
 				email,
 				expired: true,
 				next,
-				error: 'انتهت صلاحية الرمز (30 ثانية). اطلب رمزا جديدا.'
+				error: 'انتهت صلاحية الرمز. اطلب رمزا جديدا.'
 			});
 		}
 

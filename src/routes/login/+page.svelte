@@ -92,7 +92,7 @@
 				devCode = asString(d.devCode);
 				expiresAt = typeof d.expiresAt === 'number' ? d.expiresAt : 0;
 				next = asString(d.next) || next;
-				digits = ['', '', '', '', '', ''];
+				digits = devCode ? devCode.split('') : ['', '', '', '', '', ''];
 				error = '';
 				nowMs = Date.now();
 				setTimeout(() => focusBox(0), 0);
@@ -192,6 +192,10 @@
 			{/if}
 
 			{#if step === 'credentials'}
+				<form method="POST" action="?/demo" style="margin-bottom:14px">
+					<button class="btn pri lg block" type="submit">جرّب المنصة بضغطة واحدة</button>
+				</form>
+				<div style="text-align:center;color:var(--ink-500);font-size:13px;margin-bottom:14px">أو ادخل بحسابك</div>
 				<form method="POST" action="?/credentials" use:enhance={enhanceCredentials}>
 					<input type="hidden" name="next" value={next} />
 					<div class="field">
@@ -328,7 +332,7 @@
 							<span style="color:var(--danger, #b42318)">انتهت صلاحية الرمز.</span>
 							اطلب رمزا جديدا.
 						{:else}
-							صالح {remaining} ثانية.
+							صالح {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')} دقيقة.
 						{/if}
 						{#if devCode}
 							<div style="margin-top:6px">
