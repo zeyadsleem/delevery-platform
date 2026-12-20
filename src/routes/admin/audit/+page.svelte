@@ -70,7 +70,7 @@
 </script>
 
 <svelte:head>
-	<title>سجل العمليات · شركة النور للتوصيل</title>
+	<title>سجل العمليات · وصل</title>
 </svelte:head>
 
 <AppShell title="سجل العمليات" crumb="النظام · التدقيق" active="audit">

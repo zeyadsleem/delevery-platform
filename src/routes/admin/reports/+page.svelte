@@ -36,7 +36,7 @@
 </script>
 
 <svelte:head>
-	<title>التقارير · شركة النور للتوصيل</title>
+	<title>التقارير · وصل</title>
 </svelte:head>
 
 <AppShell title="التقارير" crumb="المال · التقارير" active="reports">

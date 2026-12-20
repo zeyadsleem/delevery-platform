@@ -179,7 +179,7 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 	);
 
 	app.get('/v1/health', (c) =>
-		c.json({ ok: true, service: 'alnour-delivery', time: new Date().toISOString() })
+		c.json({ ok: true, service: 'wasl-delivery', time: new Date().toISOString() })
 	);
 
 	app.get('/v1/public/track/:code', async (c) => {

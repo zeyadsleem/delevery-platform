@@ -32,8 +32,8 @@ export default defineConfig({
 				registerType: 'autoUpdate',
 				injectRegister: 'auto',
 				manifest: {
-					name: 'شركة النور للتوصيل',
-					short_name: 'النور للتوصيل',
+					name: 'وصل',
+					short_name: 'وصل',
 					description: 'لوحة التشغيل والتوزيع والتوصيل',
 					lang: 'ar',
 					dir: 'rtl',

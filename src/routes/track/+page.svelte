@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-	<title>تتبع شحنتك · شركة النور للتوصيل</title>
+	<title>تتبع شحنتك · وصل</title>
 	<meta
 		name="description"
 		content="أدخل رمز المتابعة أو رمز الشحنة لمعرفة حالتها ومرحلتها الحالية."
@@ -15,9 +15,9 @@
 
 <div class="ptk">
 	<header class="ptk-bar">
-		<span class="ptk-mark" aria-hidden="true">ن</span>
+		<img class="ptk-mark" src="/icons/logo.png" alt="" width="36" height="36" />
 		<div class="ptk-who">
-			<b>شركة النور للتوصيل</b>
+			<b>وصل</b>
 			<span>متابعة الشحنة</span>
 		</div>
 		<a class="ptk-link" href={resolve('/login')}>بوابة التاجر</a>
@@ -73,7 +73,7 @@
 	</main>
 
 	<footer class="ptk-foot">
-		<span>شركة النور للتوصيل · القاهرة</span>
+		<span>وصل · القاهرة</span>
 		<span class="ptk-sep" aria-hidden="true">·</span>
 		<span>للاستفسار تواصل مع التاجر</span>
 	</footer>
@@ -102,15 +102,10 @@
 		z-index: 5;
 	}
 	.ptk-mark {
-		width: 26px;
-		height: 26px;
-		display: grid;
-		place-items: center;
-		background: var(--accent);
-		color: var(--accent-ink);
-		font-size: 13px;
-		font-weight: 600;
-		flex: none;
+		width: 34px;
+		height: 34px;
+		border-radius: 9px;
+		object-fit: cover;
 	}
 	.ptk-who {
 		display: flex;

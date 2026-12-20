@@ -56,7 +56,7 @@
 </script>
 
 <svelte:head>
-	<title>إقفال الورديات والتسويات · شركة النور للتوصيل</title>
+	<title>إقفال الورديات والتسويات · وصل</title>
 </svelte:head>
 
 <AppShell title="إقفال الورديات والتسويات" crumb="المال · التسويات" active="settlements">

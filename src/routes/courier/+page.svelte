@@ -302,7 +302,7 @@
 </script>
 
 <svelte:head>
-	<title>شاشة المندوب · شركة النور للتوصيل</title>
+	<title>شاشة المندوب · وصل</title>
 </svelte:head>
 
 <div class="phone-stage">

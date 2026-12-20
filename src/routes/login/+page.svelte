@@ -173,14 +173,17 @@
 </script>
 
 <svelte:head>
-	<title>تسجيل الدخول · شركة النور للتوصيل</title>
+	<title>تسجيل الدخول · وصل</title>
 </svelte:head>
 
 <div class="login">
 	<div class="login-form">
-		<div style="max-width:330px;width:100%;margin:0 auto">
-			<div style="font-size:12px;color:var(--ink-500);margin-bottom:6px">شركة النور للتوصيل</div>
-			<h1 style="font-size:24px;font-weight:600;margin-bottom:22px">تسجيل الدخول</h1>
+		<div class="login-card">
+			<div class="login-logo" aria-label="وصل Wasl">
+				<img class="login-logo-mark" src="/icons/logo.png" alt="" width="52" height="52" />
+				<span class="login-logo-text"><b>وصل</b><small>Wasl</small></span>
+			</div>
+			<h1>تسجيل الدخول</h1>
 
 			{#if error}
 				<div class="banner danger" role="alert" style="margin-bottom:14px">
@@ -201,7 +204,7 @@
 								dir="ltr"
 								autocomplete="username"
 								required
-								placeholder="name@alnour.iq"
+								placeholder="name@wasl.delivery"
 								bind:value={email}
 							/>
 							<svg
@@ -274,12 +277,12 @@
 				</form>
 				<div style="display:flex;justify-content:space-between;margin-top:12px;font-size:11.5px">
 					<a
-						href="mailto:support@alnour.iq?subject=استعادة%20كلمة%20المرور"
+						href="mailto:support@wasl.delivery?subject=استعادة%20كلمة%20المرور"
 						class="linkbtn"
 						style="color:var(--primary)"
 					>
 						نسيت كلمة المرور
-					</a><a href="mailto:support@alnour.iq" style="color:var(--ink-500)">تحتاج مساعدة؟</a>
+					</a><a href="mailto:support@wasl.delivery" style="color:var(--ink-500)">تحتاج مساعدة؟</a>
 				</div>
 			{:else}
 				<form method="POST" action="?/verify" use:enhance={enhanceVerify}>
@@ -349,11 +352,7 @@
 
 		</div>
 	</div>
-	<div class="login-art">
-		<div class="login-brand">
-			<div class="mark">ن</div>
-			<div class="login-brand-name">شركة النور للتوصيل</div>
-		</div>
+	<div class="login-art" aria-hidden="true">
 		<svg class="login-map" viewBox="0 0 800 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 			<defs>
 				<radialGradient id="hubGlow" cx="50%" cy="50%" r="50%">

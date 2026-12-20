@@ -92,14 +92,14 @@
 </script>
 
 <svelte:window onkeydown={onKeydown} />
-<svelte:head><title>{title} · شركة النور للتوصيل</title></svelte:head>
+<svelte:head><title>{title} · وصل</title></svelte:head>
 
 <div class="k-app">
 	<header class="k-top">
 		<a class="k-brand" href={resolve('/admin')}>
-			<span class="k-mark" aria-hidden="true">◈</span>
+			<img class="k-mark" src="/icons/logo.png" alt="" width="36" height="36" />
 			<span>
-				<b>شركة النور للتوصيل</b>
+				<b>وصل</b>
 				<small>غرفة العمليات{shell?.branchName ? ` — ${shell.branchName}` : ''}</small>
 			</span>
 		</a>
@@ -218,9 +218,10 @@
 		text-decoration: none;
 	}
 	.k-mark {
-		color: var(--accent);
-		font-size: 15px;
-		line-height: 1;
+		width: 34px;
+		height: 34px;
+		border-radius: 9px;
+		object-fit: cover;
 	}
 	.k-brand b {
 		font-size: var(--fs-title);

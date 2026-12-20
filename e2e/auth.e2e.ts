@@ -10,7 +10,7 @@ test('admin signs in through password and code, and reaches the console', async 
 	page.on('pageerror', (e) => errors.push(String(e)));
 	await login(page);
 	await expect(page).not.toHaveURL(/\/login/);
-	await expect(page.locator('body')).toContainText('شركة النور للتوصيل');
+	await expect(page.locator('body')).toContainText('وصل');
 	expect(errors, errors.join('\n')).toEqual([]);
 });
 

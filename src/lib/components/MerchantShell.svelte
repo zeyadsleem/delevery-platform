@@ -46,10 +46,10 @@
 <div class="m-app">
 	<header class="m-top">
 		<div class="m-brand">
-			<span class="m-mark" aria-hidden="true">◈</span>
+			<img class="m-mark" src="/icons/logo.png" alt="" width="36" height="36" />
 			<span>
 				<b>{merchantName}</b>
-				<small>بوابة التجار · شركة النور للتوصيل</small>
+				<small>بوابة التجار · وصل</small>
 			</span>
 		</div>
 		<nav class="m-tabs" aria-label="أقسام البوابة">
@@ -117,8 +117,10 @@
 		gap: 9px;
 	}
 	.m-mark {
-		color: var(--accent);
-		font-size: 15px;
+		width: 34px;
+		height: 34px;
+		border-radius: 9px;
+		object-fit: cover;
 	}
 	.m-brand b {
 		font-size: var(--fs-title);

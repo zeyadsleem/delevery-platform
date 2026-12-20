@@ -64,7 +64,7 @@
 </script>
 
 <svelte:head>
-	<title>مفاتيح API · شركة النور للتوصيل</title>
+	<title>مفاتيح API · وصل</title>
 </svelte:head>
 
 <AppShell title="مفاتيح API" crumb="النظام · التكامل" active="api-keys">

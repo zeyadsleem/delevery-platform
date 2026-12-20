@@ -36,7 +36,7 @@
 </script>
 
 <svelte:head>
-	<title>التسوية {settlement.code} · شركة النور للتوصيل</title>
+	<title>التسوية {settlement.code} · وصل</title>
 </svelte:head>
 
 {#snippet content()}

@@ -3,7 +3,7 @@
 // production and registration failed. Serve the worker from a route
 // instead: same scope (/), correct MIME, never cached by the browser.
 const SW = `
-const CACHE = 'alnour-v1';
+const CACHE = 'wasl-v2';
 self.addEventListener('install', (event) => {
 	event.waitUntil(
 		caches.open(CACHE).then((cache) => cache.add('/offline.html')).catch(() => {})

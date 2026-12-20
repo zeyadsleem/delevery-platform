@@ -17,7 +17,7 @@
 </script>
 
 <svelte:head>
-	<title>البحث · شركة النور للتوصيل</title>
+	<title>البحث · وصل</title>
 </svelte:head>
 
 <AppShell title="البحث" crumb="النظام · البحث" active="">

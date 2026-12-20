@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<title>اليوم في الشبكة · شركة النور للتوصيل</title>
+	<title>اليوم في الشبكة · وصل</title>
 </svelte:head>
 
 <AppShell title="اليوم في الشبكة" crumb="المال · الدفتر" active="dashboard">

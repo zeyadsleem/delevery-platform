@@ -33,7 +33,7 @@
 </script>
 
 <svelte:head>
-	<title>حاسبة السعر · شركة النور للتوصيل</title>
+	<title>حاسبة السعر · وصل</title>
 </svelte:head>
 
 <MerchantShell merchantName={data.merchantName} active="quote">

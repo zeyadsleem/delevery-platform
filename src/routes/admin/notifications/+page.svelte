@@ -47,7 +47,7 @@
 </script>
 
 <svelte:head>
-	<title>صندوق الرسائل · شركة النور للتوصيل</title>
+	<title>صندوق الرسائل · وصل</title>
 </svelte:head>
 
 <AppShell title="صندوق الرسائل" crumb="النظام · الرسائل" active="notifications">

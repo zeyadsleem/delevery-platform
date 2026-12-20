@@ -20,7 +20,7 @@
 	});
 </script>
 
-<svelte:head><title>بوليصة {s.code} · شركة النور للتوصيل</title></svelte:head>
+<svelte:head><title>بوليصة {s.code} · وصل</title></svelte:head>
 
 <div class="w-screen">
 	<div class="w-bar noprint">
@@ -31,7 +31,7 @@
 	<article class="w-sheet" aria-label="بوليصة الشحن">
 		<header class="w-top">
 			<div>
-				<div class="w-co">شركة النور للتوصيل</div>
+				<div class="w-co">وصل</div>
 				<div class="w-sub">{d.originBranch?.name ?? ''}</div>
 			</div>
 			<div class="w-code" dir="ltr">{s.code}</div>

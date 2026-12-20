@@ -59,7 +59,7 @@
 </script>
 
 <svelte:head>
-	<title>Webhooks · شركة النور للتوصيل</title>
+	<title>Webhooks · وصل</title>
 </svelte:head>
 
 <AppShell title="Webhooks" crumb="النظام · التكامل" active="webhooks">
@@ -216,7 +216,7 @@
 			</svg>
 			<div>
 				<b>سر التوقيع لا يظهر بعد الإنشاء.</b> التوقيع يستخدم للتحقق من كل طلب (<span class="code">
-					X-Nour-Signature
+					X-Wasl-Signature
 				</span>)، وإذا فقد فأنشئ نقطة نهاية جديدة.
 			</div>
 		</div>
@@ -224,7 +224,7 @@
 		<div
 			style="margin:14px 20px 0;padding:10px 12px;border:1px solid var(--line-2);font-size:12px;line-height:1.7;color:var(--ink-700)"
 		>
-			كل صف طلب مُرسل فعليًا وموقّع بـ X-Nour-Signature؛ نقاط الاختبار صدى محلي.
+			كل صف طلب مُرسل فعليًا وموقّع بـ X-Wasl-Signature؛ نقاط الاختبار صدى محلي.
 		</div>
 
 		<div class="split">

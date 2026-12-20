@@ -21,7 +21,7 @@
 </script>
 
 <svelte:head>
-	<title>التعريفة · شركة النور للتوصيل</title>
+	<title>التعريفة · وصل</title>
 </svelte:head>
 
 <MerchantShell merchantName={data.merchantName} active="rates">

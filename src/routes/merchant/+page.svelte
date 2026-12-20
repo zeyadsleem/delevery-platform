@@ -69,7 +69,7 @@
 </script>
 
 <svelte:head>
-	<title>واجهة التاجر · شركة النور للتوصيل</title>
+	<title>واجهة التاجر · وصل</title>
 </svelte:head>
 
 <MerchantShell merchantName={merchant.name} active={page.tab} payable={kpis.payable}>

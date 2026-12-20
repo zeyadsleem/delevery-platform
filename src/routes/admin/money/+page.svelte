@@ -17,7 +17,7 @@
 </script>
 
 <svelte:head>
-	<title>الفلوس والقيود · شركة النور للتوصيل</title>
+	<title>الفلوس والقيود · وصل</title>
 </svelte:head>
 
 <AppShell title="الفلوس والقيود" crumb="المال · الدفتر" active="money">

@@ -53,7 +53,7 @@
 </script>
 
 <svelte:head>
-	<title>التعريفات · شركة النور للتوصيل</title>
+	<title>التعريفات · وصل</title>
 </svelte:head>
 
 <AppShell title="التعريفات" crumb="المال · التعريفات" active="tariffs">

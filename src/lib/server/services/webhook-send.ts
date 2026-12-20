@@ -46,6 +46,9 @@ export async function postWebhook(
 			method: 'POST',
 			headers: {
 				'content-type': 'application/json',
+				'x-wasl-timestamp': timestamp,
+				'x-wasl-signature': signature,
+				// Legacy aliases so existing receivers keep verifying after the rebrand.
 				'x-nour-timestamp': timestamp,
 				'x-nour-signature': signature
 			},

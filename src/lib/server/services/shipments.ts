@@ -104,7 +104,7 @@ async function templateVarsFor(db: Db, sh: Shipment): Promise<Record<string, str
 	return {
 		code: sh.code,
 		recipient: sh.recipientName,
-		merchant: merchant?.name ?? 'شركة النور للتوصيل',
+		merchant: merchant?.name ?? 'وصل',
 		amount: sh.codAmount,
 		fee: sh.totalFee,
 		token: sh.trackingToken,

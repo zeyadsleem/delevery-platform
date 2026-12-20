@@ -1,4 +1,4 @@
-# شركة النور للتوصيل — delivery operations platform
+# وصل — delivery operations platform
 
 An Arabic, right-to-left operations console for a courier company: shipments through a 12-stage
 state machine, a double-entry ledger with branch cash custody, a courier app, a merchant surface,

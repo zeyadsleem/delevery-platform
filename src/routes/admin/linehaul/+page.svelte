@@ -43,7 +43,7 @@
 </script>
 
 <svelte:head>
-	<title>النقل بين الفروع · شركة النور للتوصيل</title>
+	<title>النقل بين الفروع · وصل</title>
 </svelte:head>
 
 <AppShell title="النقل بين الفروع" crumb="التشغيل · النقل" active="linehaul">
