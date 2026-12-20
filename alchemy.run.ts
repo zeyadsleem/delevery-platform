@@ -27,6 +27,7 @@ import * as Config from 'effect/Config';
 export const Database = Cloudflare.D1.Database('Database', {});
 
 export const Site = Cloudflare.Website.SvelteKit('Site', {
+	name: 'delivery',
 	env: {
 		DB: Database,
 		ORIGIN: Config.String('ORIGIN'),
