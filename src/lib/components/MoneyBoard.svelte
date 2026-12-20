@@ -154,12 +154,12 @@
 		<div class="kpi">
 			<div class="lab"><span>مجموع المدين</span></div>
 			<div class="val">{formatNumber(data.kpis.totalDebit)}<span class="u">ج.م</span></div>
-			<div class="foot"><span class="tiny muted">تراكمي، كل القيود لا الفترة فقط</span></div>
+			<div class="foot"><span class="tiny muted">إجمالي</span></div>
 		</div>
 		<div class="kpi">
 			<div class="lab"><span>مجموع الدائن</span></div>
 			<div class="val">{formatNumber(data.kpis.totalCredit)}<span class="u">ج.م</span></div>
-			<div class="foot"><span class="tiny muted">تراكمي، كل القيود لا الفترة فقط</span></div>
+			<div class="foot"><span class="tiny muted">إجمالي</span></div>
 		</div>
 		<div class="kpi">
 			<div class="lab"><span>نقدية مع المناديب</span></div>
@@ -176,7 +176,7 @@
 			<div class="val">
 				{formatNumber(data.kpis.merchantPayableTotal)}<span class="u">ج.م</span>
 			</div>
-			<div class="foot"><span class="tiny muted">رصيد حالي، كل الفترات</span></div>
+			<div class="foot"><span class="tiny muted">الرصيد الحالي</span></div>
 		</div>
 	</div>
 

@@ -10,10 +10,10 @@
 	<title>اليوم في الشبكة · وصل</title>
 </svelte:head>
 
-<AppShell title="اليوم في الشبكة" crumb="المال · الدفتر" active="dashboard">
+<AppShell title="الرئيسية" active="dashboard">
 	<MoneyBoard
 		data={data.money}
-		title="اليوم في الشبكة"
+		title="الرئيسية"
 		subtitle=""
 		basePath="/admin"
 		rangeLabels={{ today: 'اليوم', week: 'هذا الأسبوع', month: 'هذا الشهر' }}

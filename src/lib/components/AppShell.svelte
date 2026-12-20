@@ -5,543 +5,288 @@
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
-	import BellIcon from '@lucide/svelte/icons/bell';
 	import SearchIcon from '@lucide/svelte/icons/search';
-	import LayoutListIcon from '@lucide/svelte/icons/layout-list';
-	import MapIcon from '@lucide/svelte/icons/map';
-	import BuildingIcon from '@lucide/svelte/icons/building-2';
+	import HomeIcon from '@lucide/svelte/icons/house';
+	import PackageIcon from '@lucide/svelte/icons/package';
 	import TruckIcon from '@lucide/svelte/icons/truck';
-	import StoreIcon from '@lucide/svelte/icons/store';
+	import BuildingIcon from '@lucide/svelte/icons/building-2';
 	import LandmarkIcon from '@lucide/svelte/icons/landmark';
+	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
 	import CommandPalette from './console/CommandPalette.svelte';
 	import { press } from '#lib/motion.ts';
 
 	type Props = { title: string; crumb?: string; active?: string; children: Snippet };
-	let { title, crumb = '', active = '', children }: Props = $props();
+	let { title, active = '', children }: Props = $props();
 
-	type Shell = {
-		name: string;
-		title: string;
-		initials: string;
-		role: string;
-		branchName: string;
-		counts: { dispatch: number; linehaul: number; notifications: number };
-	};
+	type Shell = { name: string; counts: { notifications: number } };
 	const shell = $derived((page.data as { shell?: Shell | null }).shell ?? null);
 
-	const tabs = [
-		{ key: 'dispatch', label: 'لوحة التوزيع', href: '/admin/dispatch' },
-		{ key: 'shipments', label: 'الشحنات', href: '/admin/shipments' },
-		{ key: 'branch', label: 'الفروع', href: '/admin/branch' },
-		{ key: 'linehaul', label: 'النقل', href: '/admin/linehaul' },
-		{ key: 'money', label: 'الخزينة', href: '/admin/money' },
-		{ key: 'reports', label: 'التقارير', href: '/admin/reports' },
-		{ key: 'settlements', label: 'التسويات', href: '/admin/settlements' },
-		{ key: 'tariffs', label: 'التعريفات', href: '/admin/tariffs' },
-		{ key: 'audit', label: 'السجل', href: '/admin/audit' }
-	] as const;
-
-	const rail = [
-		{ key: 'dispatch', label: 'التوزيع', href: '/admin/dispatch', icon: LayoutListIcon },
-		{ key: 'live-map', label: 'الخريطة', href: '/admin/live', icon: MapIcon },
-		{ key: 'shipments', label: 'الشحنات', href: '/admin/shipments', icon: LayoutListIcon },
+	// One navigation only. Everything secondary lives under «المزيد».
+	const nav = [
+		{ key: 'dashboard', label: 'الرئيسية', href: '/admin', icon: HomeIcon },
+		{ key: 'shipments', label: 'الشحنات', href: '/admin/shipments', icon: PackageIcon },
+		{ key: 'dispatch', label: 'التوزيع', href: '/admin/dispatch', icon: TruckIcon },
 		{ key: 'branch', label: 'الفروع', href: '/admin/branch', icon: BuildingIcon },
-		{ key: 'linehaul', label: 'النقل', href: '/admin/linehaul', icon: TruckIcon },
-		{ key: 'merchant', label: 'التجار', href: '/merchant', icon: StoreIcon },
 		{ key: 'money', label: 'الخزينة', href: '/admin/money', icon: LandmarkIcon }
 	] as const;
+	const more = [
+		{ key: 'live-map', label: 'الخريطة', href: '/admin/live' },
+		{ key: 'linehaul', label: 'النقل بين الفروع', href: '/admin/linehaul' },
+		{ key: 'merchant', label: 'التجار', href: '/merchant' },
+		{ key: 'reports', label: 'التقارير', href: '/admin/reports' },
+		{ key: 'settlements', label: 'التسويات', href: '/admin/settlements' },
+		{ key: 'tariffs', label: 'الأسعار', href: '/admin/tariffs' },
+		{ key: 'notifications', label: 'التنبيهات', href: '/admin/notifications' },
+		{ key: 'audit', label: 'سجل العمليات', href: '/admin/audit' },
+		{ key: 'api-keys', label: 'مفاتيح API', href: '/admin/api-keys' },
+		{ key: 'webhooks', label: 'الويب هوك', href: '/admin/webhooks' }
+	] as const;
+	let moreOpen = $state(false);
+	const moreActive = $derived(more.some((m) => m.key === active));
 
 	let theme = $state<'light' | 'dark'>('dark');
 	let paletteOpen = $state(false);
-	let clock = $state('');
-	let synced = $state('');
-
-	const fmt = new Intl.DateTimeFormat('en-GB', {
-		timeZone: 'Africa/Cairo',
-		hour: '2-digit',
-		minute: '2-digit',
-		second: '2-digit',
-		hour12: false
-	});
-
 	onMount(() => {
 		theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-		synced = fmt.format(new Date());
-		clock = synced;
-		const t = setInterval(() => (clock = fmt.format(new Date())), 1000);
-		return () => clearInterval(t);
 	});
-
 	function toggleTheme() {
-		const next = theme === 'dark' ? 'light' : 'dark';
-		theme = next;
-		document.documentElement.dataset.theme = next;
+		theme = theme === 'dark' ? 'light' : 'dark';
+		document.documentElement.dataset.theme = theme;
 		try {
-			localStorage.setItem('theme', next);
+			localStorage.setItem('theme', theme);
 		} catch {
-			/* private mode: the choice lasts for this visit only */
+			/* private mode */
 		}
 	}
-
 	function onKeydown(e: KeyboardEvent) {
 		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
 			e.preventDefault();
 			paletteOpen = true;
 		}
+		if (e.key === 'Escape') moreOpen = false;
 	}
 </script>
 
-<svelte:window onkeydown={onKeydown} />
+<svelte:window onkeydown={onKeydown} onclick={() => (moreOpen = false)} />
 <svelte:head><title>{title} · وصل</title></svelte:head>
 
 <div class="k-app">
 	<header class="k-top">
 		<a class="k-brand" href={resolve('/admin')}>
-			<img class="k-mark" src="/icons/logo.png" alt="" width="36" height="36" />
-			<span>
-				<b>وصل</b>
-				<small>غرفة العمليات{shell?.branchName ? ` — ${shell.branchName}` : ''}</small>
-			</span>
+			<img src="/icons/logo.png" alt="" width="34" height="34" />
+			<b>وصل</b>
 		</a>
-		<nav class="k-tabs" aria-label="الأقسام">
-			{#each tabs as t (t.key)}
-				<a href={resolve(t.href)} aria-current={active === t.key ? 'page' : undefined} use:press>
-					{t.label}
+		<nav class="k-nav" aria-label="التنقل">
+			{#each nav as n (n.key)}
+				<a href={resolve(n.href)} aria-current={active === n.key ? 'page' : undefined} use:press>
+					<n.icon size={16} aria-hidden="true" /><span>{n.label}</span>
 				</a>
 			{/each}
+			<div class="k-more">
+				<button
+					type="button"
+					aria-expanded={moreOpen}
+					class:on={moreActive}
+					onclick={(e) => {
+						e.stopPropagation();
+						moreOpen = !moreOpen;
+					}}
+					use:press
+				>
+					<EllipsisIcon size={16} aria-hidden="true" /><span>المزيد</span>
+					{#if shell && shell.counts.notifications > 0}<span class="k-badge"
+							>{shell.counts.notifications}</span
+						>{/if}
+				</button>
+				{#if moreOpen}
+					<div class="k-menu" role="menu">
+						{#each more as m (m.key)}
+							<a
+								href={resolve(m.href)}
+								role="menuitem"
+								aria-current={active === m.key ? 'page' : undefined}>{m.label}</a
+							>
+						{/each}
+					</div>
+				{/if}
+			</div>
 		</nav>
-		<button
-			class="k-searchbtn"
-			type="button"
-			aria-label="بحث سريع"
-			onclick={() => (paletteOpen = true)}
-			use:press
-		>
-			<SearchIcon size={13} aria-hidden="true" />
-			<span>ابحث في الشحنات والصفحات</span>
-			<span class="k-kbd">Ctrl K</span>
-		</button>
 		<div class="k-right">
-			<span class="k-clock" dir="ltr" aria-label="الوقت في القاهرة">{clock}</span>
-			<span class="k-sep"></span>
-			<span class="k-who">{shell?.name ?? '—'}</span>
+			<button class="k-icon" type="button" aria-label="بحث" onclick={() => (paletteOpen = true)}>
+				<SearchIcon size={16} aria-hidden="true" />
+			</button>
 			<button
-				class="k-themebtn"
+				class="k-icon"
 				type="button"
 				onclick={toggleTheme}
-				aria-pressed={theme === 'dark'}
-				aria-label={theme === 'dark' ? 'التبديل إلى المظهر النهاري' : 'التبديل إلى المظهر الليلي'}
-				use:press
+				aria-label={theme === 'dark' ? 'المظهر النهاري' : 'المظهر الليلي'}
 			>
-				{#if theme === 'dark'}<SunIcon size={14} aria-hidden="true" />{:else}<MoonIcon
-						size={14}
+				{#if theme === 'dark'}<SunIcon size={16} aria-hidden="true" />{:else}<MoonIcon
+						size={16}
 						aria-hidden="true"
 					/>{/if}
-				<span>{theme === 'dark' ? 'نهاري' : 'ليلي'}</span>
 			</button>
 			<form method="POST" action="/logout">
-				<button class="k-themebtn" type="submit" aria-label="تسجيل الخروج" title="خروج" use:press>
-					<LogOutIcon size={14} aria-hidden="true" class="rtl-flip" />
+				<button class="k-icon" type="submit" aria-label="خروج" title="خروج">
+					<LogOutIcon size={16} aria-hidden="true" class="rtl-flip" />
 				</button>
 			</form>
 		</div>
 	</header>
-
-	<nav class="k-rail" aria-label="التنقل">
-		{#each rail as r (r.key)}
-			<a href={resolve(r.href)} aria-current={active === r.key ? 'page' : undefined} use:press>
-				<r.icon size={17} strokeWidth={1.4} aria-hidden="true" />
-				<span>{r.label}</span>
-			</a>
-		{/each}
-		<span class="k-spacer"></span>
-		<a
-			class="k-bell"
-			href={resolve('/admin/notifications')}
-			aria-current={active === 'notifications' ? 'page' : undefined}
-			use:press
-		>
-			<BellIcon size={17} strokeWidth={1.4} aria-hidden="true" />
-			{#if shell && shell.counts.notifications > 0}
-				<span class="k-badge">{shell.counts.notifications}</span>
-			{/if}
-			<span>التنبيهات</span>
-		</a>
-	</nav>
-
-	<main class="k-main" aria-label={title}>
-		<h1 class="k-sr">{title}{crumb ? ` · ${crumb}` : ''}</h1>
-		{@render children()}
-	</main>
-
-	<footer class="k-status">
-		<span><span class="k-kbd">Ctrl K</span> بحث</span>
-		{#if shell && shell.counts.dispatch > 0}<span>
-				{shell.counts.dispatch} شحنة على لوحة التوزيع
-			</span>{/if}
-		<span class="k-end">
-			كل الأوقات بتوقيت القاهرة · آخر تحميل <bdi class="k-mono">{synced}</bdi>
-		</span>
-	</footer>
+	<main class="k-main" aria-label={title}>{@render children()}</main>
 </div>
 
 <CommandPalette bind:open={paletteOpen} />
 
 <style>
 	.k-app {
-		display: grid;
-		grid-template-columns: var(--rail-w) 1fr;
-		grid-template-rows: var(--bar-h) 1fr var(--status-h);
-		height: 100vh;
+		display: flex;
+		flex-direction: column;
 		height: 100dvh;
-		min-height: 0;
 		background: var(--bg);
 		color: var(--tx-1);
 		font-size: var(--fs-body);
 	}
 	.k-top {
-		grid-column: 1 / -1;
 		display: flex;
 		align-items: center;
-		gap: 24px;
-		padding: 0 18px;
+		gap: 18px;
+		padding: 0 16px;
+		min-height: 54px;
 		border-bottom: 1px solid var(--line-1);
 		background: var(--bg-2);
-		min-width: 0;
 	}
 	.k-brand {
 		display: flex;
 		align-items: center;
-		gap: 9px;
-		min-width: 0;
+		gap: 8px;
 		color: inherit;
 		text-decoration: none;
+		font-size: 17px;
 	}
-	.k-mark {
-		width: 34px;
-		height: 34px;
+	.k-brand img {
 		border-radius: 9px;
 		object-fit: cover;
 	}
-	.k-brand b {
-		font-size: var(--fs-title);
-		font-weight: 600;
-		white-space: nowrap;
-	}
-	.k-brand small {
-		display: block;
-		font-size: var(--fs-label);
-		color: var(--tx-3);
-		margin-top: 1px;
-		white-space: nowrap;
-	}
-	.k-tabs {
-		display: flex;
-		height: var(--bar-h);
-		align-items: stretch;
-		min-width: 0;
-	}
-	.k-tabs a {
+	.k-nav {
 		display: flex;
 		align-items: center;
-		padding: 0 11px;
-		font-size:13px;
-		color: var(--tx-2);
-		text-decoration: none;
-		border-bottom: 1px solid transparent;
-		white-space: nowrap;
-		transition:
-			color var(--dur-2) var(--ease-out),
-			background var(--dur-2) var(--ease-out);
+		gap: 4px;
+		margin-inline: auto;
 	}
-	.k-tabs a:hover {
-		color: var(--tx-1);
-		background: var(--state-hover);
-	}
-	.k-tabs a[aria-current='page'] {
-		color: var(--tx-1);
-		border-bottom-color: var(--accent);
-		background: var(--bg-3);
-	}
-	.k-searchbtn {
-		display: flex;
-		align-items: center;
-		gap: 9px;
-		height: 28px;
-		padding: 0 10px;
-		border: 1px solid var(--line-2);
-		color: var(--tx-2);
-		font: inherit;
-		font-size:13px;
-		min-width: 260px;
-		background: var(--zebra);
-		cursor: pointer;
-		transition: border-color var(--dur-2) var(--ease-out);
-	}
-	.k-searchbtn:hover {
-		border-color: var(--line-3);
-		color: var(--tx-1);
-	}
-	.k-searchbtn .k-kbd {
-		margin-inline-start: auto;
-	}
-	.k-kbd {
-		font-family: var(--f-mono);
-		font-size:11.5px;
-		border: 1px solid var(--line-2);
-		padding: 1px 4px;
-		color: var(--tx-2);
-		line-height: 1.4;
-	}
-	.k-right {
-		margin-inline-start: auto;
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		font-size: var(--fs-meta);
-		color: var(--tx-2);
-	}
-	.k-sep {
-		width: 1px;
-		height: 14px;
-		background: var(--line-2);
-	}
-	.k-clock {
-		font-family: var(--f-mono);
-		font-size:13px;
-		color: var(--tx-1);
-		min-width: 6ch;
-	}
-	.k-themebtn {
+	.k-nav a,
+	.k-more > button {
 		display: flex;
 		align-items: center;
 		gap: 6px;
-		height: 28px;
-		padding: 0 9px;
-		border: 1px solid var(--line-2);
+		padding: 8px 13px;
+		border-radius: 999px;
+		border: 0;
 		background: none;
-		color: var(--tx-2);
 		font: inherit;
-		font-size: var(--fs-meta);
-		cursor: pointer;
-		transition:
-			color var(--dur-2) var(--ease-out),
-			border-color var(--dur-2) var(--ease-out);
-	}
-	.k-themebtn:hover {
-		color: var(--tx-1);
-		border-color: var(--line-3);
-	}
-	.k-rail {
-		grid-row: 2 / 4;
-		border-inline-end: 1px solid var(--line-2);
-		background: var(--bg-2);
-		display: flex;
-		flex-direction: column;
-		padding-top: 6px;
-	}
-	.k-rail a {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 4px;
-		padding: 9px 0 8px;
-		color: var(--tx-3);
-		font-size:11.5px;
-		text-decoration: none;
-		border-inline-start: 2px solid transparent;
-		transition:
-			color var(--dur-2) var(--ease-out),
-			background var(--dur-2) var(--ease-out);
-	}
-	.k-rail a:hover {
+		font-size: 14px;
 		color: var(--tx-2);
-		background: var(--bg-3);
+		text-decoration: none;
+		cursor: pointer;
+		white-space: nowrap;
+		position: relative;
 	}
-	.k-rail a[aria-current='page'] {
+	.k-nav a:hover,
+	.k-more > button:hover {
+		background: var(--state-hover);
 		color: var(--tx-1);
-		border-inline-start-color: var(--accent);
-		background: var(--bg-3);
 	}
-	.k-spacer {
-		margin-top: auto;
+	.k-nav a[aria-current='page'],
+	.k-more > button.on {
+		background: var(--bg-3);
+		color: var(--tx-1);
+		font-weight: 600;
+	}
+	.k-more {
+		position: relative;
+	}
+	.k-menu {
+		position: absolute;
+		top: calc(100% + 8px);
+		inset-inline-end: 0;
+		min-width: 190px;
+		background: var(--bg-2);
+		border: 1px solid var(--line-2);
+		border-radius: 12px;
+		padding: 6px;
+		box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+		z-index: 60;
+		display: flex;
+		flex-direction: column;
+	}
+	.k-menu a {
+		border-radius: 8px;
 	}
 	.k-badge {
-		position: absolute;
-		top: 6px;
-		inset-inline-end: 12px;
 		background: var(--accent);
 		color: var(--accent-ink);
-		font-family: var(--f-mono);
-		font-size:11px;
+		font-size: 11px;
 		line-height: 1;
-		padding: 2px 3px;
+		padding: 2px 5px;
+		border-radius: 999px;
+	}
+	.k-right {
+		display: flex;
+		gap: 4px;
+	}
+	.k-icon {
+		display: grid;
+		place-items: center;
+		width: 38px;
+		height: 38px;
+		border: 0;
+		border-radius: 999px;
+		background: none;
+		color: var(--tx-2);
+		cursor: pointer;
+	}
+	.k-icon:hover {
+		background: var(--state-hover);
+		color: var(--tx-1);
 	}
 	.k-main {
-		grid-row: 2;
-		min-width: 0;
+		flex: 1;
 		min-height: 0;
+		overflow: auto;
 		display: flex;
 		flex-direction: column;
-		overflow: auto;
-	}
-	.k-status {
-		grid-row: 3;
-		display: flex;
-		align-items: center;
-		gap: 18px;
-		padding: 0 20px;
-		border-top: 1px solid var(--line-2);
-		background: var(--bg-2);
-		font-size: var(--fs-label);
-		color: var(--tx-3);
-		min-width: 0;
-	}
-	.k-end {
-		margin-inline-start: auto;
-	}
-	.k-mono {
-		font-family: var(--f-mono);
-		direction: ltr;
-	}
-	.k-sr {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip: rect(0 0 0 0);
-		white-space: nowrap;
-	}
-	@media (max-width: 1180px) {
-		.k-searchbtn span:not(.k-kbd) {
-			display: none;
-		}
-		.k-searchbtn {
-			min-width: 0;
-		}
-		.k-who {
-			display: none;
-		}
-	}
-	/* tabs become a scrollable strip: hiding them left reports/settlements/
-	   tariffs/audit unreachable on a phone except through search */
-	@media (max-width: 900px) {
-		.k-app {
-			grid-template-rows: var(--bar-h) 44px 1fr var(--status-h);
-		}
-		.k-tabs {
-			grid-column: 1 / -1;
-			grid-row: 2;
-			height: 44px;
-			overflow-x: auto;
-			scrollbar-width: none;
-			border-bottom: 1px solid var(--line-1);
-			background: var(--bg-2);
-			padding-inline: 6px;
-		}
-		.k-tabs a {
-			flex: none;
-			min-height: 44px;
-			padding: 0 12px;
-		}
-		.k-rail {
-			grid-row: 3 / 5;
-		}
-		.k-main {
-			grid-row: 3;
-		}
-		.k-status {
-			grid-row: 4;
-		}
-		.k-brand,
-		.k-searchbtn,
-		.k-themebtn {
-			min-height: 44px;
-			min-width: 44px;
-		}
-		.k-searchbtn,
-		.k-themebtn {
-			height: 44px;
-			justify-content: center;
-		}
 	}
 	@media (max-width: 820px) {
-		.k-app {
-			grid-template-columns: 1fr;
-			grid-template-rows: var(--bar-h) 44px 1fr minmax(54px, auto);
-		}
-		.k-main {
-			grid-row: 3;
-			grid-column: 1;
-		}
 		.k-top {
 			gap: 8px;
 			padding: 0 10px;
 		}
-		.k-brand small,
-		.k-clock,
-		.k-sep {
-			display: none;
-		}
-		.k-brand {
-			flex: 1 1 auto;
-		}
-		.k-brand b {
-			font-size:13px;
-			overflow: hidden;
-			text-overflow: ellipsis;
-		}
-		.k-searchbtn,
-		.k-right {
-			flex: none;
-		}
-		.k-searchbtn {
-			margin-inline-start: auto;
-			padding: 0 8px;
-		}
-		.k-searchbtn .k-kbd,
-		.k-themebtn span {
-			display: none;
-		}
-		.k-right {
-			margin-inline-start: 0;
-			gap: 6px;
-		}
-		.k-rail {
-			grid-row: 4;
-			grid-column: 1;
-			flex-direction: row;
-			border-inline-end: 0;
+		.k-nav {
+			position: fixed;
+			bottom: 0;
+			inset-inline: 0;
+			z-index: 50;
+			margin: 0;
+			justify-content: space-around;
+			background: var(--bg-2);
 			border-top: 1px solid var(--line-2);
-			padding: 0 0 env(safe-area-inset-bottom, 0px);
-			overflow-x: auto;
-			scrollbar-width: none;
+			padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px));
 		}
-		.k-rail a {
-			/* all eight destinations fit 320px; no sideways hunt for the bell */
-			flex: 1 1 0;
-			min-width: 0;
-			min-height: 54px;
+		.k-nav a,
+		.k-more > button {
+			flex-direction: column;
+			gap: 2px;
+			padding: 6px 8px;
+			font-size: 11.5px;
+			min-width: 52px;
 			justify-content: center;
-			border-inline-start: 0;
-			border-top: 2px solid transparent;
-			padding: 7px 2px 5px;
 		}
-		.k-rail a span {
-			max-width: 100%;
-			white-space: nowrap;
-			overflow: hidden;
-			text-overflow: ellipsis;
+		.k-menu {
+			top: auto;
+			bottom: calc(100% + 8px);
 		}
-		.k-rail a[aria-current='page'] {
-			border-top-color: var(--accent);
-		}
-		.k-spacer {
-			display: none;
-		}
-		.k-status {
-			display: none;
+		.k-main {
+			padding-bottom: 64px;
 		}
 	}
 </style>
