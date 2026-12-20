@@ -79,8 +79,8 @@
 
 :root {
 	/* type: IBM Plex Sans Arabic and Plex Mono, dense console scale */
-	--f-ar: 'Plex Arabic', 'Segoe UI', Tahoma, sans-serif;
-	--f-mono: 'Plex Mono', ui-monospace, monospace;
+	--f-ar: 'IBM Plex Sans Arabic', 'Plex Arabic Fallback', 'Segoe UI', Tahoma, sans-serif;
+	--f-mono: 'IBM Plex Mono', 'Plex Mono Fallback', ui-monospace, monospace;
 	--fs-label: 10px;
 	--fs-meta: 11px;
 	--fs-body: 12.5px;

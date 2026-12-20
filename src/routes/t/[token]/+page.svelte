@@ -398,7 +398,8 @@
 		align-items: start;
 	}
 	.ptk-pane {
-		padding: 18px 20px 0 0;
+		padding-block-start: 18px;
+		padding-inline-end: 20px;
 		min-width: 0;
 	}
 	.ptk-side {

@@ -180,7 +180,7 @@
 	<div class="login-form">
 		<div style="max-width:330px;width:100%;margin:0 auto">
 			<div style="font-size:12px;color:var(--ink-500);margin-bottom:6px">شركة النور للتوصيل</div>
-			<h1 style="font-size:24px;font-weight:600;letter-spacing:-.01em">تسجيل الدخول</h1>
+			<h1 style="font-size:24px;font-weight:600">تسجيل الدخول</h1>
 			<p style="font-size:12.5px;color:var(--ink-500);margin-top:5px;margin-bottom:22px">
 				استخدم حساب العمل. الدخول مسجل في سجل العمليات.
 			</p>

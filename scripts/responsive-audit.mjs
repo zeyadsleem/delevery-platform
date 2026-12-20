@@ -213,7 +213,7 @@ for (const group of SCREENS) {
 		}
 	}
 	for (const p of group.paths) {
-		if (ONLY && !p.includes(ONLY)) continue;
+		if (ONLY && !ONLY.split(',').some((o) => p.includes(o))) continue;
 		for (const w of WIDTHS) {
 			await page.setViewportSize({ width: w, height: w >= 768 ? 1024 : 844 });
 			try {

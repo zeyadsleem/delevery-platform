@@ -10,110 +10,33 @@
    شركة النور للتوصيل — design system "Sand & Ink"
    Direction: dense operations console, warm sand canvas, ink-navy structure,
    saffron brand accent, status colour reserved strictly for shipment state.
-   RTL first. No external assets: fonts are local woff2 in assets/fonts.
+   RTL first. No external assets: fonts are Fontsource woff2, bundled by Vite.
    ========================================================================== */
 
-/* ---------- fonts ---------- */
+/* ---------- fonts ----------
+   IBM Plex Sans Arabic (arabic + latin subsets, 400/500/600/700) and
+   IBM Plex Mono (latin 400/500/600) are self-hosted via Fontsource and
+   bundled by Vite (imports + preloads in src/routes/+layout.svelte).
+   No Google Fonts, no external requests. Fontsource declares
+   font-display: swap; the metric-matched local fallbacks below keep the
+   swap from shifting layout (CLS) while a weight is still loading.
+   Overrides are the Plex faces' own metrics (upm 1000):
+   Sans Arabic ascent 1085 / descent 415, Mono ascent 1025 / descent 275. */
 @font-face {
-	font-family: 'Plex Arabic';
-	font-style: normal;
-	font-weight: 400;
-	font-display: block;
-	src: url(/fonts/plex-arabic-400.woff2) format('woff2');
-	unicode-range:
-		U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
-		U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+	font-family: 'Plex Arabic Fallback';
+	src: local('Tahoma'), local('Segoe UI'), local('Noto Sans Arabic'), local('Arial');
+	ascent-override: 108.5%;
+	descent-override: 41.5%;
+	line-gap-override: 0%;
+	size-adjust: 100%;
 }
 @font-face {
-	font-family: 'Plex Arabic';
-	font-style: normal;
-	font-weight: 500;
-	font-display: block;
-	src: url(/fonts/plex-arabic-500.woff2) format('woff2');
-	unicode-range:
-		U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
-		U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
-}
-@font-face {
-	font-family: 'Plex Arabic';
-	font-style: normal;
-	font-weight: 600;
-	font-display: block;
-	src: url(/fonts/plex-arabic-600.woff2) format('woff2');
-	unicode-range:
-		U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
-		U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
-}
-@font-face {
-	font-family: 'Plex Arabic';
-	font-style: normal;
-	font-weight: 700;
-	font-display: block;
-	src: url(/fonts/plex-arabic-700.woff2) format('woff2');
-	unicode-range:
-		U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
-		U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
-}
-@font-face {
-	font-family: 'Plex Arabic';
-	font-style: normal;
-	font-weight: 400;
-	font-display: block;
-	src: url(/fonts/plex-latin-400.woff2) format('woff2');
-	unicode-range:
-		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC,
-		U+2122, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-	font-family: 'Plex Arabic';
-	font-style: normal;
-	font-weight: 500;
-	font-display: block;
-	src: url(/fonts/plex-latin-500.woff2) format('woff2');
-	unicode-range:
-		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC,
-		U+2122, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-	font-family: 'Plex Arabic';
-	font-style: normal;
-	font-weight: 600;
-	font-display: block;
-	src: url(/fonts/plex-latin-600.woff2) format('woff2');
-	unicode-range:
-		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC,
-		U+2122, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-	font-family: 'Plex Arabic';
-	font-style: normal;
-	font-weight: 700;
-	font-display: block;
-	src: url(/fonts/plex-latin-700.woff2) format('woff2');
-	unicode-range:
-		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC,
-		U+2122, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-	font-family: 'Plex Mono';
-	font-style: normal;
-	font-weight: 400;
-	font-display: block;
-	src: url(/fonts/mono-400.woff2) format('woff2');
-}
-@font-face {
-	font-family: 'Plex Mono';
-	font-style: normal;
-	font-weight: 500;
-	font-display: block;
-	src: url(/fonts/mono-500.woff2) format('woff2');
-}
-@font-face {
-	font-family: 'Plex Mono';
-	font-style: normal;
-	font-weight: 600;
-	font-display: block;
-	src: url(/fonts/mono-600.woff2) format('woff2');
+	font-family: 'Plex Mono Fallback';
+	src: local('Consolas'), local('Menlo'), local('DejaVu Sans Mono'), local('Courier New');
+	ascent-override: 102.5%;
+	descent-override: 27.5%;
+	line-gap-override: 0%;
+	size-adjust: 100%;
 }
 
 /* ---------- tokens ---------- */
@@ -155,7 +78,8 @@ h3,
 h4 {
 	font-weight: 600;
 	line-height: 1.35;
-	letter-spacing: -0.005em;
+	/* no letter-spacing: it breaks Arabic letter joining */
+	letter-spacing: 0;
 }
 a {
 	color: inherit;
@@ -214,6 +138,39 @@ svg {
 }
 .num {
 	font-variant-numeric: tabular-nums;
+}
+
+/* ---------- RTL forms & numbers ----------
+   Phone/e-mail/URL values are LTR runs: digits and addresses must never be
+   reordered by the surrounding RTL form. A phone number still hugs the
+   inline-start (right) edge next to its Arabic label; e-mail/URL read from
+   the left. Amounts/weights keep the form's RTL alignment with tabular
+   figures so columns of digits line up. Native select chevrons sit at
+   inline-end in RTL on their own; only the text alignment is pinned. */
+input[type='tel'] {
+	direction: ltr;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+input[type='email'],
+input[type='url'] {
+	direction: ltr;
+	text-align: left;
+}
+input[type='number'],
+input[inputmode='numeric'],
+input[inputmode='decimal'] {
+	font-variant-numeric: tabular-nums;
+}
+select {
+	text-align: start;
+}
+bdi {
+	unicode-bidi: isolate;
+}
+/* directional icons (logout arrow) point toward inline-end in RTL */
+[dir='rtl'] .rtl-flip {
+	transform: scaleX(-1);
 }
 
 /* ==========================================================================
@@ -302,7 +259,7 @@ svg {
 	font-size: 10.5px;
 	font-weight: 600;
 	color: var(--ink-400);
-	letter-spacing: 0.04em;
+	letter-spacing: 0; /* Arabic label: spacing breaks joining */
 	padding: 14px 8px 6px;
 }
 .nav a {
@@ -495,7 +452,7 @@ svg {
 .phead h2 {
 	font-size: var(--t-h1);
 	font-weight: 600;
-	letter-spacing: -0.012em;
+	letter-spacing: 0; /* Arabic heading */
 	line-height: 1.25;
 }
 .phead .sub {
@@ -745,7 +702,8 @@ svg {
 	gap: 5px;
 	font-size: 11px;
 	font-weight: 600;
-	padding: 2px 7px 2px 6px;
+	padding-block: 2px;
+	padding-inline: 7px 6px;
 	border-radius: var(--r-full);
 	white-space: nowrap;
 	line-height: 1.6;
@@ -918,7 +876,7 @@ svg {
 	background: var(--surface-2);
 	border-bottom: 1px solid var(--line);
 	white-space: nowrap;
-	letter-spacing: 0.01em;
+	letter-spacing: 0; /* Arabic header: spacing breaks joining */
 }
 .tbl thead th:first-child {
 	border-start-start-radius: 0;
@@ -1658,7 +1616,7 @@ svg {
 	font-size: 10px;
 	font-weight: 600;
 	color: var(--ink-400);
-	letter-spacing: 0.02em;
+	letter-spacing: 0; /* Arabic district name */
 	white-space: nowrap;
 	text-shadow: 0 1px 0 rgba(255, 253, 250, 0.85);
 }

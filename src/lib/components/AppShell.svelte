@@ -141,7 +141,7 @@
 			</button>
 			<form method="POST" action="/logout">
 				<button class="k-themebtn" type="submit" aria-label="تسجيل الخروج" title="خروج" use:press>
-					<LogOutIcon size={14} aria-hidden="true" />
+					<LogOutIcon size={14} aria-hidden="true" class="rtl-flip" />
 				</button>
 			</form>
 		</div>

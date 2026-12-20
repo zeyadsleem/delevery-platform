@@ -197,6 +197,8 @@
 							name="recipientPhone"
 							bind:value={recipientPhone}
 							required
+							type="tel"
+							dir="ltr"
 							inputmode="tel"
 							placeholder="01xxxxxxxxx"
 						/>
@@ -262,7 +264,7 @@
 
 				<label class="n-f">
 					<span>مرجع التاجر</span>
-					<input name="orderRef" bind:value={orderRef} placeholder="RH-00000" />
+					<input name="orderRef" bind:value={orderRef} placeholder="RH-00000" dir="ltr" />
 				</label>
 
 				<div class="n-submit">

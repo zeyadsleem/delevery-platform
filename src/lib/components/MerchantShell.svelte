@@ -81,7 +81,7 @@
 			</button>
 			<form method="POST" action="/logout">
 				<button class="m-btn" type="submit" aria-label="تسجيل الخروج" use:press>
-					<LogOutIcon size={14} aria-hidden="true" />
+					<LogOutIcon size={14} aria-hidden="true" class="rtl-flip" />
 				</button>
 			</form>
 		</div>
