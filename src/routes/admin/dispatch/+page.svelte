@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
@@ -322,9 +325,9 @@
 				</span>
 				<div class="d-acts">
 					<form method="POST" action="?/auto" use:enhance={onResult}>
-						<button class="d-btn d-a" type="submit" disabled={busy} use:press>وزع آليا</button>
+						<Button type="submit" disabled={busy} variant="default">وزع آليا</Button>
 					</form>
-					<a class="d-btn" href={resolve('/admin/search')} use:press>كل الشحنات</a>
+					<Button href={resolve('/admin/search')} variant="outline">كل الشحنات</Button>
 				</div>
 			</div>
 
@@ -392,7 +395,7 @@
 				<label class="d-search">
 					<SearchIcon size={12} aria-hidden="true" />
 					<span class="d-sr">بحث في الجدول</span>
-					<input bind:value={q} placeholder="رقم، منطقة، تاجر، مندوب…" autocomplete="off" />
+					<Input bind:value={q} placeholder="رقم، منطقة، تاجر، مندوب…" autocomplete="off" />
 				</label>
 				<div class="d-count">عرض <b>{shown.length}</b> من {rows.length}</div>
 			</section>
@@ -418,7 +421,7 @@
 
 			<section class="d-board" aria-label="الشحنات المفتوحة">
 				<div class="d-scroll">
-					<table class="d-table">
+					<Table.Root>
 						<colgroup>
 							<col style="width: 118px" />
 							<col style="width: 165px" />
@@ -429,13 +432,13 @@
 							<col style="width: 70px" />
 							<col style="width: 245px" />
 						</colgroup>
-						<thead>
+						<Table.Header>
 							{#each table.getHeaderGroups() as hg (hg.id)}
-								<tr>
+								<Table.Row>
 									{#each hg.headers as h (h.id)}
 										{@const sorted = h.column.getIsSorted()}
-										<th
-											class:e={END.has(h.column.id)}
+										<Table.Head
+											class={[END.has(h.column.id) && 'e']}
 											aria-sort={sorted === 'asc'
 												? 'ascending'
 												: sorted === 'desc'
@@ -460,24 +463,24 @@
 											{:else}
 												<span><FlexRender header={h} /></span>
 											{/if}
-										</th>
+										</Table.Head>
 									{/each}
-								</tr>
+								</Table.Row>
 							{/each}
-						</thead>
-						<tbody>
+						</Table.Header>
+						<Table.Body>
 							{#each table.getRowModel().rows as row, i (row.id)}
 								{@const r = row.original}
-								<tr use:enter={{ delay: Math.min(i, 12) * 0.012, y: 3 }}>
-									<td class="d-id">
+								<Table.Row>
+									<Table.Cell class="d-id">
 										<a
 											href={resolve('/shipment/[code]', { code: r.code })}
 											onclick={(ev) => openDetail(ev, r.code)}
 										>
 											{r.code}
 										</a>
-									</td>
-									<td title={r.escalated ? `مُصعّدة: ${r.escalationReason}` : undefined}>
+									</Table.Cell>
+									<Table.Cell title={r.escalated ? `مُصعّدة: ${r.escalationReason}` : undefined}>
 										{#if r.escalated}
 											<span class="d-flag alert">مُصعّدة</span>
 										{/if}
@@ -485,23 +488,27 @@
 										{#if r.unassigned}
 											<span class="d-flag">بلا مندوب</span>
 										{/if}
-									</td>
-									<td class="d-who" class:none={!r.courier}>{r.courier || '— غير مسند'}</td>
-									<td class="d-area">{r.area || '—'}</td>
-									<td class="d-merch">{r.merchant || '—'}</td>
-									<td class="d-amt"><bdi>{money(r.cod)}</bdi></td>
-									<td class="d-age" class:hot={r.late}><bdi>{age(r.ageMin)}</bdi></td>
-									<td class="d-act">
+									</Table.Cell>
+									<Table.Cell class={['d-who', !r.courier && 'none']}>
+										{r.courier || '— غير مسند'}
+									</Table.Cell>
+									<Table.Cell class="d-area">{r.area || '—'}</Table.Cell>
+									<Table.Cell class="d-merch">{r.merchant || '—'}</Table.Cell>
+									<Table.Cell class="d-amt"><bdi>{money(r.cod)}</bdi></Table.Cell>
+									<Table.Cell class={['d-age', r.late && 'hot']}>
+										<bdi>{age(r.ageMin)}</bdi>
+									</Table.Cell>
+									<Table.Cell class="d-act">
 										{#if r.escalated}
-											<button
-												class="d-btn d-sm"
+											<Button
 												type="button"
 												disabled={busy}
 												onclick={() => submitClearEscalation(r.id)}
-												use:press
+												variant="outline"
+												size="sm"
 											>
 												رفع التصعيد
-											</button>
+											</Button>
 										{:else}
 											<DropdownMenu.Root>
 												<DropdownMenu.Trigger class="d-btn d-sm" disabled={busy}>
@@ -552,40 +559,43 @@
 												</DropdownMenu.Portal>
 											</DropdownMenu.Root>
 										{:else if r.failed}
-											<button
-												class="d-btn d-sm d-f"
+											<Button
 												type="button"
 												disabled={busy}
 												onclick={() => submitTransition(r.id, nextForFail(r.status))}
-												use:press
+												variant="outline"
+												size="sm"
+												class="d-f"
 											>
 												{nextForFail(r.status) === 'out_for_delivery'
 													? 'إعادة المحاولة'
 													: statusLabel(nextForFail(r.status))}
-											</button>
+											</Button>
 										{:else}
-											<a
-												class="d-btn d-sm"
+											<Button
 												href={resolve('/shipment/[code]', { code: r.code })}
-												use:press
+												variant="outline"
+												size="sm"
 											>
 												تتبع
-											</a>
+											</Button>
 										{/if}
-										<a
-											class="d-btn d-sm"
+										<Button
 											href={resolve('/shipment/[code]', { code: r.code })}
-											use:press
+											variant="outline"
+											size="sm"
 										>
 											تفاصيل
-										</a>
-									</td>
-								</tr>
+										</Button>
+									</Table.Cell>
+								</Table.Row>
 							{:else}
-								<tr class="d-empty"><td colspan="8">لا توجد شحنات مطابقة.</td></tr>
+								<Table.Row class="d-empty">
+									<Table.Cell colspan={8}>لا توجد شحنات مطابقة.</Table.Cell>
+								</Table.Row>
 							{/each}
-						</tbody>
-					</table>
+						</Table.Body>
+					</Table.Root>
 				</div>
 			</section>
 
@@ -797,7 +807,7 @@
 		border: 1px solid var(--line-3);
 		box-shadow: var(--shadow-pop);
 		padding: 3px 0;
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-1);
 	}
 	:global(.d-mi) {
@@ -850,7 +860,7 @@
 		border: 0;
 		outline: none;
 		font: inherit;
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-1);
 	}
 	.d-count {
@@ -958,7 +968,7 @@
 	.d-id a {
 		font-family: var(--f-mono);
 		font-weight: var(--mono-weight);
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-2);
 		text-decoration: none;
 		direction: ltr;
@@ -985,10 +995,10 @@
 		text-align: end;
 	}
 	.d-amt {
-		font-size:13px;
+		font-size: 13px;
 	}
 	.d-age {
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-2);
 	}
 	.d-age.hot {
@@ -1011,7 +1021,7 @@
 
 	/* status: the stage word first, markers beside it, never in place of it */
 	.d-stage {
-		font-size:13px;
+		font-size: 13px;
 	}
 	.d-flag {
 		display: inline-block;
@@ -1052,8 +1062,12 @@
 			padding: 2px 14px 12px;
 			gap: 10px;
 		}
-		.d-board { margin: 12px 14px 16px; }
-		.d-table { min-width: 0; }
+		.d-board {
+			margin: 12px 14px 16px;
+		}
+		.d-table {
+			min-width: 0;
+		}
 		.d-kpi {
 			padding: 10px 12px;
 		}

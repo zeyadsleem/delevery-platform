@@ -1,4 +1,9 @@
 <script lang="ts">
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
@@ -41,12 +46,10 @@
 		<div class="phead">
 			<div>
 				<h2>حاسبة تكلفة التوصيل</h2>
-				<div class="sub">
-					وفق التعريفة الحالية
-				</div>
+				<div class="sub">وفق التعريفة الحالية</div>
 			</div>
 			<div class="act">
-				<a class="btn" href={resolve('/merchant/rates')}>عرض التعريفة</a>
+				<Button href={resolve('/merchant/rates')} variant="outline">عرض التعريفة</Button>
 			</div>
 		</div>
 
@@ -57,15 +60,15 @@
 		{/if}
 
 		<div class="split" style="align-items:start">
-			<section class="card">
-				<div class="card-hd">
+			<Card.Root>
+				<Card.Header>
 					<h3>بيانات الشحنة</h3>
-				</div>
-				<div class="card-bd">
+				</Card.Header>
+				<Card.Content>
 					<form method="POST" action="?/quote" use:enhance>
 						<div class="form-grid">
 							<div class="field full">
-								<label class="lb" for="q-area">منطقة التوصيل</label>
+								<Label for="q-area" class="mb-1.5">منطقة التوصيل</Label>
 								<div class="input">
 									<select id="q-area" name="areaId" bind:value={areaId} required>
 										<option value="">اختر المنطقة</option>
@@ -87,15 +90,15 @@
 								{/if}
 							</div>
 							<div class="field">
-								<label class="lb" for="q-cod">مبلغ التحصيل عند الاستلام (ج.م)</label>
+								<Label for="q-cod" class="mb-1.5">مبلغ التحصيل عند الاستلام (ج.م)</Label>
 								<div class="input">
-									<input
+									<Input
 										id="q-cod"
 										name="codAmount"
 										type="number"
-										min="0"
-										max="100000000"
-										step="1"
+										min={0}
+										max={100000000}
+										step={1}
 										placeholder="0"
 										bind:value={codAmount}
 										required
@@ -105,15 +108,15 @@
 								<div class="hint">0 إذا كانت الشحنة بلا تحصيل.</div>
 							</div>
 							<div class="field">
-								<label class="lb" for="q-weight">وزن الشحنة (غرام)</label>
+								<Label for="q-weight" class="mb-1.5">وزن الشحنة (غرام)</Label>
 								<div class="input">
-									<input
+									<Input
 										id="q-weight"
 										name="weightGrams"
 										type="number"
-										min="1"
-										max="100000"
-										step="1"
+										min={1}
+										max={100000}
+										step={1}
 										bind:value={weightGrams}
 										required
 										dir="ltr"
@@ -123,20 +126,20 @@
 							</div>
 						</div>
 						<div class="modal-ft" style="padding:14px 0 0;border-top:0">
-							<button class="btn pri" type="submit">احسب التكلفة</button>
+							<Button type="submit" variant="default">احسب التكلفة</Button>
 						</div>
 					</form>
-				</div>
-			</section>
+				</Card.Content>
+			</Card.Root>
 
-			<section class="card">
-				<div class="card-hd">
+			<Card.Root>
+				<Card.Header>
 					<h3>النتيجة</h3>
 					{#if success}
 						<div class="r"><span class="tag">{success.areaName} · {success.city}</span></div>
 					{/if}
-				</div>
-				<div class="card-bd">
+				</Card.Header>
+				<Card.Content>
 					{#if success}
 						<div class="kv" style="border-bottom:0">
 							<dt>التعريفة</dt>
@@ -163,16 +166,16 @@
 							<dd>{formatNumber(success.weightGrams)} غ</dd>
 						</div>
 
-						<table class="tbl" style="margin-top:10px">
-							<tbody>
+						<Table.Root style="margin-top:10px">
+							<Table.Body>
 								{#each success.quote.lines as line (line.key)}
-									<tr>
-										<td>{line.label}</td>
-										<td class="ta-end">{formatNumber(line.amount)} ج.م</td>
-									</tr>
+									<Table.Row>
+										<Table.Cell>{line.label}</Table.Cell>
+										<Table.Cell class="ta-end">{formatNumber(line.amount)} ج.م</Table.Cell>
+									</Table.Row>
 								{/each}
-							</tbody>
-						</table>
+							</Table.Body>
+						</Table.Root>
 
 						<div
 							class="banner ok"
@@ -189,12 +192,10 @@
 							الأجرة الأساسية). يتم حفظ هذه القيم كلقطة سعر عند إنشاء الشحنة.
 						</div>
 					{:else}
-						<div class="empty">
-							اختر المنطقة وأدخل التحصيل والوزن.
-						</div>
+						<div class="empty">اختر المنطقة وأدخل التحصيل والوزن.</div>
 					{/if}
-				</div>
-			</section>
+				</Card.Content>
+			</Card.Root>
 		</div>
 	</div>
 </MerchantShell>

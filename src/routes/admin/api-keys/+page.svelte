@@ -1,4 +1,10 @@
 <script lang="ts">
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
 	import AppShell from '#lib/components/AppShell.svelte';
@@ -72,12 +78,10 @@
 		<div class="phead">
 			<div>
 				<h2>مفاتيح API</h2>
-				<div class="sub">
-					لا يظهر المفتاح كاملًا بعد الإنشاء
-				</div>
+				<div class="sub">لا يظهر المفتاح كاملًا بعد الإنشاء</div>
 			</div>
 			<div class="act">
-				<a class="btn" href="#docs">
+				<Button href="#docs" variant="outline">
 					<svg
 						width="14"
 						height="14"
@@ -93,8 +97,8 @@
 							d="M1.8 8S4.2 3.8 8 3.8 14.2 8 14.2 8 11.8 12.2 8 12.2 1.8 8 1.8 8zM8 9.8a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z"
 						/>
 					</svg> التوثيق
-				</a>
-				<button class="btn pri" type="button" onclick={() => (createOpen = true)}>
+				</Button>
+				<Button type="button" onclick={() => (createOpen = true)} variant="default">
 					<svg
 						width="14"
 						height="14"
@@ -108,7 +112,7 @@
 					>
 						<path d="M8 3.2v9.6M3.2 8h9.6" />
 					</svg> مفتاح جديد
-				</button>
+				</Button>
 			</div>
 		</div>
 
@@ -125,23 +129,26 @@
 					مرة أخرى.
 					<div class="copyline" style="margin-top:6px">
 						<code>{createdKey}</code>
-						<button
-							class="btn sm"
+						<Button
 							type="button"
 							onclick={() => navigator.clipboard?.writeText(createdKey)}
+							variant="outline"
+							size="sm"
 						>
 							نسخ
-						</button>
+						</Button>
 					</div>
 				</div>
-				<button
-					class="btn sm close"
+				<Button
 					type="button"
 					onclick={() => (createdKey = '')}
+					variant="outline"
+					size="sm"
+					class="close"
 					aria-label="إخفاء"
 				>
 					✕
-				</button>
+				</Button>
 			</div>
 		{/if}
 
@@ -169,8 +176,8 @@
 
 		<div class="split">
 			<div class="grid" style="gap:12px">
-				<section class="card">
-					<div class="card-hd">
+				<Card.Root>
+					<Card.Header>
 						<h3>المفاتيح</h3>
 						<span class="sub">{formatNumber(page.counts.all)} مفاتيح</span>
 						<div class="r">
@@ -198,63 +205,79 @@
 								</button>
 							</div>
 						</div>
-					</div>
-					<div class="card-bd flush">
-						<table class="tbl">
-							<thead>
-								<tr>
-									<th>الاسم</th><th>المفتاح</th><th>الصلاحيات</th><th>تاريخ الإنشاء</th><th>
+					</Card.Header>
+					<Card.Content class="p-0">
+						<Table.Root>
+							<Table.Header>
+								<Table.Row>
+									<Table.Head>الاسم</Table.Head><Table.Head>المفتاح</Table.Head><Table.Head>
+										الصلاحيات
+									</Table.Head><Table.Head>تاريخ الإنشاء</Table.Head><Table.Head>
 										آخر استخدام
-									</th><th>الحالة</th><th class="w-act"></th>
-								</tr>
-							</thead>
-							<tbody>
+									</Table.Head><Table.Head>الحالة</Table.Head><Table.Head class="w-act"
+									></Table.Head>
+								</Table.Row>
+							</Table.Header>
+							<Table.Body>
 								{#each keys as k (k.id)}
-									<tr>
-										<td class="b">{k.name}</td>
-										<td><span class="code">{k.prefix}••••••••</span></td>
-										<td>
+									<Table.Row>
+										<Table.Cell class="b">{k.name}</Table.Cell>
+										<Table.Cell><span class="code">{k.prefix}••••••••</span></Table.Cell>
+										<Table.Cell>
 											{#each (k.scopes ?? []).slice(0, 2) as s (s)}
 												<span class="tag">{SCOPE_LABELS[s] ?? s}</span>
 											{/each}
 											{(k.scopes ?? []).length > 2 ? ` +${(k.scopes ?? []).length - 2}` : ''}
-										</td>
-										<td class="muted tiny">{formatDateTime(k.createdAt)}</td>
-										<td class="muted tiny">{k.lastUsedAt ? formatDateTime(k.lastUsedAt) : '—'}</td>
-										<td>
-											<span class="pill {k.status === 'active' ? 'ok' : 'neutral'}">
+										</Table.Cell>
+										<Table.Cell class="muted tiny">{formatDateTime(k.createdAt)}</Table.Cell>
+										<Table.Cell class="muted tiny">
+											{k.lastUsedAt ? formatDateTime(k.lastUsedAt) : '—'}
+										</Table.Cell>
+										<Table.Cell>
+											<Badge
+												variant="secondary"
+												class="pill {k.status === 'active' ? 'ok' : 'neutral'}"
+											>
 												{k.status === 'active' ? 'نشط' : 'معطل'}
-											</span>
-										</td>
-										<td>
+											</Badge>
+										</Table.Cell>
+										<Table.Cell>
 											{#if k.status === 'active'}
-												<button class="btn sm" type="button" onclick={() => (revokeId = k.id)}>
+												<Button
+													type="button"
+													onclick={() => (revokeId = k.id)}
+													variant="outline"
+													size="sm"
+												>
 													إلغاء
-												</button>
+												</Button>
 											{/if}
-										</td>
-									</tr>
+										</Table.Cell>
+									</Table.Row>
 								{:else}
-									<tr>
-										<td colspan="7"><div class="empty">لا توجد مفاتيح في هذا التصنيف.</div></td>
-									</tr>
+									<Table.Row>
+										<Table.Cell colspan={7}>
+											<div class="empty">لا توجد مفاتيح في هذا التصنيف.</div>
+										</Table.Cell>
+									</Table.Row>
 								{/each}
-							</tbody>
-						</table>
-					</div>
-				</section>
+							</Table.Body>
+						</Table.Root>
+					</Card.Content>
+				</Card.Root>
 			</div>
 
 			<div class="grid" style="gap:12px">
-				<section class="card" id="docs">
-					<div class="card-hd">
+				<Card.Root id="docs">
+					<Card.Header>
 						<h3>كيف يستخدم المفتاح</h3>
 						<div class="r">
-							<button
-								class="btn sm"
+							<Button
 								type="button"
 								aria-label="نسخ"
 								onclick={() => navigator.clipboard?.writeText(curlExample)}
+								variant="outline"
+								size="sm"
 							>
 								<svg
 									width="12"
@@ -269,24 +292,24 @@
 								>
 									<path d="M5.6 5.6h7v7h-7zM3.4 10.4V3.4h7" />
 								</svg>
-							</button>
+							</Button>
 						</div>
-					</div>
-					<div class="card-bd">
+					</Card.Header>
+					<Card.Content>
 						<div
 							class="mono"
 							style="direction:ltr;text-align:left;background:var(--bg-2);border:1px solid var(--line-1);padding:10px 11px;font-size: 13px;line-height:1.7;color:var(--tx-2);white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;min-width:0;"
 						>
 							{curlExample}
 						</div>
-					</div>
-				</section>
-				<section class="card">
-					<div class="card-hd">
+					</Card.Content>
+				</Card.Root>
+				<Card.Root>
+					<Card.Header>
 						<h3>صلاحيات بوابة التاجر</h3>
 						<div class="r"><span class="tag">{API_SCOPES.length}</span></div>
-					</div>
-					<div class="card-bd">
+					</Card.Header>
+					<Card.Content>
 						{#each API_SCOPES as s (s)}
 							<div class="kv">
 								<dt>
@@ -301,29 +324,30 @@
 								</dd>
 							</div>
 						{/each}
-					</div>
-				</section>
-				<section class="card">
-					<div class="card-hd">
+					</Card.Content>
+				</Card.Root>
+				<Card.Root>
+					<Card.Header>
 						<h3>منطقة الخطر</h3>
 						<div class="r"></div>
-					</div>
-					<div class="card-bd">
+					</Card.Header>
+					<Card.Content>
 						<div class="tiny muted">
 							إلغاء المفتاح يمنع كل الطلبات التي تستخدمه فورا. لا يمكن التراجع.
 						</div>
 						{#if keys.length > 0}
-							<button
-								class="btn danger block"
+							<Button
 								style="margin-top:10px"
 								type="button"
 								onclick={() => (revokeId = keys[0].id)}
+								variant="destructive"
+								class="w-full"
 							>
 								إلغاء مفتاح
-							</button>
+							</Button>
 						{/if}
-					</div>
-				</section>
+					</Card.Content>
+				</Card.Root>
 			</div>
 		</div>
 	</div>
@@ -344,14 +368,16 @@
 		<div class="modal" role="dialog" aria-modal="true" aria-label="مفتاح جديد">
 			<div class="modal-hd">
 				<h3>مفتاح API جديد</h3>
-				<button class="btn sm" type="button" onclick={() => (createOpen = false)}>إغلاق</button>
+				<Button type="button" onclick={() => (createOpen = false)} variant="outline" size="sm">
+					إغلاق
+				</Button>
 			</div>
 			<form method="POST" action="?/create" use:enhance={closeCreate}>
 				<div class="modal-bd">
 					<div class="field">
-						<label class="lb" for="key-name">اسم المفتاح</label>
+						<Label for="key-name" class="mb-1.5">اسم المفتاح</Label>
 						<div class="input">
-							<input id="key-name" name="name" required placeholder="نظام صيدلية الرحمة" />
+							<Input id="key-name" name="name" required placeholder="نظام صيدلية الرحمة" />
 						</div>
 					</div>
 					<div class="field" style="margin-top:10px">
@@ -372,8 +398,10 @@
 					</div>
 				</div>
 				<div class="modal-ft">
-					<button class="btn" type="button" onclick={() => (createOpen = false)}>إلغاء</button>
-					<button class="btn pri" type="submit">إنشاء المفتاح</button>
+					<Button type="button" onclick={() => (createOpen = false)} variant="outline">
+						إلغاء
+					</Button>
+					<Button type="submit" variant="default">إنشاء المفتاح</Button>
 				</div>
 			</form>
 		</div>
@@ -389,7 +417,9 @@
 		<div class="modal" role="dialog" aria-modal="true" aria-label="إلغاء المفتاح">
 			<div class="modal-hd">
 				<h3>إلغاء المفتاح</h3>
-				<button class="btn sm" type="button" onclick={() => (revokeId = '')}>إغلاق</button>
+				<Button type="button" onclick={() => (revokeId = '')} variant="outline" size="sm">
+					إغلاق
+				</Button>
 			</div>
 			<form
 				method="POST"
@@ -408,8 +438,8 @@
 					<input type="hidden" name="id" value={revokeId} />
 				</div>
 				<div class="modal-ft">
-					<button class="btn" type="button" onclick={() => (revokeId = '')}>تراجع</button>
-					<button class="btn danger" type="submit">إلغاء المفتاح</button>
+					<Button type="button" onclick={() => (revokeId = '')} variant="outline">تراجع</Button>
+					<Button type="submit" variant="destructive">إلغاء المفتاح</Button>
 				</div>
 			</form>
 		</div>

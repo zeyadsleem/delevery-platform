@@ -11,10 +11,12 @@ test.describe('notification resend', () => {
 	// marked as an expected failure so the suite stays honest instead of green.
 	test('resend records a new attempt, a new status, and an audit entry', async ({ page }) => {
 		await page.goto('/admin/notifications?filter=failed');
-		await expect(page.getByRole('heading', { name: 'صندوق الرسائل', exact: true })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { name: 'صندوق الرسائل', exact: true }).first()
+		).toBeVisible();
 
 		const failedRows = page
-			.locator('.nb-tbl tbody tr')
+			.locator('[data-slot="table"] tbody tr')
 			.filter({ has: page.locator('.nb-st.nb-fail') });
 		await expect(failedRows.first()).toBeVisible();
 
@@ -29,7 +31,9 @@ test.describe('notification resend', () => {
 		expect(msgId).toMatch(/^MSG-\d+$/);
 
 		const rowOf = (scope: typeof page) =>
-			scope.locator('.nb-tbl tbody tr').filter({ has: scope.locator(`.nb-a a[href*="id=${id}"]`) });
+			scope
+				.locator('[data-slot="table"] tbody tr')
+				.filter({ has: scope.locator(`.nb-a a[href*="id=${id}"]`) });
 
 		// state before the click, read from the row the operator sees
 		await expect(side.locator('.nb-st')).toHaveClass(/nb-fail/);

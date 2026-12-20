@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
@@ -45,9 +49,9 @@
 			<div>
 				<h2>
 					التسوية <span class="code">{settlement.code}</span>
-					<span class="pill {statusTone[settlement.status] ?? 'neutral'}">
+					<Badge variant="secondary" class="pill {statusTone[settlement.status] ?? 'neutral'}">
 						{statusLabel[settlement.status] ?? settlement.status}
-					</span>
+					</Badge>
 				</h2>
 				<div class="sub">
 					{settlement.merchantName}
@@ -61,7 +65,7 @@
 				{#if isStaff}
 					{#if settlement.status === 'draft'}
 						<form method="POST" action="?/approve" use:enhance>
-							<button class="btn pri" type="submit">
+							<Button type="submit" variant="default">
 								<svg
 									width="14"
 									height="14"
@@ -76,11 +80,11 @@
 									<path d="M3.4 8.4l3 3 6.2-6.6" />
 								</svg>
 								اعتماد التسوية
-							</button>
+							</Button>
 						</form>
 					{:else if settlement.status === 'approved'}
 						<form method="POST" action="?/pay" use:enhance>
-							<button class="btn pri" type="submit">
+							<Button type="submit" variant="default">
 								<svg
 									width="14"
 									height="14"
@@ -97,12 +101,14 @@
 									/>
 								</svg>
 								دفع التسوية
-							</button>
+							</Button>
 						</form>
 					{/if}
-					<a class="btn" href={resolve('/admin/settlements')}>كل التسويات</a>
+					<Button href={resolve('/admin/settlements')} variant="outline">كل التسويات</Button>
 				{:else}
-					<a class="btn" href={resolve('/merchant?tab=wallet')}>العودة إلى المحفظة</a>
+					<Button href={resolve('/merchant?tab=wallet')} variant="outline">
+						العودة إلى المحفظة
+					</Button>
 				{/if}
 			</div>
 		</div>
@@ -133,65 +139,67 @@
 		</div>
 
 		<div class="split" style="margin-bottom:12px;align-items:start">
-			<section class="card">
-				<div class="card-hd">
+			<Card.Root>
+				<Card.Header>
 					<h3>شحنات التسوية</h3>
 					<div class="r"><span class="tag">{formatNumber(lines.length)} سطر</span></div>
-				</div>
-				<div class="card-bd flush">
-					<table class="tbl">
-						<thead>
-							<tr>
-								<th>الشحنة</th>
-								<th>المستلم</th>
-								<th class="ta-end">التحصيل</th>
-								<th class="ta-end">الرسوم</th>
-								<th class="ta-end">الصافي</th>
-								<th>تاريخ التسليم</th>
-							</tr>
-						</thead>
-						<tbody>
+				</Card.Header>
+				<Card.Content class="p-0">
+					<Table.Root>
+						<Table.Header>
+							<Table.Row>
+								<Table.Head>الشحنة</Table.Head>
+								<Table.Head>المستلم</Table.Head>
+								<Table.Head class="ta-end">التحصيل</Table.Head>
+								<Table.Head class="ta-end">الرسوم</Table.Head>
+								<Table.Head class="ta-end">الصافي</Table.Head>
+								<Table.Head>تاريخ التسليم</Table.Head>
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
 							{#each lines as line (line.id)}
-								<tr>
-									<td>
+								<Table.Row>
+									<Table.Cell>
 										<a class="code" href={resolve('/shipment/[code]', { code: line.code })}>
 											{line.code}
 										</a>
-									</td>
-									<td>{line.recipientName || '—'}</td>
-									<td class="ta-end">{formatNumber(line.cod)}</td>
-									<td class="ta-end">{formatNumber(line.fee)}</td>
-									<td class="ta-end b">{formatNumber(line.net)}</td>
-									<td>{line.deliveredAt ? formatDateTime(line.deliveredAt) : '—'}</td>
-								</tr>
+									</Table.Cell>
+									<Table.Cell>{line.recipientName || '—'}</Table.Cell>
+									<Table.Cell class="ta-end">{formatNumber(line.cod)}</Table.Cell>
+									<Table.Cell class="ta-end">{formatNumber(line.fee)}</Table.Cell>
+									<Table.Cell class="ta-end b">{formatNumber(line.net)}</Table.Cell>
+									<Table.Cell>
+										{line.deliveredAt ? formatDateTime(line.deliveredAt) : '—'}
+									</Table.Cell>
+								</Table.Row>
 							{:else}
-								<tr>
-									<td colspan="6" class="muted" style="text-align:center;padding:22px">
+								<Table.Row>
+									<Table.Cell colspan={6} class="muted" style="text-align:center;padding:22px">
 										لا توجد سطور في هذه التسوية.
-									</td>
-								</tr>
+									</Table.Cell>
+								</Table.Row>
 							{/each}
-						</tbody>
+						</Table.Body>
 						{#if lines.length > 0}
-							<tfoot>
-								<tr>
-									<td class="b" colspan="2">المجموع</td>
-									<td class="ta-end b">{formatNumber(linesCod)}</td>
-									<td class="ta-end b">{formatNumber(linesFee)}</td>
-									<td class="ta-end b">{formatNumber(linesNet)}</td>
-									<td></td>
-								</tr>
-							</tfoot>
+							<Table.Footer>
+								<Table.Row>
+									<Table.Cell class="b" colspan={2}>المجموع</Table.Cell>
+									<Table.Cell class="ta-end b">{formatNumber(linesCod)}</Table.Cell>
+									<Table.Cell class="ta-end b">{formatNumber(linesFee)}</Table.Cell>
+									<Table.Cell class="ta-end b">{formatNumber(linesNet)}</Table.Cell>
+									<Table.Cell></Table.Cell>
+								</Table.Row>
+							</Table.Footer>
 						{/if}
-					</table>
-				</div>
-			</section>
+					</Table.Root>
+				</Card.Content>
+			</Card.Root>
 
-			<section class="card">
-				<div class="card-hd">
+			<Card.Root>
+				<Card.Header>
 					<h3>بيانات التسوية</h3>
-				</div>
-				<div class="card-bd">
+				</Card.Header>
+				<Card.Content>
 					<div class="kv">
 						<dt>الكود</dt>
 						<dd><span class="code">{settlement.code}</span></dd>
@@ -240,12 +248,12 @@
 							{/if}
 						</dd>
 					</div>
-				</div>
-			</section>
+				</Card.Content>
+			</Card.Root>
 		</div>
 
-		<section class="card">
-			<div class="card-hd">
+		<Card.Root>
+			<Card.Header>
 				<h3>القيد المحاسبي</h3>
 				{#if journal}
 					<div class="r">
@@ -254,42 +262,49 @@
 						</span>
 					</div>
 				{/if}
-			</div>
+			</Card.Header>
 			{#if journal}
-				<div class="card-bd" style="padding-bottom:0">
+				<Card.Content style="padding-bottom:0">
 					<div class="sub">{journal.entry.description}</div>
-				</div>
-				<div class="card-bd flush">
-					<table class="tbl">
-						<thead>
-							<tr>
-								<th>الحساب</th>
-								<th>الوصف</th>
-								<th class="ta-end">مدين</th>
-								<th class="ta-end">دائن</th>
-							</tr>
-						</thead>
-						<tbody>
+				</Card.Content>
+				<Card.Content class="p-0">
+					<Table.Root>
+						<Table.Header>
+							<Table.Row>
+								<Table.Head>الحساب</Table.Head>
+								<Table.Head>الوصف</Table.Head>
+								<Table.Head class="ta-end">مدين</Table.Head>
+								<Table.Head class="ta-end">دائن</Table.Head>
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
 							{#each journalLines as line (line.id)}
-								<tr>
-									<td><span class="code">{line.accountCode}</span> {line.accountName}</td>
-									<td class="muted">{line.memo || '—'}</td>
-									<td class="ta-end">{line.debit ? formatNumber(line.debit) : '—'}</td>
-									<td class="ta-end">{line.credit ? formatNumber(line.credit) : '—'}</td>
-								</tr>
+								<Table.Row>
+									<Table.Cell>
+										<span class="code">{line.accountCode}</span>
+										{line.accountName}
+									</Table.Cell>
+									<Table.Cell class="muted">{line.memo || '—'}</Table.Cell>
+									<Table.Cell class="ta-end">
+										{line.debit ? formatNumber(line.debit) : '—'}
+									</Table.Cell>
+									<Table.Cell class="ta-end">
+										{line.credit ? formatNumber(line.credit) : '—'}
+									</Table.Cell>
+								</Table.Row>
 							{/each}
-						</tbody>
-						<tfoot>
-							<tr>
-								<td class="b" colspan="2">المجموع</td>
-								<td class="ta-end b">{formatNumber(journalDebit)}</td>
-								<td class="ta-end b">{formatNumber(journalCredit)}</td>
-							</tr>
-						</tfoot>
-					</table>
-				</div>
+						</Table.Body>
+						<Table.Footer>
+							<Table.Row>
+								<Table.Cell class="b" colspan={2}>المجموع</Table.Cell>
+								<Table.Cell class="ta-end b">{formatNumber(journalDebit)}</Table.Cell>
+								<Table.Cell class="ta-end b">{formatNumber(journalCredit)}</Table.Cell>
+							</Table.Row>
+						</Table.Footer>
+					</Table.Root>
+				</Card.Content>
 			{:else}
-				<div class="card-bd">
+				<Card.Content>
 					<div class="empty">
 						{#if settlement.status === 'paid'}
 							لم يتم ترحيل قيد لهذه التسوية (التحصيل صفر أو لم يتم تسجيله بعد).
@@ -297,9 +312,9 @@
 							لم يتم ترحيل قيد بعد — يتم ترحيل القيد المحاسبي تلقائيا عند دفع التسوية.
 						{/if}
 					</div>
-				</div>
+				</Card.Content>
 			{/if}
-		</section>
+		</Card.Root>
 	</div>
 {/snippet}
 

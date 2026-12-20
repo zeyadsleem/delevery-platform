@@ -182,3 +182,38 @@
 .k-toast-ok {
 	border-inline-start: 3px solid var(--st-ok);
 }
+
+/* shadcn-svelte semantic tokens, mapped onto the Wasl theme above.
+   Logical scale: body 15px, label 14px, control 40px, icon 18px,
+   card padding 20px, table row 48px. */
+:root,
+[data-theme='light'],
+[data-theme='dark'] {
+	--background: var(--bg);
+	--foreground: var(--tx-1);
+	--card: var(--bg-2);
+	--card-foreground: var(--tx-1);
+	--popover: var(--bg-2);
+	--popover-foreground: var(--tx-1);
+	--primary: var(--primary-solid);
+	--primary-foreground: var(--on-primary-solid);
+	--secondary: var(--bg-3);
+	--secondary-foreground: var(--tx-1);
+	--muted: var(--bg-3);
+	--muted-foreground: var(--tx-2);
+	--accent: var(--bg-sel);
+	--accent-foreground: var(--tx-1);
+	--destructive: var(--st-fail);
+	--border: var(--line-1);
+	--input: var(--line-2);
+	--ring: var(--primary-solid);
+	--radius: 0.75rem;
+	--sidebar: var(--bg-2);
+	--sidebar-foreground: var(--tx-1);
+	--sidebar-primary: var(--primary-solid);
+	--sidebar-primary-foreground: var(--on-primary-solid);
+	--sidebar-accent: var(--bg-sel);
+	--sidebar-accent-foreground: var(--tx-1);
+	--sidebar-border: var(--line-1);
+	--sidebar-ring: var(--primary-solid);
+}

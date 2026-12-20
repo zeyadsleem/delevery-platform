@@ -152,7 +152,7 @@
 		align-items: center;
 		gap: 10px;
 		padding: 8px 14px;
-		font-size:14px;
+		font-size: 14px;
 		color: var(--tx-2);
 		cursor: pointer;
 	}

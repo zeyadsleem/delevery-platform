@@ -261,7 +261,7 @@
 		min-width: 0;
 	}
 	.ptk-who b {
-		font-size:14px;
+		font-size: 14px;
 		font-weight: 600;
 	}
 	.ptk-who span {
@@ -488,7 +488,7 @@
 	}
 	.ptk-tl-body p {
 		margin: 3px 0 0;
-		font-size:13px;
+		font-size: 13px;
 		line-height: 1.65;
 		color: var(--tx-2);
 	}
@@ -512,7 +512,7 @@
 	}
 	.ptk-facts dd {
 		margin: 0;
-		font-size:14px;
+		font-size: 14px;
 		line-height: 1.5;
 		min-width: 0;
 	}
@@ -528,7 +528,7 @@
 
 	.ptk-help p {
 		margin: 0 0 8px;
-		font-size:13px;
+		font-size: 13px;
 		line-height: 1.7;
 		color: var(--tx-2);
 	}
@@ -566,7 +566,7 @@
 		border: 1px solid var(--line-2);
 		color: var(--tx-1);
 		text-decoration: none;
-		font-size:14px;
+		font-size: 14px;
 	}
 	.ptk-go:hover {
 		background: var(--state-hover);

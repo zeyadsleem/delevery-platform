@@ -1,4 +1,9 @@
 <script lang="ts">
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { SvelteMap } from 'svelte/reactivity';
@@ -61,12 +66,10 @@
 		<div class="phead">
 			<div>
 				<h2>تعريفات التوصيل</h2>
-				<div class="sub">
-					التعديل يسري على الشحنات الجديدة فقط
-				</div>
+				<div class="sub">التعديل يسري على الشحنات الجديدة فقط</div>
 			</div>
 			<div class="act">
-				<a class="btn" href={resolve('/admin/money')}>الفلوس والقيود</a>
+				<Button href={resolve('/admin/money')} variant="outline">الفلوس والقيود</Button>
 			</div>
 		</div>
 
@@ -97,52 +100,57 @@
 
 		<div class="grid" style="gap:12px">
 			{#each groups as g (g.city)}
-				<section class="card">
-					<div class="card-hd">
+				<Card.Root>
+					<Card.Header>
 						<h3>{g.city}</h3>
 						<div class="r"><span class="tag">{formatNumber(g.items.length)} منطقة</span></div>
-					</div>
-					<div class="card-bd flush">
-						<table class="tbl">
-							<thead>
-								<tr>
-									<th>المنطقة</th>
-									<th>الفرع</th>
-									<th class="ta-end">الأساسية</th>
-									<th class="ta-end">عمولة COD</th>
-									<th class="ta-end">الإرجاع</th>
-									<th class="ta-end">الوزن المشمول</th>
-									<th class="ta-end">الكيلو الإضافي</th>
-									<th>آخر تحديث</th>
-									<th>إجراء</th>
-								</tr>
-							</thead>
-							<tbody>
+					</Card.Header>
+					<Card.Content class="p-0">
+						<Table.Root>
+							<Table.Header>
+								<Table.Row>
+									<Table.Head>المنطقة</Table.Head>
+									<Table.Head>الفرع</Table.Head>
+									<Table.Head class="ta-end">الأساسية</Table.Head>
+									<Table.Head class="ta-end">عمولة COD</Table.Head>
+									<Table.Head class="ta-end">الإرجاع</Table.Head>
+									<Table.Head class="ta-end">الوزن المشمول</Table.Head>
+									<Table.Head class="ta-end">الكيلو الإضافي</Table.Head>
+									<Table.Head>آخر تحديث</Table.Head>
+									<Table.Head>إجراء</Table.Head>
+								</Table.Row>
+							</Table.Header>
+							<Table.Body>
 								{#each g.items as c (c.areaId)}
-									<tr class={f?.ok && f?.updatedAreaId === c.areaId ? 'selected' : ''}>
-										<td class="b">{c.areaName}</td>
-										<td>{c.branchName || '—'}</td>
-										<td class="ta-end">{formatNumber(c.baseFee)} ج.م</td>
-										<td class="ta-end">{pct(c.codFeeBps)}</td>
-										<td class="ta-end">{formatNumber(c.returnFee)} ج.م</td>
-										<td class="ta-end">{formatNumber(c.weightIncludedG)} غ</td>
-										<td class="ta-end">{formatNumber(c.extraKgFee)} ج.م</td>
-										<td>{c.updatedAt ? formatDateTime(c.updatedAt) : '—'}</td>
-										<td>
-											<button class="btn sm" type="button" onclick={() => (editCard = c)}>
+									<Table.Row class={f?.ok && f?.updatedAreaId === c.areaId ? 'selected' : ''}>
+										<Table.Cell class="b">{c.areaName}</Table.Cell>
+										<Table.Cell>{c.branchName || '—'}</Table.Cell>
+										<Table.Cell class="ta-end">{formatNumber(c.baseFee)} ج.م</Table.Cell>
+										<Table.Cell class="ta-end">{pct(c.codFeeBps)}</Table.Cell>
+										<Table.Cell class="ta-end">{formatNumber(c.returnFee)} ج.م</Table.Cell>
+										<Table.Cell class="ta-end">{formatNumber(c.weightIncludedG)} غ</Table.Cell>
+										<Table.Cell class="ta-end">{formatNumber(c.extraKgFee)} ج.م</Table.Cell>
+										<Table.Cell>{c.updatedAt ? formatDateTime(c.updatedAt) : '—'}</Table.Cell>
+										<Table.Cell>
+											<Button
+												type="button"
+												onclick={() => (editCard = c)}
+												variant="outline"
+												size="sm"
+											>
 												تعديل
-											</button>
-										</td>
-									</tr>
+											</Button>
+										</Table.Cell>
+									</Table.Row>
 								{/each}
-							</tbody>
-						</table>
-					</div>
-				</section>
+							</Table.Body>
+						</Table.Root>
+					</Card.Content>
+				</Card.Root>
 			{:else}
-				<section class="card">
-					<div class="card-bd"><div class="empty">لا توجد مناطق مسجلة بعد.</div></div>
-				</section>
+				<Card.Root>
+					<Card.Content><div class="empty">لا توجد مناطق مسجلة بعد.</div></Card.Content>
+				</Card.Root>
 			{/each}
 		</div>
 	</div>
@@ -156,7 +164,9 @@
 			<div class="modal" role="dialog" aria-modal="true" aria-label="تعديل تعريفة المنطقة">
 				<div class="modal-hd">
 					<h3>تعديل تعريفة {editCard.areaName} · {editCard.city}</h3>
-					<button class="btn sm" type="button" onclick={() => (editCard = null)}>إغلاق</button>
+					<Button type="button" onclick={() => (editCard = null)} variant="outline" size="sm">
+						إغلاق
+					</Button>
 				</div>
 				<form method="POST" action="?/update" use:enhance={closeEdit}>
 					<input type="hidden" name="areaId" value={editCard.areaId} />
@@ -168,15 +178,15 @@
 						{/if}
 						<div class="form-grid">
 							<div class="field">
-								<label class="lb" for="tf-base">أجرة التوصيل الأساسية (ج.م)</label>
+								<Label for="tf-base" class="mb-1.5">أجرة التوصيل الأساسية (ج.م)</Label>
 								<div class="input">
-									<input
+									<Input
 										id="tf-base"
 										name="baseFee"
 										type="number"
-										min="0"
-										max="1000000"
-										step="1"
+										min={0}
+										max={1000000}
+										step={1}
 										value={editCard.baseFee}
 										required
 										dir="ltr"
@@ -184,15 +194,15 @@
 								</div>
 							</div>
 							<div class="field">
-								<label class="lb" for="tf-cod">عمولة التحصيل COD (%)</label>
+								<Label for="tf-cod" class="mb-1.5">عمولة التحصيل COD (%)</Label>
 								<div class="input">
-									<input
+									<Input
 										id="tf-cod"
 										name="codFeePct"
 										type="number"
-										min="0"
-										max="100"
-										step="0.01"
+										min={0}
+										max={100}
+										step={0.01}
 										value={editCard.codFeeBps / 100}
 										required
 										dir="ltr"
@@ -201,15 +211,15 @@
 								<div class="hint">يتم احتسابها كنسبة من مبلغ التحصيل عند الاستلام.</div>
 							</div>
 							<div class="field">
-								<label class="lb" for="tf-return">أجرة الإرجاع (ج.م)</label>
+								<Label for="tf-return" class="mb-1.5">أجرة الإرجاع (ج.م)</Label>
 								<div class="input">
-									<input
+									<Input
 										id="tf-return"
 										name="returnFee"
 										type="number"
-										min="0"
-										max="1000000"
-										step="1"
+										min={0}
+										max={1000000}
+										step={1}
 										value={editCard.returnFee}
 										required
 										dir="ltr"
@@ -217,15 +227,15 @@
 								</div>
 							</div>
 							<div class="field">
-								<label class="lb" for="tf-weight">الوزن المشمول (غرام)</label>
+								<Label for="tf-weight" class="mb-1.5">الوزن المشمول (غرام)</Label>
 								<div class="input">
-									<input
+									<Input
 										id="tf-weight"
 										name="weightIncludedG"
 										type="number"
-										min="0"
-										max="100000"
-										step="1"
+										min={0}
+										max={100000}
+										step={1}
 										value={editCard.weightIncludedG}
 										required
 										dir="ltr"
@@ -233,15 +243,15 @@
 								</div>
 							</div>
 							<div class="field full">
-								<label class="lb" for="tf-extra">أجرة الكيلو الإضافي (ج.م)</label>
+								<Label for="tf-extra" class="mb-1.5">أجرة الكيلو الإضافي (ج.م)</Label>
 								<div class="input">
-									<input
+									<Input
 										id="tf-extra"
 										name="extraKgFee"
 										type="number"
-										min="0"
-										max="1000000"
-										step="1"
+										min={0}
+										max={1000000}
+										step={1}
 										value={editCard.extraKgFee}
 										required
 										dir="ltr"
@@ -255,8 +265,8 @@
 						</div>
 					</div>
 					<div class="modal-ft">
-						<button class="btn" type="button" onclick={() => (editCard = null)}>إلغاء</button>
-						<button class="btn pri" type="submit">حفظ التعريفة</button>
+						<Button type="button" onclick={() => (editCard = null)} variant="outline">إلغاء</Button>
+						<Button type="submit" variant="default">حفظ التعريفة</Button>
 					</div>
 				</form>
 			</div>

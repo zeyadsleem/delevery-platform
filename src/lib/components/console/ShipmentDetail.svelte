@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -110,27 +113,26 @@
 			</span>
 		{/if}
 		<div class="s-acts">
-			<a
-				class="s-btn"
+			<Button
 				href={resolve('/t/[token]', { token: s.trackingToken })}
 				target="_blank"
 				rel="noopener"
-				use:press
+				variant="outline"
 			>
 				صفحة التتبع
-			</a>
+			</Button>
 			{#if s.linehaulId}
-				<a class="s-btn" href={resolve(`/admin/linehaul?id=${s.linehaulId}`)} use:press>
+				<Button href={resolve(`/admin/linehaul?id=${s.linehaulId}`)} variant="outline">
 					رحلة النقل
-				</a>
+				</Button>
 			{/if}
-			<a class="s-btn" href={resolve('/shipment/[code]/waybill', { code: s.code })} use:press>
+			<Button href={resolve('/shipment/[code]/waybill', { code: s.code })} variant="outline">
 				طباعة بوليصة
-			</a>
+			</Button>
 			{#if onBack}
-				<button class="s-btn" type="button" onclick={onBack} use:press>إلى اللوحة</button>
+				<Button type="button" onclick={onBack} variant="outline">إلى اللوحة</Button>
 			{:else}
-				<a class="s-btn" href={resolve('/admin/dispatch')} use:press>إلى اللوحة</a>
+				<Button href={resolve('/admin/dispatch')} variant="outline">إلى اللوحة</Button>
 			{/if}
 		</div>
 	</div>
@@ -162,7 +164,7 @@
 			{:else}
 				<ul class="s-tl">
 					{#each events as ev, i (ev.id)}
-						<li class:now={i === events.length - 1} use:enter={{ delay: Math.min(i, 10) * 0.02 }}>
+						<li class:now={i === events.length - 1}>
 							<span class="d"></span>
 							<div>
 								<div class="t">{formatDateTime(ev.createdAt)}</div>
@@ -201,29 +203,33 @@
 						<span class="m s-led-at">{formatDateTime(e.postedAt)}</span>
 					</div>
 					<div class="s-tblwrap">
-						<table class="s-tbl">
-							<thead>
-								<tr>
-									<th>الحساب</th><th class="e">مدين</th><th class="e">دائن</th>
-								</tr>
-							</thead>
-							<tbody>
+						<Table.Root>
+							<Table.Header>
+								<Table.Row>
+									<Table.Head>الحساب</Table.Head><Table.Head class="e">مدين</Table.Head><Table.Head
+										class="e"
+									>
+										دائن
+									</Table.Head>
+								</Table.Row>
+							</Table.Header>
+							<Table.Body>
 								{#each e.lines as l, i (i)}
-									<tr>
-										<td><span class="m">{l.accountCode}</span> {l.accountName}</td>
-										<td class="e m"><bdi>{l.debit ? fmt(l.debit) : '—'}</bdi></td>
-										<td class="e m"><bdi>{l.credit ? fmt(l.credit) : '—'}</bdi></td>
-									</tr>
+									<Table.Row>
+										<Table.Cell><span class="m">{l.accountCode}</span> {l.accountName}</Table.Cell>
+										<Table.Cell class="e m"><bdi>{l.debit ? fmt(l.debit) : '—'}</bdi></Table.Cell>
+										<Table.Cell class="e m"><bdi>{l.credit ? fmt(l.credit) : '—'}</bdi></Table.Cell>
+									</Table.Row>
 								{/each}
-							</tbody>
-							<tfoot>
-								<tr>
-									<td>الإجمالي</td>
-									<td class="e m"><bdi>{fmt(e.debitTotal)}</bdi></td>
-									<td class="e m"><bdi>{fmt(e.creditTotal)}</bdi></td>
-								</tr>
-							</tfoot>
-						</table>
+							</Table.Body>
+							<Table.Footer>
+								<Table.Row>
+									<Table.Cell>الإجمالي</Table.Cell>
+									<Table.Cell class="e m"><bdi>{fmt(e.debitTotal)}</bdi></Table.Cell>
+									<Table.Cell class="e m"><bdi>{fmt(e.creditTotal)}</bdi></Table.Cell>
+								</Table.Row>
+							</Table.Footer>
+						</Table.Root>
 					</div>
 				{/each}
 			{/if}
@@ -241,55 +247,63 @@
 				</p>
 			{/if}
 			<div class="s-tblwrap">
-				<table class="s-tbl">
-					<thead>
-						<tr>
-							<th>البند</th><th class="e">وقت الإنشاء</th><th class="e">التعريفة الحالية</th><th
-								class="e"
-							>
+				<Table.Root>
+					<Table.Header>
+						<Table.Row>
+							<Table.Head>البند</Table.Head><Table.Head class="e">
+								وقت الإنشاء
+							</Table.Head><Table.Head class="e">التعريفة الحالية</Table.Head><Table.Head class="e">
 								الفرق
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr>
-							<td>أجرة التوصيل</td>
-							<td class="e m"><bdi>{fmt(s.deliveryFee)}</bdi></td>
-							<td class="e m">
+							</Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
+						<Table.Row>
+							<Table.Cell>أجرة التوصيل</Table.Cell>
+							<Table.Cell class="e m"><bdi>{fmt(s.deliveryFee)}</bdi></Table.Cell>
+							<Table.Cell class="e m">
 								<bdi>{recomputed ? fmt(recomputed.baseFee + recomputed.weightFee) : '—'}</bdi>
-							</td>
-							<td class="e m">
+							</Table.Cell>
+							<Table.Cell class="e m">
 								<bdi>
 									{recomputed
 										? fmt(recomputed.baseFee + recomputed.weightFee - s.deliveryFee)
 										: '—'}
 								</bdi>
-							</td>
-						</tr>
-						<tr>
-							<td>عمولة تحصيل COD</td>
-							<td class="e m"><bdi>{fmt(s.codFee)}</bdi></td>
-							<td class="e m"><bdi>{recomputed ? fmt(recomputed.codFee) : '—'}</bdi></td>
-							<td class="e m"><bdi>{recomputed ? fmt(recomputed.codFee - s.codFee) : '—'}</bdi></td>
-						</tr>
-						<tr>
-							<td>أجرة الإرجاع</td>
-							<td class="e m"><bdi>{fmt(s.returnFee)}</bdi></td>
-							<td class="e m"><bdi>{recomputed ? fmt(recomputed.returnFee) : '—'}</bdi></td>
-							<td class="e m">
+							</Table.Cell>
+						</Table.Row>
+						<Table.Row>
+							<Table.Cell>عمولة تحصيل COD</Table.Cell>
+							<Table.Cell class="e m"><bdi>{fmt(s.codFee)}</bdi></Table.Cell>
+							<Table.Cell class="e m">
+								<bdi>{recomputed ? fmt(recomputed.codFee) : '—'}</bdi>
+							</Table.Cell>
+							<Table.Cell class="e m">
+								<bdi>{recomputed ? fmt(recomputed.codFee - s.codFee) : '—'}</bdi>
+							</Table.Cell>
+						</Table.Row>
+						<Table.Row>
+							<Table.Cell>أجرة الإرجاع</Table.Cell>
+							<Table.Cell class="e m"><bdi>{fmt(s.returnFee)}</bdi></Table.Cell>
+							<Table.Cell class="e m">
+								<bdi>{recomputed ? fmt(recomputed.returnFee) : '—'}</bdi>
+							</Table.Cell>
+							<Table.Cell class="e m">
 								<bdi>{recomputed ? fmt(recomputed.returnFee - s.returnFee) : '—'}</bdi>
-							</td>
-						</tr>
-					</tbody>
-					<tfoot>
-						<tr>
-							<td>إجمالي الرسوم المحتسبة</td>
-							<td class="e m"><bdi>{fmt(s.totalFee)}</bdi></td>
-							<td class="e m"><bdi>{recomputed ? fmt(recomputed.totalFee) : '—'}</bdi></td>
-							<td class="e m"><bdi>{recomputed ? fmt(diff) : '—'}</bdi></td>
-						</tr>
-					</tfoot>
-				</table>
+							</Table.Cell>
+						</Table.Row>
+					</Table.Body>
+					<Table.Footer>
+						<Table.Row>
+							<Table.Cell>إجمالي الرسوم المحتسبة</Table.Cell>
+							<Table.Cell class="e m"><bdi>{fmt(s.totalFee)}</bdi></Table.Cell>
+							<Table.Cell class="e m">
+								<bdi>{recomputed ? fmt(recomputed.totalFee) : '—'}</bdi>
+							</Table.Cell>
+							<Table.Cell class="e m"><bdi>{recomputed ? fmt(diff) : '—'}</bdi></Table.Cell>
+						</Table.Row>
+					</Table.Footer>
+				</Table.Root>
 			</div>
 		</section>
 
@@ -367,36 +381,34 @@
 						</DropdownMenu.Root>
 					{:else if to === 'failed_delivery'}
 						<div class="s-failrow">
-							<input
+							<Input
 								bind:value={reason}
 								placeholder="سبب تعذر التسليم"
 								aria-label="سبب تعذر التسليم"
 							/>
-							<button
-								class="s-btn s-f"
+							<Button
 								type="button"
 								disabled={busy || !reason.trim()}
 								onclick={() => go('failed_delivery', '', reason.trim())}
-								use:press
+								variant="outline"
+								class="s-f"
 							>
 								تسجيل تعذر التسليم
-							</button>
+							</Button>
 							{#if !reason.trim()}
 								<p class="s-why">الزر معطل حتى تكتب سبب التعذر أعلاه.</p>
 							{/if}
 						</div>
 					{:else}
-						<button
-							class="s-btn"
-							class:s-f={kindOf(to) === 'fail'}
-							class:s-danger={to === 'cancelled'}
+						<Button
+							class={[kindOf(to) === 'fail' && 's-f', to === 'cancelled' && 's-danger']}
 							type="button"
 							disabled={busy}
 							onclick={() => go(to)}
-							use:press
+							variant="outline"
 						>
 							{actionLabel(to)}
-						</button>
+						</Button>
 					{/if}
 				{/each}
 			</div>
@@ -449,7 +461,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 7px;
-		font-size:13px;
+		font-size: 13px;
 	}
 	.s-st i {
 		width: 9px;
@@ -647,7 +659,7 @@
 		unicode-bidi: isolate;
 	}
 	.s-tl .h {
-		font-size:14px;
+		font-size: 14px;
 	}
 	.s-tl .from {
 		color: var(--tx-3);
@@ -661,7 +673,7 @@
 	.s-tbl {
 		width: 100%;
 		border-collapse: collapse;
-		font-size:13px;
+		font-size: 13px;
 	}
 	.s-tbl th {
 		text-align: start;
@@ -686,7 +698,7 @@
 		display: grid;
 		grid-template-columns: 110px 1fr;
 		gap: 7px 10px;
-		font-size:13px;
+		font-size: 13px;
 		margin: 0;
 	}
 	.s-kv dt {
@@ -701,7 +713,7 @@
 		color: var(--st-fail-tx);
 	}
 	.s-cn {
-		font-size:14px;
+		font-size: 14px;
 	}
 	.s-cp {
 		font-size: 13.5px;
@@ -740,7 +752,7 @@
 		border: 1px solid var(--line-2);
 		color: var(--tx-1);
 		font: inherit;
-		font-size:13px;
+		font-size: 13px;
 		padding: 0 8px;
 	}
 	.s-failrow input:focus {
@@ -894,7 +906,7 @@
 		align-items: baseline;
 		gap: 10px;
 		padding: 10px 0 6px;
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-2);
 		border-top: 1px solid var(--line-1);
 	}

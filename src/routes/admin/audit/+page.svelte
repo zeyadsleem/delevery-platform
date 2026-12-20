@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 	import AppShell from '#lib/components/AppShell.svelte';
@@ -95,9 +99,9 @@
 						<path d="M7.2 2.6a4.6 4.6 0 100 9.2 4.6 4.6 0 000-9.2zM10.7 10.7l2.8 2.8" />
 					</svg>
 					{#if category !== 'all'}<input type="hidden" name="category" value={category} />{/if}
-					<input name="q" bind:value={q} placeholder="ابحث باسم أو كود" aria-label="بحث" />
+					<Input name="q" bind:value={q} placeholder="ابحث باسم أو كود" aria-label="بحث" />
 				</form>
-				<button class="btn" type="button" onclick={() => (filtersOpen = !filtersOpen)}>
+				<Button type="button" onclick={() => (filtersOpen = !filtersOpen)} variant="outline">
 					<svg
 						width="14"
 						height="14"
@@ -111,8 +115,8 @@
 					>
 						<path d="M2.4 3.4h11.2L9.4 8.6v4.4l-2.8-1.4V8.6z" />
 					</svg> الفلاتر
-				</button>
-				<a class="btn" href={resolve(exportHref())}>
+				</Button>
+				<Button href={resolve(exportHref())} variant="outline">
 					<svg
 						width="14"
 						height="14"
@@ -126,12 +130,12 @@
 					>
 						<path d="M8 3v7M5 7.4L8 10.4l3-3M3 12.8h10" />
 					</svg> تصدير
-				</a>
+				</Button>
 			</div>
 		</div>
 
 		{#if filtersOpen}
-			<div class="card" style="margin-bottom:12px;padding:10px 12px">
+			<Card.Root style="margin-bottom:12px;padding:10px 12px">
 				<div class="seg">
 					<a href={resolve(hrefFor('all'))}>
 						<button class={category === 'all' ? 'on' : ''}>الكل</button>
@@ -157,13 +161,13 @@
 						</button>
 					</a>
 				</div>
-			</div>
+			</Card.Root>
 		{/if}
 
 		<div class="split">
 			<div class="grid" style="gap:12px">
-				<section class="card">
-					<div class="card-hd">
+				<Card.Root>
+					<Card.Header>
 						<h3>آخر العمليات</h3>
 						<span class="sub">
 							يعرض {formatNumber(events.length)} من {formatNumber(page.filtered)} مطابقة · الإجمالي {formatNumber(
@@ -171,8 +175,8 @@
 							)}
 						</span>
 						<div class="r"></div>
-					</div>
-					<div class="card-bd">
+					</Card.Header>
+					<Card.Content>
 						{#each events as e (e.id)}
 							<a
 								class="audit-row"
@@ -182,16 +186,13 @@
 								<div style="flex:1;min-width:0">
 									<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
 										<span class="tag">{categoryLabel[e.category] ?? e.category}</span>
-										<span class="pill {pillClass[e.pill] ?? 'info'}">
+										<Badge variant="secondary" class="pill {pillClass[e.pill] ?? 'info'}">
 											{pillLabel[e.pill] ?? e.pill}
-										</span>
+										</Badge>
 										<span class="tiny muted">{relativeAge(e.createdAt)}</span>
 										<span class="code tiny" style="margin-inline-start:auto">{e.eventCode}</span>
 									</div>
-									<div
-										style="font-size:14px;margin-top:4px"
-										class:selected={selected?.id === e.id}
-									>
+									<div style="font-size:14px;margin-top:4px" class:selected={selected?.id === e.id}>
 										{e.title}
 									</div>
 									<div class="tiny muted" style="margin-top:2px">{e.actorName} · {e.actorRole}</div>
@@ -200,17 +201,17 @@
 						{:else}
 							<div class="empty">لا توجد عمليات مطابقة.</div>
 						{/each}
-					</div>
-				</section>
+					</Card.Content>
+				</Card.Root>
 			</div>
 
 			<div class="grid" style="gap:12px">
-				<section class="card">
-					<div class="card-hd">
+				<Card.Root>
+					<Card.Header>
 						<h3>تفاصيل الحدث</h3>
 						<div class="r"><span class="tag mono">{selected?.eventCode ?? '—'}</span></div>
-					</div>
-					<div class="card-bd">
+					</Card.Header>
+					<Card.Content>
 						{#if selected}
 							<div style="display:flex;flex-direction:column">
 								<div class="kv">
@@ -248,18 +249,18 @@
 						{:else}
 							<div class="empty">اختر حدثا من القائمة.</div>
 						{/if}
-					</div>
-				</section>
-				<section class="card">
-					<div class="card-hd">
+					</Card.Content>
+				</Card.Root>
+				<Card.Root>
+					<Card.Header>
 						<h3>ما الذي تغير</h3>
 						<div class="r">
 							{#if selected}<span class="tag">
 									{categoryLabel[selected.category] ?? selected.category}
 								</span>{/if}
 						</div>
-					</div>
-					<div class="card-bd">
+					</Card.Header>
+					<Card.Content>
 						{#if selected?.beforeJson || selected?.afterJson}
 							<div style="display:flex;flex-direction:column;gap:9px">
 								<div class="tiny muted">قبل</div>
@@ -280,8 +281,8 @@
 						{:else}
 							<div class="empty">لا توجد بيانات مسجّلة لهذا الحدث.</div>
 						{/if}
-					</div>
-				</section>
+					</Card.Content>
+				</Card.Root>
 			</div>
 		</div>
 	</div>

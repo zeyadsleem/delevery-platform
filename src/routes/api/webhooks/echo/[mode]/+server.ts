@@ -19,8 +19,10 @@ const handle: RequestHandler = async ({ request, params }) => {
 		return json({ error: 'unknown echo mode' }, { status: 404 });
 	}
 	const body = await request.text();
-	const timestamp = request.headers.get('x-wasl-timestamp') ?? request.headers.get('x-nour-timestamp') ?? '';
-	const signature = request.headers.get('x-wasl-signature') ?? request.headers.get('x-nour-signature') ?? '';
+	const timestamp =
+		request.headers.get('x-wasl-timestamp') ?? request.headers.get('x-nour-timestamp') ?? '';
+	const signature =
+		request.headers.get('x-wasl-signature') ?? request.headers.get('x-nour-signature') ?? '';
 	if (!timestamp || !signature) {
 		return json({ error: 'missing signature headers' }, { status: 401 });
 	}

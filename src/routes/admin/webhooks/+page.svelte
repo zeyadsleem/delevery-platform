@@ -1,4 +1,10 @@
 <script lang="ts">
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
 	import AppShell from '#lib/components/AppShell.svelte';
@@ -69,7 +75,7 @@
 				<h2>Webhooks</h2>
 			</div>
 			<div class="act">
-				<button class="btn" type="button" onclick={() => (logOpen = !logOpen)}>
+				<Button type="button" onclick={() => (logOpen = !logOpen)} variant="outline">
 					<svg
 						width="14"
 						height="14"
@@ -86,8 +92,8 @@
 						/>
 					</svg>
 					{logOpen ? 'إخفاء السجل' : 'سجل الأحداث'}
-				</button>
-				<button class="btn pri" type="button" onclick={() => (createOpen = true)}>
+				</Button>
+				<Button type="button" onclick={() => (createOpen = true)} variant="default">
 					<svg
 						width="14"
 						height="14"
@@ -101,7 +107,7 @@
 					>
 						<path d="M8 3.2v9.6M3.2 8h9.6" />
 					</svg> نقطة نهاية
-				</button>
+				</Button>
 			</div>
 		</div>
 
@@ -112,12 +118,12 @@
 		{/if}
 
 		{#if logOpen}
-			<section class="card" style="margin-bottom:12px">
-				<div class="card-hd">
+			<Card.Root style="margin-bottom:12px">
+				<Card.Header>
 					<h3>سجل الأحداث المدعومة</h3>
 					<div class="r"><span class="tag">{page.events.length}</span></div>
-				</div>
-				<div class="card-bd">
+				</Card.Header>
+				<Card.Content>
 					{#each page.events as ev (ev.key)}
 						<div class="kv">
 							<dt><span class="code">{ev.key}</span> — {ev.label}</dt>
@@ -127,23 +133,26 @@
 							</dd>
 						</div>
 					{/each}
-				</div>
-			</section>
+				</Card.Content>
+			</Card.Root>
 		{/if}
 
 		{#if endpoints.length === 0}
-			<div class="card" style="margin-bottom:12px">
-				<div class="card-bd"><div class="empty">لا توجد نقاط نهاية بعد. أضف أول ويبهوك.</div></div>
-			</div>
+			<Card.Root style="margin-bottom:12px">
+				<Card.Content>
+					<div class="empty">لا توجد نقاط نهاية بعد. أضف أول ويبهوك.</div>
+				</Card.Content>
+			</Card.Root>
 		{/if}
 
 		<div class="g3 grid" style="margin-bottom:12px">
 			{#each endpoints as ep (ep.id)}
-				<div class="card" style="padding:12px 13px">
+				<Card.Root style="padding:12px 13px">
 					<div style="display:flex;align-items:center;gap:7px">
 						<span class="b" style="font-size:14px">{ep.name}</span>
 						<span style="margin-inline-start:auto">
-							<span
+							<Badge
+								variant="secondary"
 								class="pill {ep.status === 'active'
 									? 'ok'
 									: ep.status === 'failing'
@@ -151,7 +160,7 @@
 										: 'neutral'}"
 							>
 								{ep.status === 'active' ? 'نشط' : ep.status === 'failing' ? 'فشل' : 'معطل'}
-							</span>
+							</Badge>
 						</span>
 					</div>
 					<div
@@ -182,7 +191,7 @@
 					<div style="display:flex;gap:6px;margin-top:9px">
 						<form method="POST" action="?/test" use:enhance>
 							<input type="hidden" name="id" value={ep.id} />
-							<button class="btn sm" type="submit">اختبار</button>
+							<Button type="submit" variant="outline" size="sm">اختبار</Button>
 						</form>
 						<form method="POST" action="?/status" use:enhance>
 							<input type="hidden" name="id" value={ep.id} />
@@ -191,12 +200,12 @@
 								name="status"
 								value={ep.status === 'active' ? 'disabled' : 'active'}
 							/>
-							<button class="btn sm" type="submit">
+							<Button type="submit" variant="outline" size="sm">
 								{ep.status === 'active' ? 'تعطيل' : 'تفعيل'}
-							</button>
+							</Button>
 						</form>
 					</div>
-				</div>
+				</Card.Root>
 			{/each}
 		</div>
 
@@ -229,73 +238,84 @@
 
 		<div class="split">
 			<div class="grid" style="gap:12px">
-				<section class="card">
-					<div class="card-hd">
+				<Card.Root>
+					<Card.Header>
 						<h3>آخر المحاولات</h3>
 						<span class="sub">
 							يعرض {formatNumber(deliveries.length)} من أحدث المحاولات · الإجمالي المسجل
 							{formatNumber(page.totalDeliveries)}
 						</span>
 						<div class="r"></div>
-					</div>
-					<div class="card-bd flush">
-						<table class="tbl compact">
-							<thead>
-								<tr>
-									<th style="width:60px">الوقت</th><th>الحدث</th><th class="w-code">الشحنة</th><th>
+					</Card.Header>
+					<Card.Content class="p-0">
+						<Table.Root>
+							<Table.Header>
+								<Table.Row>
+									<Table.Head style="width:60px">الوقت</Table.Head><Table.Head>
+										الحدث
+									</Table.Head><Table.Head class="w-code">الشحنة</Table.Head><Table.Head>
 										نقطة النهاية
-									</th>
-									<th class="ta-center">المدة</th><th>النتيجة</th><th>ملاحظة</th><th class="w-act"
-									></th>
-								</tr>
-							</thead>
-							<tbody>
+									</Table.Head>
+									<Table.Head class="ta-center">المدة</Table.Head><Table.Head>
+										النتيجة
+									</Table.Head><Table.Head>ملاحظة</Table.Head><Table.Head class="w-act"
+									></Table.Head>
+								</Table.Row>
+							</Table.Header>
+							<Table.Body>
 								{#each deliveries as d (d.id)}
-									<tr class:selected={selectedDelivery?.id === d.id}>
-										<td class="code">{formatTime(d.createdAt)}</td>
-										<td>{eventLabel[d.eventType] ?? d.eventType}</td>
-										<td class="code">{d.shipmentCode || '—'}</td>
-										<td>{d.endpointName}</td>
-										<td class="ta-center">{formatNumber(d.durationMs)}ms</td>
-										<td>
-											<span class="pill {statusPill[d.status] ?? 'warn'}">
+									<Table.Row class={[selectedDelivery?.id === d.id && 'selected']}>
+										<Table.Cell class="code">{formatTime(d.createdAt)}</Table.Cell>
+										<Table.Cell>{eventLabel[d.eventType] ?? d.eventType}</Table.Cell>
+										<Table.Cell class="code">{d.shipmentCode || '—'}</Table.Cell>
+										<Table.Cell>{d.endpointName}</Table.Cell>
+										<Table.Cell class="ta-center">{formatNumber(d.durationMs)}ms</Table.Cell>
+										<Table.Cell>
+											<Badge variant="secondary" class="pill {statusPill[d.status] ?? 'warn'}">
 												{statusLabel[d.status] ?? d.status}
-											</span>
-										</td>
-										<td class="muted tiny">{d.note || '—'}</td>
-										<td>
+											</Badge>
+										</Table.Cell>
+										<Table.Cell class="muted tiny">{d.note || '—'}</Table.Cell>
+										<Table.Cell>
 											<form method="POST" action="?/retry" use:enhance>
 												<input type="hidden" name="id" value={d.id} />
-												<button class="btn sm" type="submit" disabled={d.attempt >= 6}>
+												<Button type="submit" disabled={d.attempt >= 6} variant="outline" size="sm">
 													إعادة
-												</button>
+												</Button>
 											</form>
-										</td>
-									</tr>
+										</Table.Cell>
+									</Table.Row>
 								{:else}
-									<tr><td colspan="8"><div class="empty">لا توجد محاولات تسليم بعد.</div></td></tr>
+									<Table.Row>
+										<Table.Cell colspan={8}>
+											<div class="empty">لا توجد محاولات تسليم بعد.</div>
+										</Table.Cell>
+									</Table.Row>
 								{/each}
-							</tbody>
-						</table>
-					</div>
-				</section>
+							</Table.Body>
+						</Table.Root>
+					</Card.Content>
+				</Card.Root>
 			</div>
 
 			<div class="grid" style="gap:12px">
-				<section class="card">
-					<div class="card-hd">
+				<Card.Root>
+					<Card.Header>
 						<h3>جسم الطلب</h3>
 						<div class="r">
 							{#if selectedDelivery?.payload}
-								<button
-									class="btn sm"
+								<Button
 									type="button"
 									aria-label="نسخ"
 									onclick={() =>
 										navigator.clipboard?.writeText(
 											JSON.stringify(selectedDelivery.payload, null, 2)
 										)}
+									variant="outline"
+									size="sm"
 								>
+									navigator.clipboard?.writeText( JSON.stringify(selectedDelivery.payload, null, 2)
+									)} >
 									<svg
 										width="12"
 										height="12"
@@ -309,11 +329,11 @@
 									>
 										<path d="M5.6 5.6h7v7h-7zM3.4 10.4V3.4h7" />
 									</svg>
-								</button>
+								</Button>
 							{/if}
 						</div>
-					</div>
-					<div class="card-bd">
+					</Card.Header>
+					<Card.Content>
 						{#if selectedDelivery?.payload}
 							<div
 								class="mono"
@@ -324,14 +344,14 @@
 						{:else}
 							<div class="empty">لا يوجد جسم طلب لهذه المحاولة.</div>
 						{/if}
-					</div>
-				</section>
-				<section class="card">
-					<div class="card-hd">
+					</Card.Content>
+				</Card.Root>
+				<Card.Root>
+					<Card.Header>
 						<h3>إعادة المحاولة</h3>
 						<div class="r"></div>
-					</div>
-					<div class="card-bd">
+					</Card.Header>
+					<Card.Content>
 						<div style="display:flex;flex-direction:column">
 							<div class="kv">
 								<dt>الجدول</dt>
@@ -346,8 +366,8 @@
 								<dd style="margin-inline-start:auto">10 ثوان</dd>
 							</div>
 						</div>
-					</div>
-				</section>
+					</Card.Content>
+				</Card.Root>
 			</div>
 		</div>
 	</div>
@@ -368,21 +388,23 @@
 		<div class="modal" role="dialog" aria-modal="true" aria-label="نقطة نهاية جديدة">
 			<div class="modal-hd">
 				<h3>نقطة نهاية جديدة</h3>
-				<button class="btn sm" type="button" onclick={() => (createOpen = false)}>إغلاق</button>
+				<Button type="button" onclick={() => (createOpen = false)} variant="outline" size="sm">
+					إغلاق
+				</Button>
 			</div>
 			<form method="POST" action="?/create" use:enhance={closeCreate}>
 				<div class="modal-bd">
 					<div class="form-grid">
 						<div class="field full">
-							<label class="lb" for="wh-name">الاسم</label>
+							<Label for="wh-name" class="mb-1.5">الاسم</Label>
 							<div class="input">
-								<input id="wh-name" name="name" required placeholder="orders.rhma.iq" />
+								<Input id="wh-name" name="name" required placeholder="orders.rhma.iq" />
 							</div>
 						</div>
 						<div class="field full">
-							<label class="lb" for="wh-url">الرابط (https)</label>
+							<Label for="wh-url" class="mb-1.5">الرابط (https)</Label>
 							<div class="input">
-								<input
+								<Input
 									id="wh-url"
 									name="url"
 									type="url"
@@ -414,8 +436,10 @@
 					</div>
 				</div>
 				<div class="modal-ft">
-					<button class="btn" type="button" onclick={() => (createOpen = false)}>إلغاء</button>
-					<button class="btn pri" type="submit">إنشاء نقطة النهاية</button>
+					<Button type="button" onclick={() => (createOpen = false)} variant="outline">
+						إلغاء
+					</Button>
+					<Button type="submit" variant="default">إنشاء نقطة النهاية</Button>
 				</div>
 			</form>
 		</div>

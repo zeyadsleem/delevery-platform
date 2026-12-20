@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -335,24 +338,22 @@
 					</Select.Portal>
 				</Select.Root>
 
-				<button
-					class="b-btn"
+				<Button
 					type="button"
 					onclick={openPickup}
 					disabled={merchants.length === 0}
-					use:press
+					variant="outline"
 				>
 					استلام من تاجر
-				</button>
-				<button
-					class="b-btn b-a"
+				</Button>
+				<Button
 					type="button"
 					onclick={() => openHandover()}
+					variant="default"
 					disabled={couriers.length === 0}
-					use:press
 				>
 					تسليم عهدة
-				</button>
+				</Button>
 			</div>
 		</div>
 
@@ -401,13 +402,13 @@
 					<label class="b-search">
 						<SearchIcon size={12} aria-hidden="true" />
 						<span class="b-sr">بحث في شحنات الفرع</span>
-						<input bind:value={q} placeholder="رقم، تاجر، منطقة، خطوة…" autocomplete="off" />
+						<Input bind:value={q} placeholder="رقم، تاجر، منطقة، خطوة…" autocomplete="off" />
 					</label>
 					<div class="b-count">عرض <b>{shown.length}</b> من {rows.length}</div>
 				</div>
 
 				<div class="b-scroll">
-					<table class="b-table">
+					<Table.Root>
 						<colgroup>
 							<col style="width: 126px" />
 							<col style="width: 128px" />
@@ -418,13 +419,13 @@
 							<col style="width: 176px" />
 							<col style="width: 62px" />
 						</colgroup>
-						<thead>
+						<Table.Header>
 							{#each table.getHeaderGroups() as hg (hg.id)}
-								<tr>
+								<Table.Row>
 									{#each hg.headers as h (h.id)}
 										{@const sorted = h.column.getIsSorted()}
-										<th
-											class:e={END.has(h.column.id)}
+										<Table.Head
+											class={[END.has(h.column.id) && 'e']}
 											aria-sort={sorted === 'asc'
 												? 'ascending'
 												: sorted === 'desc'
@@ -449,39 +450,45 @@
 											{:else}
 												<span><FlexRender header={h} /></span>
 											{/if}
-										</th>
+										</Table.Head>
 									{/each}
-								</tr>
+								</Table.Row>
 							{/each}
-						</thead>
-						<tbody>
+						</Table.Header>
+						<Table.Body>
 							{#each table.getRowModel().rows as row, i (row.id)}
 								{@const r = row.original}
-								<tr use:enter={{ delay: Math.min(i, 12) * 0.012, y: 3 }}>
-									<td class="b-id">
+								<Table.Row>
+									<Table.Cell class="b-id">
 										<a href={resolve('/shipment/[code]', { code: r.code })}>{r.code}</a>
-									</td>
-									<td><span class="b-st b-{r.kind}"><i aria-hidden="true"></i>{r.label}</span></td>
-									<td class="b-merch">{r.merchant || '—'}</td>
-									<td class="b-area">{r.area || '—'}</td>
-									<td class="b-amt"><bdi>{money(r.cod)}</bdi></td>
-									<td class="b-age" class:hot={r.ageMin >= 24 * 60}><bdi>{age(r.ageMin)}</bdi></td>
-									<td class="b-next">{r.nextStep}</td>
-									<td class="b-act">
-										<a
-											class="b-btn b-sm"
+									</Table.Cell>
+									<Table.Cell>
+										<span class="b-st b-{r.kind}"><i aria-hidden="true"></i>{r.label}</span>
+									</Table.Cell>
+									<Table.Cell class="b-merch">{r.merchant || '—'}</Table.Cell>
+									<Table.Cell class="b-area">{r.area || '—'}</Table.Cell>
+									<Table.Cell class="b-amt"><bdi>{money(r.cod)}</bdi></Table.Cell>
+									<Table.Cell class={['b-age', r.ageMin >= 24 * 60 && 'hot']}>
+										<bdi>{age(r.ageMin)}</bdi>
+									</Table.Cell>
+									<Table.Cell class="b-next">{r.nextStep}</Table.Cell>
+									<Table.Cell class="b-act">
+										<Button
 											href={resolve('/shipment/[code]', { code: r.code })}
-											use:press
+											variant="outline"
+											size="sm"
 										>
 											فتح
-										</a>
-									</td>
-								</tr>
+										</Button>
+									</Table.Cell>
+								</Table.Row>
 							{:else}
-								<tr class="b-empty"><td colspan="8">لا توجد شحنات مطابقة.</td></tr>
+								<Table.Row class="b-empty">
+									<Table.Cell colspan={8}>لا توجد شحنات مطابقة.</Table.Cell>
+								</Table.Row>
 							{/each}
-						</tbody>
-					</table>
+						</Table.Body>
+					</Table.Root>
 				</div>
 			</section>
 
@@ -511,15 +518,15 @@
 								<span class="b-cr-amt" class:zero={c.custody <= 0}>
 									<bdi>{money(c.custody)}</bdi><span class="b-cur">ج.م</span>
 								</span>
-								<button
-									class="b-btn b-sm"
+								<Button
 									type="button"
 									disabled={c.custody <= 0 || busy}
 									onclick={() => openHandover(c.id)}
-									use:press
+									variant="outline"
+									size="sm"
 								>
 									تسليم
-								</button>
+								</Button>
 							</div>
 						</div>
 					{:else}
@@ -554,9 +561,7 @@
 							<dd><bdi>{money(board?.kpis.cash ?? 0)}</bdi></dd>
 						</div>
 					</dl>
-					<p class="b-note">
-						من دفتر القيود فقط — لا جرد نقدي فعلي.
-					</p>
+					<p class="b-note">من دفتر القيود فقط — لا جرد نقدي فعلي.</p>
 				</section>
 
 				<section class="b-block" aria-label="طلبات الاستلام من التجار">
@@ -583,22 +588,26 @@
 								{#if p.status === 'pending'}
 									<form method="POST" action="?/pickupConfirm" use:enhance={afterPickup}>
 										<input type="hidden" name="id" value={p.id} />
-										<button class="b-btn b-sm" type="submit" disabled={busy} use:press>
-											تأكيد
-										</button>
+										<Button type="submit" disabled={busy} variant="outline" size="sm">تأكيد</Button>
 									</form>
 									<form method="POST" action="?/pickupCancel" use:enhance={afterPickup}>
 										<input type="hidden" name="id" value={p.id} />
-										<button class="b-btn b-sm b-quiet" type="submit" disabled={busy} use:press>
+										<Button
+											type="submit"
+											disabled={busy}
+											variant="outline"
+											size="sm"
+											class="b-quiet"
+										>
 											إلغاء
-										</button>
+										</Button>
 									</form>
 								{:else if p.status === 'confirmed'}
 									<form method="POST" action="?/pickupComplete" use:enhance={afterPickup}>
 										<input type="hidden" name="id" value={p.id} />
-										<button class="b-btn b-sm b-a" type="submit" disabled={busy} use:press>
+										<Button type="submit" disabled={busy} variant="default" size="sm">
 											تم الاستلام
-										</button>
+										</Button>
 									</form>
 								{/if}
 							</div>
@@ -606,9 +615,9 @@
 					{:else}
 						<p class="b-none">لا توجد طلبات استلام لهذا الفرع.</p>
 					{/each}
-					<button class="b-btn b-sm b-wide" type="button" onclick={openPickup} use:press>
+					<Button type="button" onclick={openPickup} variant="outline" size="sm" class="b-wide">
 						+ طلب استلام
-					</button>
+					</Button>
 				</section>
 			</aside>
 		</div>
@@ -650,13 +659,13 @@
 					<input type="hidden" name="courierId" value={handoverCourierId} />
 
 					<label class="b-lb" for="ho-amount">المبلغ المستلم (ج.م)</label>
-					<input
+					<Input
 						id="ho-amount"
 						class="b-in"
 						name="amount"
 						type="number"
-						min="1"
-						step="1"
+						min={1}
+						step={1}
 						inputmode="numeric"
 						required
 						bind:value={handoverAmount}
@@ -668,10 +677,10 @@
 					</p>
 				</div>
 				<div class="b-dlg-f">
-					<button class="b-btn" type="button" onclick={() => (handoverOpen = false)} use:press>
+					<Button type="button" onclick={() => (handoverOpen = false)} variant="outline">
 						إلغاء
-					</button>
-					<button class="b-btn b-a" type="submit" disabled={busy} use:press>تأكيد التسليم</button>
+					</Button>
+					<Button type="submit" disabled={busy} variant="default">تأكيد التسليم</Button>
 				</div>
 			</form>
 		</Dialog.Content>
@@ -715,24 +724,24 @@
 					<div class="b-dlg-grid">
 						<div>
 							<label class="b-lb" for="pk-area">منطقة الاستلام</label>
-							<input id="pk-area" class="b-in" name="area" required placeholder="مدينة نصر" />
+							<Input id="pk-area" class="b-in" name="area" required placeholder="مدينة نصر" />
 						</div>
 						<div>
 							<label class="b-lb" for="pk-count">عدد الشحنات</label>
-							<input
+							<Input
 								id="pk-count"
 								class="b-in"
 								name="shipmentCount"
 								type="number"
-								min="1"
-								max="5000"
+								min={1}
+								max={5000}
 								value="1"
 								required
 							/>
 						</div>
 						<div>
 							<label class="b-lb" for="pk-from">من</label>
-							<input
+							<Input
 								id="pk-from"
 								class="b-in"
 								name="windowStart"
@@ -743,7 +752,7 @@
 						</div>
 						<div>
 							<label class="b-lb" for="pk-to">إلى</label>
-							<input
+							<Input
 								id="pk-to"
 								class="b-in"
 								name="windowEnd"
@@ -754,14 +763,14 @@
 						</div>
 					</div>
 					<label class="b-lb" for="pk-note">ملاحظة</label>
-					<input id="pk-note" class="b-in" name="note" placeholder="اختياري" />
+					<Input id="pk-note" class="b-in" name="note" placeholder="اختياري" />
 					<p class="b-note">الوقت بتوقيت القاهرة.</p>
 				</div>
 				<div class="b-dlg-f">
-					<button class="b-btn" type="button" onclick={() => (pickupOpen = false)} use:press>
+					<Button type="button" onclick={() => (pickupOpen = false)} variant="outline">
 						إلغاء
-					</button>
-					<button class="b-btn b-a" type="submit" disabled={busy} use:press>حفظ الطلب</button>
+					</Button>
+					<Button type="submit" disabled={busy} variant="default">حفظ الطلب</Button>
 				</div>
 			</form>
 		</Dialog.Content>
@@ -934,7 +943,7 @@
 		width: 100%;
 		justify-content: space-between;
 		height: 30px;
-		font-size:13px;
+		font-size: 13px;
 		background: var(--bg);
 	}
 	:global(.b-menu) {
@@ -944,7 +953,7 @@
 		border: 1px solid var(--line-3);
 		box-shadow: var(--shadow-pop);
 		padding: 3px 0;
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-1);
 	}
 	:global(.b-mi) {
@@ -985,7 +994,7 @@
 		border: 0;
 		outline: none;
 		font: inherit;
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-1);
 	}
 	:global(.b-sr) {
@@ -1106,7 +1115,7 @@
 	.b-id a {
 		font-family: var(--f-mono);
 		font-weight: var(--mono-weight);
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-2);
 		text-decoration: none;
 		direction: ltr;
@@ -1130,10 +1139,10 @@
 		text-align: end;
 	}
 	.b-amt {
-		font-size:13px;
+		font-size: 13px;
 	}
 	.b-age {
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-2);
 	}
 	.b-age.hot {
@@ -1153,7 +1162,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 7px;
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-2);
 	}
 	.b-st i {
@@ -1268,7 +1277,7 @@
 	.b-cr-amt {
 		margin-inline-start: auto;
 		font-family: var(--f-mono);
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-1);
 	}
 	.b-cr-amt.zero {
@@ -1302,7 +1311,7 @@
 		margin: 0;
 		font-family: var(--f-mono);
 		font-weight: var(--mono-weight);
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-1);
 	}
 	.b-kv-sum dt {
@@ -1419,7 +1428,7 @@
 		border: 1px solid var(--line-2);
 		color: var(--tx-1);
 		font: inherit;
-		font-size:13px;
+		font-size: 13px;
 		outline: none;
 	}
 	:global(.b-in:focus) {

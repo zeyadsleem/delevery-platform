@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { resolve } from '$app/paths';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { enhance } from '$app/forms';
@@ -368,15 +371,15 @@
 							{/if}
 						</div>
 					{/each}
-					<button
+					<Button
 						type="button"
-						class="ph-btn ghost"
 						style="height:40px;margin-top:9px;font-size:13px"
 						disabled={!online || replaying}
 						onclick={() => void replayQueue()}
+						variant="ghost"
 					>
 						{replaying ? 'جار الإرسال…' : online ? 'إرسال الآن' : 'بانتظار عودة الاتصال'}
-					</button>
+					</Button>
 				</div>
 			{/if}
 
@@ -433,15 +436,15 @@
 					</div>
 
 					<div style="display:flex;gap:8px">
-						<button
+						<Button
 							type="button"
-							class="ph-btn pri"
 							style="flex:1"
 							onclick={() => {
 								collected = String(currentTask.codAmount);
 								deliverOpen = !deliverOpen;
 								failOpen = false;
 							}}
+							variant="default"
 						>
 							<svg
 								width="18"
@@ -456,15 +459,15 @@
 							>
 								<path d="M3.4 8.4l3 3 6.2-6.6" />
 							</svg> تم التسليم
-						</button>
-						<button
+						</Button>
+						<Button
 							type="button"
-							class="ph-btn sec"
 							style="flex:0 0 116px"
 							onclick={() => {
 								failOpen = !failOpen;
 								deliverOpen = false;
 							}}
+							variant="outline"
 						>
 							<svg
 								width="16"
@@ -479,7 +482,7 @@
 							>
 								<path d="M4 4l8 8M12 4l-8 8" />
 							</svg> تعذر
-						</button>
+						</Button>
 					</div>
 
 					{#if deliverOpen}
@@ -501,12 +504,12 @@
 										: 'هذه الشحنة بلا مبلغ تحصيل — أكد صفرا'}
 								</span>
 								<div class="input">
-									<input
+									<Input
 										type="number"
 										name="collectedAmount"
 										bind:value={collected}
-										min="0"
-										step="1"
+										min={0}
+										step={1}
 										required
 										dir="ltr"
 										inputmode="numeric"
@@ -522,15 +525,15 @@
 							<label class="field" style="margin:0">
 								<span class="lb">ملاحظة (اختياري)</span>
 								<div class="input">
-									<input
+									<Input
 										type="text"
 										name="note"
-										maxlength="160"
+										maxlength={160}
 										placeholder="مثال: سلمت لشخص آخر في العنوان"
 									/>
 								</div>
 							</label>
-							<button type="submit" class="ph-btn pri">تأكيد التسليم والتحصيل</button>
+							<Button type="submit" variant="default">تأكيد التسليم والتحصيل</Button>
 						</form>
 					{/if}
 
@@ -549,11 +552,11 @@
 							<label class="field" style="margin:0">
 								<span class="lb">سبب تعذر التسليم</span>
 								<div class="input">
-									<input
+									<Input
 										type="text"
 										name="reason"
-										minlength="2"
-										maxlength="160"
+										minlength={2}
+										maxlength={160}
 										placeholder="مثال: العميل لا يرد / العنوان غير موجود"
 										required
 									/>
@@ -562,11 +565,11 @@
 							<div class="tiny muted">
 								يسجل السبب على الشحنة ويظهر للفرع ليقرر إعادة المحاولة أو الإرجاع.
 							</div>
-							<button type="submit" class="ph-btn sec">تأكيد تعذر التسليم</button>
+							<Button type="submit" variant="outline">تأكيد تعذر التسليم</Button>
 						</form>
 					{/if}
 
-					<a class="ph-btn ghost" href={`tel:${currentTask.recipientPhone.replace(/\s+/g, '')}`}>
+					<Button href={`tel:${currentTask.recipientPhone.replace(/\s+/g, '')}`} variant="ghost">
 						<svg
 							width="16"
 							height="16"
@@ -582,7 +585,7 @@
 								d="M5.6 2.4H3.2A1 1 0 002.2 3.5c0 5.7 4.6 10.3 10.3 10.3a1 1 0 001.1-1v-2.4l-2.6-.8-1.2 1.5a9.6 9.6 0 01-4.2-4.2L7.1 5z"
 							/>
 						</svg> اتصال بالعميل
-					</a>
+					</Button>
 				{:else}
 					<div class="ph-card hero">
 						<div style="font-size: 13.5px;color:rgba(255,255,255,.7)">المهام المسندة</div>
@@ -659,7 +662,7 @@
 									<span class="muted">—</span>
 								{/if}
 								<div style="font-size: 13.5px;margin-top:2px">
-									<span class="pill {tonePill(t.tone)}">{t.statusLabel}</span>
+									<Badge variant="secondary" class="pill {tonePill(t.tone)}">{t.statusLabel}</Badge>
 								</div>
 							</div>
 						</button>
@@ -676,9 +679,13 @@
 							<div style="padding:7px 0;border-bottom:1px solid var(--line)">
 								<div style="display:flex;align-items:center;gap:8px">
 									<span class="b" style="font-size:14px"><span class="code">{t.code}</span></span>
-									<span class="pill {tonePill(t.tone)}" style="margin-inline-start:auto">
+									<Badge
+										variant="secondary"
+										class="pill {tonePill(t.tone)}"
+										style="margin-inline-start:auto"
+									>
 										{t.statusLabel}
-									</span>
+									</Badge>
 								</div>
 								<div class="tiny muted">{t.areaName} · {t.recipientName}</div>
 								{#if t.failureReason}
@@ -746,7 +753,7 @@
 				>
 					<input type="hidden" name="lat" value={courier.lat} />
 					<input type="hidden" name="lng" value={courier.lng} />
-					<button type="button" class="ph-btn ink" onclick={locate}>
+					<Button type="button" onclick={locate} variant="default">
 						<svg
 							width="17"
 							height="17"
@@ -762,7 +769,7 @@
 								d="M8 14.5s4.5-4 4.5-7a4.5 4.5 0 10-9 0c0 3 4.5 7 4.5 7zM8 7.6a1.6 1.6 0 100-3.2 1.6 1.6 0 000 3.2z"
 							/>
 						</svg> تحديث موقعي
-					</button>
+					</Button>
 					{#if geoError}
 						<div class="banner danger" role="alert" style="margin:0">{geoError}</div>
 					{/if}
@@ -779,9 +786,13 @@
 								<div class="b" style="font-size:14px"><span class="code">{t.code}</span></div>
 								<div class="tiny muted">{t.areaName} · {t.recipientName}</div>
 							</div>
-							<span class="pill {tonePill(t.tone)}" style="margin-inline-start:auto">
+							<Badge
+								variant="secondary"
+								class="pill {tonePill(t.tone)}"
+								style="margin-inline-start:auto"
+							>
 								{t.statusLabel}
-							</span>
+							</Badge>
 						</div>
 					{:else}
 						<div class="tiny muted">لا توجد مهام حالية.</div>
@@ -832,19 +843,19 @@
 						<label class="field" style="margin:0">
 							<span class="lb">المبلغ (ج.م)</span>
 							<div class="input">
-								<input
+								<Input
 									type="number"
 									name="amount"
-									min="1"
+									min={1}
 									max={board.custody}
-									step="1"
+									step={1}
 									value={board.custody}
 									required
 									dir="ltr"
 								/>
 							</div>
 						</label>
-						<button type="submit" class="ph-btn ink">تسليم العهدة للفرع</button>
+						<Button type="submit" variant="default">تسليم العهدة للفرع</Button>
 						<div class="tiny muted" style="text-align:center">
 							الحد الأقصى: {formatNumber(board.custody)} ج.م
 						</div>
@@ -958,9 +969,9 @@
 						{/if}
 					</div>
 					{#if installPrompt && !installed}
-						<button type="button" class="ph-btn ink" style="margin-top:9px" onclick={installApp}>
+						<Button type="button" style="margin-top:9px" onclick={installApp} variant="default">
 							تثبيت التطبيق
-						</button>
+						</Button>
 					{:else if !installed}
 						<div class="tiny muted" style="margin-top:7px;line-height:1.7">
 							أو «إضافة إلى الشاشة الرئيسية» من المتصفح.
@@ -968,7 +979,7 @@
 					{/if}
 				</div>
 				<form method="POST" action="/logout">
-					<button type="submit" class="ph-btn sec">تسجيل الخروج</button>
+					<Button type="submit" variant="outline">تسجيل الخروج</Button>
 				</form>
 			{/if}
 		</div>

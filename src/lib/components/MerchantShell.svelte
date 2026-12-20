@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { onMount, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import SunIcon from '@lucide/svelte/icons/sun';
@@ -54,7 +55,7 @@
 		</div>
 		<nav class="m-tabs" aria-label="أقسام البوابة">
 			{#each tabs as t (t.key)}
-				<a href={t.href} aria-current={active === t.key ? 'page' : undefined} use:press>
+				<a href={t.href} aria-current={active === t.key ? 'page' : undefined}>
 					{t.label}
 				</a>
 			{/each}
@@ -65,24 +66,23 @@
 					المستحق <bdi class="m-mono">{formatNumber(payable)}</bdi> ج.م
 				</span>
 			{/if}
-			<button
-				class="m-btn"
+			<Button
 				type="button"
 				onclick={toggleTheme}
 				aria-pressed={theme === 'dark'}
 				aria-label={theme === 'dark' ? 'التبديل إلى المظهر النهاري' : 'التبديل إلى المظهر الليلي'}
-				use:press
+				variant="outline"
 			>
 				{#if theme === 'dark'}<SunIcon size={14} aria-hidden="true" />{:else}<MoonIcon
 						size={14}
 						aria-hidden="true"
 					/>{/if}
 				<span>{theme === 'dark' ? 'نهاري' : 'ليلي'}</span>
-			</button>
+			</Button>
 			<form method="POST" action="/logout">
-				<button class="m-btn" type="submit" aria-label="تسجيل الخروج" use:press>
+				<Button type="submit" aria-label="تسجيل الخروج" variant="outline">
 					<LogOutIcon size={14} aria-hidden="true" class="rtl-flip" />
-				</button>
+				</Button>
 			</form>
 		</div>
 	</header>
@@ -144,7 +144,8 @@
 		display: flex;
 		align-items: center;
 		padding: 0 11px;
-		font-size:14.5px; font-weight:600;
+		font-size: 14.5px;
+		font-weight: 600;
 		color: var(--tx-2);
 		text-decoration: none;
 		border-bottom: 1px solid transparent;
@@ -186,7 +187,8 @@
 		display: flex;
 		align-items: center;
 		gap: 6px;
-		min-height: 40px; border-radius: 11px;
+		min-height: 40px;
+		border-radius: 11px;
 		padding: 0 9px;
 		border: 1px solid var(--line-2);
 		background: none;

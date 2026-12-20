@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 	import AppShell from '#lib/components/AppShell.svelte';
@@ -61,7 +64,7 @@
 						<button class={days === 30 ? 'on' : ''}>30 يوم</button>
 					</a>
 				</div>
-				<button class="btn" type="button" onclick={printReport}>
+				<Button type="button" onclick={printReport} variant="outline">
 					<svg
 						width="14"
 						height="14"
@@ -76,7 +79,7 @@
 						<path d="M8 3v7M5 7.4L8 10.4l3-3M3 12.8h10" />
 					</svg>
 					طباعة
-				</button>
+				</Button>
 			</div>
 		</div>
 
@@ -160,13 +163,13 @@
 
 		<div class="split">
 			<div class="grid" style="gap:12px">
-				<section class="card">
-					<div class="card-hd">
+				<Card.Root>
+					<Card.Header>
 						<h3>الشحنات اليومية</h3>
 						<span class="sub">{formatNumber(days)} يوم</span>
 						<div class="r"></div>
-					</div>
-					<div class="card-bd">
+					</Card.Header>
+					<Card.Content>
 						<div dir="ltr" style="margin-top:2px">
 							<svg
 								viewBox="0 0 744 150"
@@ -204,60 +207,62 @@
 							<span><i style="background:var(--brand)"></i>اليوم</span>
 							<span>اليوم بلا تسجيل يظهر صفرا</span>
 						</div>
-					</div>
-				</section>
+					</Card.Content>
+				</Card.Root>
 
-				<section class="card">
-					<div class="card-hd">
+				<Card.Root>
+					<Card.Header>
 						<h3>أداء الفروع</h3>
 						<div class="r"></div>
-					</div>
-					<div class="card-bd flush">
-						<table class="tbl compact">
-							<thead>
-								<tr>
-									<th>الفرع</th>
-									<th class="ta-end">شحنات</th>
-									<th class="ta-end">تم التسليم</th>
-									<th class="ta-end">تعذر</th>
-									<th class="ta-end">المعدل</th>
-									<th class="ta-end">تحصيل COD</th>
-								</tr>
-							</thead>
-							<tbody>
+					</Card.Header>
+					<Card.Content class="p-0">
+						<Table.Root>
+							<Table.Header>
+								<Table.Row>
+									<Table.Head>الفرع</Table.Head>
+									<Table.Head class="ta-end">شحنات</Table.Head>
+									<Table.Head class="ta-end">تم التسليم</Table.Head>
+									<Table.Head class="ta-end">تعذر</Table.Head>
+									<Table.Head class="ta-end">المعدل</Table.Head>
+									<Table.Head class="ta-end">تحصيل COD</Table.Head>
+								</Table.Row>
+							</Table.Header>
+							<Table.Body>
 								{#each r.branches as b (b.id)}
-									<tr>
-										<td class="b">
+									<Table.Row>
+										<Table.Cell class="b">
 											<a href={resolve(`/admin/branch?branch=${b.id}`)}>{b.name}</a>
-										</td>
-										<td class="ta-end">{formatNumber(b.shipments)}</td>
-										<td class="ta-end">{formatNumber(b.delivered)}</td>
-										<td class="ta-end">{formatNumber(b.failed)}</td>
-										<td class="ta-end">{b.rate.toFixed(1)}%</td>
-										<td class="ta-end b">
+										</Table.Cell>
+										<Table.Cell class="ta-end">{formatNumber(b.shipments)}</Table.Cell>
+										<Table.Cell class="ta-end">{formatNumber(b.delivered)}</Table.Cell>
+										<Table.Cell class="ta-end">{formatNumber(b.failed)}</Table.Cell>
+										<Table.Cell class="ta-end">{b.rate.toFixed(1)}%</Table.Cell>
+										<Table.Cell class="ta-end b">
 											<span class="amount">
 												<bdi>{formatNumber(b.cod)}</bdi><span class="cur">ج.م</span>
 											</span>
-										</td>
-									</tr>
+										</Table.Cell>
+									</Table.Row>
 								{:else}
-									<tr>
-										<td colspan="6"><div class="empty">لا توجد بيانات فروع في هذه الفترة.</div></td>
-									</tr>
+									<Table.Row>
+										<Table.Cell colspan={6}>
+											<div class="empty">لا توجد بيانات فروع في هذه الفترة.</div>
+										</Table.Cell>
+									</Table.Row>
 								{/each}
-							</tbody>
-						</table>
-					</div>
-				</section>
+							</Table.Body>
+						</Table.Root>
+					</Card.Content>
+				</Card.Root>
 			</div>
 
 			<div class="grid" style="gap:12px">
-				<section class="card">
-					<div class="card-hd">
+				<Card.Root>
+					<Card.Header>
 						<h3>أعلى المناطق وجهة</h3>
 						<div class="r"><span class="tag">حسب الوجهة</span></div>
-					</div>
-					<div class="card-bd">
+					</Card.Header>
+					<Card.Content>
 						<div class="tiny muted" style="margin-bottom:8px">
 							النسبة من مجموع شحنات أعلى 8 مناطق في الفترة، لا من كل الشحنات.
 						</div>
@@ -278,45 +283,47 @@
 								<div class="empty">لا توجد شحنات في هذه الفترة.</div>
 							{/each}
 						</div>
-					</div>
-				</section>
+					</Card.Content>
+				</Card.Root>
 
-				<section class="card">
-					<div class="card-hd">
+				<Card.Root>
+					<Card.Header>
 						<h3>أعلى التجار</h3>
 						<div class="r"></div>
-					</div>
-					<div class="card-bd flush">
-						<table class="tbl compact">
-							<thead>
-								<tr>
-									<th>التاجر</th>
-									<th class="ta-end">شحنات</th>
-									<th class="ta-end">مستحق حاليا (كل الفترات)</th>
-									<th class="ta-end">معدل التسليم</th>
-								</tr>
-							</thead>
-							<tbody>
+					</Card.Header>
+					<Card.Content class="p-0">
+						<Table.Root>
+							<Table.Header>
+								<Table.Row>
+									<Table.Head>التاجر</Table.Head>
+									<Table.Head class="ta-end">شحنات</Table.Head>
+									<Table.Head class="ta-end">مستحق حاليا (كل الفترات)</Table.Head>
+									<Table.Head class="ta-end">معدل التسليم</Table.Head>
+								</Table.Row>
+							</Table.Header>
+							<Table.Body>
 								{#each r.merchants as m (m.id)}
-									<tr>
-										<td class="b">{m.name}</td>
-										<td class="ta-end">{formatNumber(m.shipments)}</td>
-										<td class="ta-end">
+									<Table.Row>
+										<Table.Cell class="b">{m.name}</Table.Cell>
+										<Table.Cell class="ta-end">{formatNumber(m.shipments)}</Table.Cell>
+										<Table.Cell class="ta-end">
 											<span class="amount">
 												<bdi>{formatNumber(m.payable)}</bdi><span class="cur">ج.م</span>
 											</span>
-										</td>
-										<td class="ta-end">{m.deliveryRate.toFixed(1)}%</td>
-									</tr>
+										</Table.Cell>
+										<Table.Cell class="ta-end">{m.deliveryRate.toFixed(1)}%</Table.Cell>
+									</Table.Row>
 								{:else}
-									<tr>
-										<td colspan="4"><div class="empty">لا توجد بيانات تجار.</div></td>
-									</tr>
+									<Table.Row>
+										<Table.Cell colspan={4}>
+											<div class="empty">لا توجد بيانات تجار.</div>
+										</Table.Cell>
+									</Table.Row>
 								{/each}
-							</tbody>
-						</table>
-					</div>
-				</section>
+							</Table.Body>
+						</Table.Root>
+					</Card.Content>
+				</Card.Root>
 			</div>
 		</div>
 	</div>

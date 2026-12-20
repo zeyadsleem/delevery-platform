@@ -1,5 +1,43 @@
 @import 'tailwindcss';
 @import '../lib/styles/tokens.css';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--font-sans: var(--f-ar);
+	--font-mono: var(--f-mono);
+}
 
 /* ==========================================================================
    Design system "Sand & Ink" — ported from designs/assets/app.css
@@ -3499,4 +3537,117 @@ body {
 	.kpi .val {
 		font-size: 22px;
 	}
+}
+
+/* ---------- shadcn-svelte bridge: logical sizes everywhere ----------
+   Typography 15/14/13, controls 40px (sm 36, lg 44), icons 18px,
+   card padding 20px, table rows 48px, spacing on a 4px grid. */
+.input:has(> [data-slot='input']),
+.input:has(> [data-slot='textarea']) {
+	height: auto;
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+.input > [data-slot='input'] {
+	flex: 1;
+	min-width: 0;
+}
+.input select,
+select.input {
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid var(--input);
+	border-radius: var(--radius-md);
+	background: var(--card);
+	color: var(--foreground);
+	font: inherit;
+	font-size: 15px;
+}
+.input select {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	background: transparent;
+	padding: 0;
+}
+.field .lb,
+.lb {
+	font-size: 14px;
+	font-weight: 600;
+	margin-bottom: 6px;
+}
+.seg {
+	padding: 4px;
+	gap: 4px;
+	border-radius: var(--radius-lg);
+	background: var(--muted);
+}
+.seg button {
+	min-height: 36px;
+	padding: 6px 14px;
+	font-size: 14px;
+	font-weight: 500;
+	border-radius: var(--radius-md);
+	color: var(--muted-foreground);
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.seg button.on {
+	background: var(--card);
+	color: var(--foreground);
+	font-weight: 600;
+}
+.seg button svg {
+	width: 18px;
+	height: 18px;
+}
+.modal {
+	border-radius: var(--radius-xl);
+	padding: 0;
+}
+.modal-hd {
+	padding: 20px 20px 0;
+	font-size: 18px;
+	font-weight: 700;
+}
+.modal-bd {
+	padding: 16px 20px;
+	font-size: 15px;
+}
+.modal-ft {
+	padding: 0 20px 20px;
+	display: flex;
+	gap: 8px;
+	justify-content: flex-start;
+}
+[data-slot='table'] {
+	font-size: 15px;
+}
+[data-slot='table-head'] {
+	font-size: 13px;
+	color: var(--muted-foreground);
+}
+[data-slot='card-header'] h3 {
+	font-size: 17px;
+	font-weight: 700;
+}
+[data-slot='button'] svg {
+	width: 18px;
+	height: 18px;
+}
+.login-form [data-slot='input'] {
+	border: 1px solid var(--input);
+	background: var(--card);
+}
+[data-slot='card'],
+[data-slot='card-content'] {
+	min-width: 0;
+}
+[data-slot='table-container'] {
+	max-width: 100%;
+}
+[data-slot='table'] {
+	font-size: 14px;
 }

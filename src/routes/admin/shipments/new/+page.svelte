@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
@@ -147,7 +149,7 @@
 		<div class="n-head">
 			<h2>شحنة جديدة</h2>
 			<span class="n-sub">تُسجَّل باسم فرع المنطقة، وتُطبع بوليصة الشحنة بعد الحفظ</span>
-			<a class="n-back" href={resolve('/admin/shipments')} use:press>إلى قائمة الشحنات</a>
+			<a class="n-back" href={resolve('/admin/shipments')}>إلى قائمة الشحنات</a>
 		</div>
 
 		{#if f?.error}
@@ -189,11 +191,11 @@
 				<div class="n-row">
 					<label class="n-f">
 						<span>اسم المستلم</span>
-						<input name="recipientName" bind:value={recipientName} required minlength="2" />
+						<Input name="recipientName" bind:value={recipientName} required minlength={2} />
 					</label>
 					<label class="n-f">
 						<span>الهاتف</span>
-						<input
+						<Input
 							name="recipientPhone"
 							bind:value={recipientPhone}
 							required
@@ -207,11 +209,11 @@
 
 				<label class="n-f">
 					<span>العنوان</span>
-					<input
+					<Input
 						name="recipientAddress"
 						bind:value={recipientAddress}
 						required
-						minlength="3"
+						minlength={3}
 						list="area-streets"
 						placeholder={areaId ? 'شارع أو معلم داخل المنطقة المختارة' : 'اختر المنطقة أولًا'}
 						onblur={askAboutAddress}
@@ -239,7 +241,7 @@
 				{#if addressMiss}
 					<label class="n-f n-override">
 						<span>سبب قبول العنوان كما هو</span>
-						<input
+						<Input
 							name="addressOverride"
 							bind:value={overrideReason}
 							placeholder="مثال: الشارع جديد ولم يُضف إلى قائمة المنطقة بعد"
@@ -254,22 +256,22 @@
 				<div class="n-row">
 					<label class="n-f">
 						<span>مبلغ التحصيل (ج.م)</span>
-						<input name="codAmount" bind:value={codAmount} inputmode="numeric" oninput={requote} />
+						<Input name="codAmount" bind:value={codAmount} inputmode="numeric" oninput={requote} />
 					</label>
 					<label class="n-f">
 						<span>الوزن (كجم)</span>
-						<input name="weightKg" bind:value={weightKg} inputmode="decimal" oninput={requote} />
+						<Input name="weightKg" bind:value={weightKg} inputmode="decimal" oninput={requote} />
 					</label>
 				</div>
 
 				<label class="n-f">
 					<span>مرجع التاجر</span>
-					<input name="orderRef" bind:value={orderRef} placeholder="RH-00000" dir="ltr" />
+					<Input name="orderRef" bind:value={orderRef} placeholder="RH-00000" dir="ltr" />
 				</label>
 
 				<div class="n-submit">
-					<button class="n-btn n-a" type="submit" use:press>حفظ وطباعة البوليصة</button>
-					<a class="n-btn" href={resolve('/admin/shipments')}>إلغاء</a>
+					<Button type="submit" variant="default">حفظ وطباعة البوليصة</Button>
+					<Button href={resolve('/admin/shipments')} variant="outline">إلغاء</Button>
 				</div>
 			</form>
 
@@ -341,14 +343,14 @@
 						<input type="hidden" name="addressText" value={recipientAddress} />
 						<label class="n-f">
 							<span>إضافة شارع أو معلم إلى قائمة المنطقة</span>
-							<input name="streetName" bind:value={streetName} placeholder="اسم الشارع أو المعلم" />
+							<Input name="streetName" bind:value={streetName} placeholder="اسم الشارع أو المعلم" />
 						</label>
 						<div class="n-row">
 							<select name="streetKind" bind:value={streetKind} aria-label="النوع">
 								<option value="street">شارع</option>
 								<option value="landmark">معلم</option>
 							</select>
-							<button class="n-btn" type="submit" use:press>إضافة إلى المنطقة</button>
+							<Button type="submit" variant="outline">إضافة إلى المنطقة</Button>
 						</div>
 					</form>
 				{/if}

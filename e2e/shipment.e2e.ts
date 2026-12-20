@@ -32,7 +32,7 @@ for (const theme of ['light', 'dark'] as const) {
 			await page.waitForLoadState('networkidle');
 			const before = (await page.locator('.s-st').innerText()).trim();
 			await page
-				.locator('.s-btn')
+				.locator('main main [data-slot="button"]')
 				.filter({ hasNotText: /طباعة|صفحة|اللوحة|رحلة/ })
 				.first()
 				.click();
@@ -73,7 +73,7 @@ test('shipment detail at 390px: settled, readable, and every section reachable a
 	await last.scrollIntoViewIfNeeded();
 	await page.waitForTimeout(300);
 	const box = await last.boundingBox();
-	const dock = await page.locator('.k-rail').boundingBox();
+	const dock = await page.locator('.k-bottom').boundingBox();
 	expect(box!.y + box!.height).toBeLessThanOrEqual(dock!.y);
 	await page.screenshot({ path: 'screens/shipment-390-bottom.png' });
 });

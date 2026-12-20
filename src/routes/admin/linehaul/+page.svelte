@@ -1,4 +1,10 @@
 <script lang="ts">
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 	import AppShell from '#lib/components/AppShell.svelte';
@@ -71,8 +77,8 @@
 			</div>
 			<div class="act no-print">
 				{#if lh}
-					<span class="pill {meta.tone}">{meta.label}</span>
-					<button class="btn" type="button" onclick={printManifest}>
+					<Badge variant="secondary" class="pill {meta.tone}">{meta.label}</Badge>
+					<Button type="button" onclick={printManifest} variant="outline">
 						<svg
 							width="14"
 							height="14"
@@ -87,11 +93,11 @@
 							<path d="M8 3v7M5 7.4L8 10.4l3-3M3 12.8h10" />
 						</svg>
 						طباعة البيان
-					</button>
+					</Button>
 					{#if status === 'loading'}
 						<form method="POST" action="?/depart">
 							<input type="hidden" name="linehaulId" value={lh.id} />
-							<button class="btn pri" type="submit">
+							<Button type="submit" variant="default">
 								<svg
 									width="14"
 									height="14"
@@ -106,12 +112,12 @@
 									<path d="M3.4 8.4l3 3 6.2-6.6" />
 								</svg>
 								إغلاق البيان ومغادرة
-							</button>
+							</Button>
 						</form>
 					{:else if status === 'in_transit'}
 						<form method="POST" action="?/arrive">
 							<input type="hidden" name="linehaulId" value={lh.id} />
-							<button class="btn pri" type="submit">
+							<Button type="submit" variant="default">
 								<svg
 									width="14"
 									height="14"
@@ -126,12 +132,12 @@
 									<path d="M3.4 8.4l3 3 6.2-6.6" />
 								</svg>
 								تسجيل الوصول
-							</button>
+							</Button>
 						</form>
 					{:else if status === 'arrived'}
 						<form method="POST" action="?/close">
 							<input type="hidden" name="linehaulId" value={lh.id} />
-							<button class="btn pri" type="submit">
+							<Button type="submit" variant="default">
 								<svg
 									width="14"
 									height="14"
@@ -146,7 +152,7 @@
 									<path d="M3.4 8.4l3 3 6.2-6.6" />
 								</svg>
 								إغلاق الرحلة
-							</button>
+							</Button>
 						</form>
 					{/if}
 				{/if}
@@ -165,29 +171,29 @@
 
 		<div class="no-print" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
 			{#each data.list as item (item.id)}
-				<a
-					class="btn sm"
-					class:pri={lh?.id === item.id}
+				<Button
+					variant={lh?.id === item.id ? 'default' : 'outline'}
 					href={resolve(`/admin/linehaul?id=${item.id}`)}
 					aria-current={lh?.id === item.id ? 'page' : undefined}
+					size="sm"
 				>
 					<span class="code">{item.code}</span>
 					· {item.originName.replace(/^فرع\s+/, '')} ← {item.destName.replace(/^فرع\s+/, '')}
-					<span class="pill {statusMeta[item.status]?.tone ?? 'neutral'}">
+					<Badge variant="secondary" class="pill {statusMeta[item.status]?.tone ?? 'neutral'}">
 						{statusMeta[item.status]?.label ?? item.status}
-					</span>
-				</a>
+					</Badge>
+				</Button>
 			{/each}
 			<details class="new-lh">
 				<summary class="btn sm">+ نقلة جديدة</summary>
-				<div class="card new-lh-card">
-					<div class="card-hd">
+				<Card.Root class="new-lh-card">
+					<Card.Header>
 						<h3>إنشاء نقلة</h3>
-					</div>
+					</Card.Header>
 					<form method="POST" action="?/create" class="card-bd">
 						<div class="form-grid">
 							<div class="field">
-								<label class="lb" for="lh-origin">فرع المغادرة</label>
+								<Label for="lh-origin" class="mb-1.5">فرع المغادرة</Label>
 								<div class="input">
 									<select id="lh-origin" name="originBranchId" required>
 										{#each data.branches as b (b.id)}
@@ -197,7 +203,7 @@
 								</div>
 							</div>
 							<div class="field">
-								<label class="lb" for="lh-dest">فرع الوصول</label>
+								<Label for="lh-dest" class="mb-1.5">فرع الوصول</Label>
 								<div class="input">
 									<select id="lh-dest" name="destBranchId" required>
 										{#each data.branches as b (b.id)}
@@ -207,47 +213,47 @@
 								</div>
 							</div>
 							<div class="field">
-								<label class="lb" for="lh-plate">رقم الشاحنة</label>
+								<Label for="lh-plate" class="mb-1.5">رقم الشاحنة</Label>
 								<div class="input">
-									<input id="lh-plate" name="truckPlate" required placeholder="BG-0000" />
+									<Input id="lh-plate" name="truckPlate" required placeholder="BG-0000" />
 								</div>
 							</div>
 							<div class="field">
-								<label class="lb" for="lh-make">نوع الشاحنة</label>
+								<Label for="lh-make" class="mb-1.5">نوع الشاحنة</Label>
 								<div class="input">
-									<input id="lh-make" name="truckMake" placeholder="كيا K2700" />
+									<Input id="lh-make" name="truckMake" placeholder="كيا K2700" />
 								</div>
 							</div>
 							<div class="field">
-								<label class="lb" for="lh-driver">اسم السائق</label>
+								<Label for="lh-driver" class="mb-1.5">اسم السائق</Label>
 								<div class="input">
-									<input id="lh-driver" name="driverName" required />
+									<Input id="lh-driver" name="driverName" required />
 								</div>
 							</div>
 							<div class="field">
-								<label class="lb" for="lh-seal">رقم الشمع</label>
+								<Label for="lh-seal" class="mb-1.5">رقم الشمع</Label>
 								<div class="input">
-									<input id="lh-seal" name="sealNo" placeholder="SL-00000" />
+									<Input id="lh-seal" name="sealNo" placeholder="SL-00000" />
 								</div>
 							</div>
 							<div class="field">
-								<label class="lb" for="lh-cap">السعة (شحنة)</label>
+								<Label for="lh-cap" class="mb-1.5">السعة (شحنة)</Label>
 								<div class="input">
-									<input id="lh-cap" name="capacity" type="number" min="1" value="90" />
+									<Input id="lh-cap" name="capacity" type="number" min={1} value="90" />
 								</div>
 							</div>
 							<div class="field full" style="align-items:flex-end">
-								<button class="btn pri" type="submit">إنشاء النقلة</button>
+								<Button type="submit" variant="default">إنشاء النقلة</Button>
 							</div>
 						</div>
 					</form>
-				</div>
+				</Card.Root>
 			</details>
 		</div>
 
 		{#if lh && detail}
-			<div class="card" style="margin-bottom:12px">
-				<div class="card-bd" style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px">
+			<Card.Root style="margin-bottom:12px">
+				<Card.Content style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px">
 					<div>
 						<div class="tiny muted">الشاحنة</div>
 						<div class="b" style="font-size:14px;margin-top:2px">
@@ -276,22 +282,21 @@
 							<span class="code">{lh.sealNo}</span>
 						</div>
 					</div>
-				</div>
-			</div>
+				</Card.Content>
+			</Card.Root>
 
 			<div class="split">
 				<div class="grid" style="gap:12px">
-					<section class="card">
-						<div class="card-hd">
+					<Card.Root>
+						<Card.Header>
 							<h3>بيان الشحنات</h3>
 							<span class="sub">{formatNumber(loadedCount)} من {formatNumber(shipmentCount)}</span>
 							<div class="r">
 								{#if status === 'loading'}
 									<form method="POST" action="?/scan" class="scan-form no-print">
 										<input type="hidden" name="linehaulId" value={lh.id} />
-										<input
+										<Input
 											name="code"
-											class="input"
 											placeholder="امسح الباركود أو اكتب الكود…"
 											aria-label="مسح الباركود"
 											required
@@ -336,12 +341,12 @@
 									</span>
 								{/if}
 							</div>
-						</div>
-						<div class="card-bd flush">
-							<table class="tbl compact">
-								<thead>
-									<tr>
-										<th style="width:34px">
+						</Card.Header>
+						<Card.Content class="p-0">
+							<Table.Root>
+								<Table.Header>
+									<Table.Row>
+										<Table.Head style="width:34px">
 											<input
 												type="checkbox"
 												checked={loadedCount > 0 && loadedCount === shipmentCount}
@@ -349,20 +354,22 @@
 												aria-label="حالة التحميل"
 												style="accent-color:var(--primary)"
 											/>
-										</th>
-										<th class="w-code">الكود</th>
-										<th>التاجر</th>
-										<th>الوجهة</th>
-										<th class="ta-end">تحصيل</th>
-										<th class="ta-end">الوزن</th>
-										<th class="ta-center">مشحون</th>
-										{#if status === 'loading'}<th class="ta-center no-print">حذف</th>{/if}
-									</tr>
-								</thead>
-								<tbody>
+										</Table.Head>
+										<Table.Head class="w-code">الكود</Table.Head>
+										<Table.Head>التاجر</Table.Head>
+										<Table.Head>الوجهة</Table.Head>
+										<Table.Head class="ta-end">تحصيل</Table.Head>
+										<Table.Head class="ta-end">الوزن</Table.Head>
+										<Table.Head class="ta-center">مشحون</Table.Head>
+										{#if status === 'loading'}<Table.Head class="ta-center no-print">
+												حذف
+											</Table.Head>{/if}
+									</Table.Row>
+								</Table.Header>
+								<Table.Body>
 									{#each items as item (item.shipmentId)}
-										<tr>
-											<td>
+										<Table.Row>
+											<Table.Cell>
 												{#if status === 'loading'}
 													<form method="POST" action="?/load">
 														<input type="hidden" name="linehaulId" value={lh.id} />
@@ -386,29 +393,29 @@
 														style="accent-color:var(--primary)"
 													/>
 												{/if}
-											</td>
-											<td>
+											</Table.Cell>
+											<Table.Cell>
 												<a class="code" href={resolve('/shipment/[code]', { code: item.code })}>
 													{item.code}
 												</a>
-											</td>
-											<td>{item.merchantName}</td>
-											<td class="muted">{item.destLabel}</td>
-											<td class="ta-end">
+											</Table.Cell>
+											<Table.Cell>{item.merchantName}</Table.Cell>
+											<Table.Cell class="muted">{item.destLabel}</Table.Cell>
+											<Table.Cell class="ta-end">
 												<span class="amount">
 													<bdi>{formatNumber(item.codAmount)}</bdi><span class="cur">ج.م</span>
 												</span>
-											</td>
-											<td class="ta-end">{kg(item.weightGrams)} كجم</td>
-											<td class="ta-center">
+											</Table.Cell>
+											<Table.Cell class="ta-end">{kg(item.weightGrams)} كجم</Table.Cell>
+											<Table.Cell class="ta-center">
 												{#if item.loaded}
-													<span class="pill ok">تم</span>
+													<Badge variant="secondary" class="pill ok">تم</Badge>
 												{:else}
-													<span class="pill warn">معلق</span>
+													<Badge variant="secondary" class="pill warn">معلق</Badge>
 												{/if}
-											</td>
+											</Table.Cell>
 											{#if status === 'loading'}
-												<td class="ta-center no-print">
+												<Table.Cell class="ta-center no-print">
 													<form method="POST" action="?/remove">
 														<input type="hidden" name="linehaulId" value={lh.id} />
 														<input type="hidden" name="shipmentId" value={item.shipmentId} />
@@ -421,48 +428,48 @@
 															×
 														</button>
 													</form>
-												</td>
+												</Table.Cell>
 											{/if}
-										</tr>
+										</Table.Row>
 									{:else}
-										<tr>
-											<td colspan={status === 'loading' ? 8 : 7}>
+										<Table.Row>
+											<Table.Cell colspan={status === 'loading' ? 8 : 7}>
 												<div class="empty">البيان فارغ — أضف شحنات من القائمة أدناه.</div>
-											</td>
-										</tr>
+											</Table.Cell>
+										</Table.Row>
 									{/each}
-								</tbody>
-							</table>
-						</div>
-					</section>
+								</Table.Body>
+							</Table.Root>
+						</Card.Content>
+					</Card.Root>
 
 					{#if status === 'loading'}
-						<section class="card no-print">
-							<div class="card-hd">
+						<Card.Root class="no-print">
+							<Card.Header>
 								<h3>شحنات جاهزة للإضافة</h3>
 								<span class="sub">
 									{formatNumber(data.available.length)} شحنة على مسار {originCity} ← {destCity}
 								</span>
-							</div>
+							</Card.Header>
 							{#if data.available.length}}
 								<form method="POST" action="?/add">
 									<input type="hidden" name="linehaulId" value={lh.id} />
-									<div class="card-bd flush">
-										<table class="tbl compact">
-											<thead>
-												<tr>
-													<th style="width:34px"></th>
-													<th class="w-code">الكود</th>
-													<th>التاجر</th>
-													<th>الوجهة</th>
-													<th class="ta-end">تحصيل</th>
-													<th class="ta-end">الوزن</th>
-												</tr>
-											</thead>
-											<tbody>
+									<Card.Content class="p-0">
+										<Table.Root>
+											<Table.Header>
+												<Table.Row>
+													<Table.Head style="width:34px"></Table.Head>
+													<Table.Head class="w-code">الكود</Table.Head>
+													<Table.Head>التاجر</Table.Head>
+													<Table.Head>الوجهة</Table.Head>
+													<Table.Head class="ta-end">تحصيل</Table.Head>
+													<Table.Head class="ta-end">الوزن</Table.Head>
+												</Table.Row>
+											</Table.Header>
+											<Table.Body>
 												{#each data.available as item (item.shipmentId)}
-													<tr>
-														<td>
+													<Table.Row>
+														<Table.Cell>
 															<input
 																type="checkbox"
 																name="shipmentIds"
@@ -470,52 +477,52 @@
 																aria-label={`إضافة ${item.code}`}
 																style="accent-color:var(--primary)"
 															/>
-														</td>
-														<td>
+														</Table.Cell>
+														<Table.Cell>
 															<a
 																class="code"
 																href={resolve('/shipment/[code]', { code: item.code })}
 															>
 																{item.code}
 															</a>
-														</td>
-														<td>{item.merchantName}</td>
-														<td class="muted">{item.destLabel}</td>
-														<td class="ta-end">
+														</Table.Cell>
+														<Table.Cell>{item.merchantName}</Table.Cell>
+														<Table.Cell class="muted">{item.destLabel}</Table.Cell>
+														<Table.Cell class="ta-end">
 															<span class="amount">
 																<bdi>{formatNumber(item.codAmount)}</bdi><span class="cur">
 																	ج.م
 																</span>
 															</span>
-														</td>
-														<td class="ta-end">{kg(item.weightGrams)} كجم</td>
-													</tr>
+														</Table.Cell>
+														<Table.Cell class="ta-end">{kg(item.weightGrams)} كجم</Table.Cell>
+													</Table.Row>
 												{/each}
-											</tbody>
-										</table>
-									</div>
+											</Table.Body>
+										</Table.Root>
+									</Card.Content>
 									<div class="card-foot">
-										<button class="btn pri" type="submit">إضافة المحدد إلى البيان</button>
+										<Button type="submit" variant="default">إضافة المحدد إلى البيان</Button>
 									</div>
 								</form>
 							{:else}
-								<div class="card-bd">
+								<Card.Content>
 									<div class="empty">
 										لا توجد شحنات جاهزة على مسار {originCity} ← {destCity} حاليا.
 									</div>
-								</div>
+								</Card.Content>
 							{/if}
-						</section>
+						</Card.Root>
 					{/if}
 				</div>
 
 				<div class="grid" style="gap:12px">
-					<section class="card">
-						<div class="card-hd">
+					<Card.Root>
+						<Card.Header>
 							<h3>إجماليات الرحلة</h3>
 							<div class="r"><span class="tag">{lh.code}</span></div>
-						</div>
-						<div class="card-bd">
+						</Card.Header>
+						<Card.Content>
 							<div style="display:flex;flex-direction:column">
 								<div class="kv">
 									<dt>عدد الشحنات</dt>
@@ -546,15 +553,15 @@
 									</dd>
 								</div>
 							</div>
-						</div>
-					</section>
+						</Card.Content>
+					</Card.Root>
 
-					<section class="card">
-						<div class="card-hd">
+					<Card.Root>
+						<Card.Header>
 							<h3>مسار الرحلة</h3>
 							<div class="r"></div>
-						</div>
-						<div class="card-bd">
+						</Card.Header>
+						<Card.Content>
 							<ul class="tl">
 								{#each events as ev (ev.id)}
 									<li>
@@ -624,15 +631,15 @@
 									</li>
 								{/each}
 							</ul>
-						</div>
-					</section>
+						</Card.Content>
+					</Card.Root>
 
-					<section class="card">
-						<div class="card-hd">
+					<Card.Root>
+						<Card.Header>
 							<h3>تسليم واستلام</h3>
 							<div class="r"></div>
-						</div>
-						<div class="card-bd">
+						</Card.Header>
+						<Card.Content>
 							<div style="display:flex;gap:10px">
 								<div style="flex:1">
 									<div class="tiny muted">من سلم</div>
@@ -649,16 +656,16 @@
 									</div>
 								</div>
 							</div>
-						</div>
-					</section>
+						</Card.Content>
+					</Card.Root>
 				</div>
 			</div>
 		{:else}
-			<div class="card">
-				<div class="card-bd">
+			<Card.Root>
+				<Card.Content>
 					<div class="empty">لا توجد رحلة محددة. أنشئ نقلة جديدة من الزر أعلاه.</div>
-				</div>
-			</div>
+				</Card.Content>
+			</Card.Root>
 		{/if}
 	</div>
 	<div

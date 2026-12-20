@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 test.use({ viewport: { width: 1440, height: 1000 } });
 
-const rows = (page: Page) => page.locator('.b-table tbody tr');
+const rows = (page: Page) => page.locator('[data-slot="table"] tbody tr');
 const money = (t: string) => Number(t.replace(/[^\d]/g, '') || 0);
 
 async function ready(page: Page) {
@@ -94,7 +94,7 @@ test('branch console, dark: a handover writes to the ledger and drops the custod
 
 	const row = page
 		.locator('.b-cr')
-		.filter({ has: page.locator('button.b-btn:not([disabled])') })
+		.filter({ has: page.locator('button[data-slot="button"]:not([disabled])') })
 		.first();
 	await expect(row).toBeVisible();
 	const name = (await row.locator('.b-cr-n').innerText()).trim();
@@ -177,7 +177,7 @@ test('branch console at 390px: no sideways scroll and the last block clears the 
 		window.scrollTo(0, document.body.scrollHeight);
 	});
 	await page.waitForTimeout(400);
-	const dock = await page.locator('.k-rail').boundingBox();
+	const dock = await page.locator('.k-bottom').boundingBox();
 	const box = await last.boundingBox();
 	expect(box).not.toBeNull();
 	expect(dock).not.toBeNull();

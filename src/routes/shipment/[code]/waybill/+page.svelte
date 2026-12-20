@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -24,8 +25,10 @@
 
 <div class="w-screen">
 	<div class="w-bar noprint">
-		<a class="w-btn" href={resolve('/shipment/[code]', { code: s.code })} use:press>رجوع للشحنة</a>
-		<button class="w-btn w-a" type="button" onclick={() => window.print()} use:press>طباعة</button>
+		<Button href={resolve('/shipment/[code]', { code: s.code })} variant="outline">
+			رجوع للشحنة
+		</Button>
+		<Button type="button" onclick={() => window.print()} variant="default">طباعة</Button>
 	</div>
 
 	<article class="w-sheet" aria-label="بوليصة الشحن">
@@ -172,7 +175,7 @@
 	}
 	.w-mut {
 		color: var(--tx-3);
-		font-size:13px;
+		font-size: 13px;
 	}
 	.w-mono {
 		font-family: var(--f-mono);
@@ -186,7 +189,7 @@
 		align-items: center;
 		padding: 14px 0;
 		border-bottom: 1px solid var(--line-2);
-		font-size:13px;
+		font-size: 13px;
 	}
 	.w-cod b {
 		font-size: 28px;
@@ -203,7 +206,7 @@
 		grid-template-columns: 90px 1fr;
 		gap: 6px 10px;
 		margin: 0;
-		font-size:13px;
+		font-size: 13px;
 		align-content: start;
 	}
 	.w-foot dt {

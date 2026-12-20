@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	/* Every href on this page is resolve('/admin/shipments') plus a query string built by qs();
 	   the rule cannot see through the template expression, so it is disabled for the file rather
 	   than for six separate lines. */
@@ -45,8 +48,8 @@
 				بالعمر
 			</span>
 			<div class="s-acts">
-				<a class="s-btn" href={resolve('/admin/shipments/new')} use:press>شحنة جديدة</a>
-				<a class="s-back" href={resolve('/admin/dispatch')} use:press>العودة إلى لوحة التوزيع</a>
+				<Button href={resolve('/admin/shipments/new')} variant="outline">شحنة جديدة</Button>
+				<a class="s-back" href={resolve('/admin/dispatch')}>العودة إلى لوحة التوزيع</a>
 			</div>
 		</div>
 
@@ -65,16 +68,16 @@
 			{/each}
 			<form class="s-vsave" method="POST" action="?/saveView" use:enhance>
 				<input type="hidden" name="query" value={qs({ page: 1 })} />
-				<input
+				<Input
 					type="text"
 					name="name"
 					placeholder="اسم العرض لهذه التصفية"
 					aria-label="اسم العرض المحفوظ"
 					required
-					minlength="2"
-					maxlength="40"
+					minlength={2}
+					maxlength={40}
 				/>
-				<button class="s-btn s-sm" type="submit" use:press>حفظ</button>
+				<Button type="submit" variant="outline" size="sm">حفظ</Button>
 			</form>
 		</div>
 
@@ -100,14 +103,14 @@
 			<form class="s-search" method="GET" action={resolve('/admin/shipments')}>
 				{#if data.branch}<input type="hidden" name="branch" value={data.branch} />{/if}
 				{#if data.closed}<input type="hidden" name="closed" value="1" />{/if}
-				<input
+				<Input
 					type="search"
 					name="q"
 					value={data.q}
 					placeholder="رقم، مستلم، هاتف، مرجع التاجر"
 					aria-label="بحث في الشحنات"
 				/>
-				<button class="s-btn" type="submit" use:press>بحث</button>
+				<Button type="submit" variant="outline">بحث</Button>
 			</form>
 			<a
 				class="s-chip s-toggle"
@@ -119,54 +122,63 @@
 		</div>
 
 		<div class="s-tablewrap">
-			<table class="s-table">
-				<thead>
-					<tr>
-						<th class="s-id">رقم الشحنة</th>
-						<th>الحالة</th>
-						<th>المندوب</th>
-						<th class="s-area">المنطقة</th>
-						<th class="s-merchant">التاجر</th>
-						<th class="s-num s-amt">عند التسليم</th>
-						<th class="s-num">العمر</th>
-						<th class="s-open">فتح</th>
-					</tr>
-				</thead>
-				<tbody>
+			<Table.Root>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head class="s-id">رقم الشحنة</Table.Head>
+						<Table.Head>الحالة</Table.Head>
+						<Table.Head>المندوب</Table.Head>
+						<Table.Head class="s-area">المنطقة</Table.Head>
+						<Table.Head class="s-merchant">التاجر</Table.Head>
+						<Table.Head class="s-num s-amt">عند التسليم</Table.Head>
+						<Table.Head class="s-num">العمر</Table.Head>
+						<Table.Head class="s-open">فتح</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
 					{#each list.rows as r, i (r.id)}
-						<tr use:enter={{ delay: Math.min(i, 12) * 0.012, y: 3 }}>
-							<td class="s-id">
+						<Table.Row>
+							<Table.Cell class="s-id">
 								<a href={resolve('/shipment/[code]', { code: r.code })}>{r.code}</a>
-							</td>
-							<td>
+							</Table.Cell>
+							<Table.Cell>
 								<span class="s-stage s-t-{r.tone}"><i aria-hidden="true"></i>{r.statusLabel}</span>
-							</td>
-							<td class="s-who" class:none={!r.courierName}>{r.courierName || '— غير مسند'}</td>
-							<td class="s-area">{r.areaName || '—'}</td>
-							<td class="s-merchant">{r.merchantName || '—'}</td>
-							<td class="s-amt"><bdi>{formatMoney(r.codAmount)}</bdi></td>
-							<td class="s-age"><bdi>{age(Math.floor(r.ageMs / 60_000))}</bdi></td>
-							<td class="s-open">
-								<a class="s-btn s-sm" href={resolve('/shipment/[code]', { code: r.code })}>فتح</a>
-							</td>
-						</tr>
+							</Table.Cell>
+							<Table.Cell class={['s-who', !r.courierName && 'none']}>
+								{r.courierName || '— غير مسند'}
+							</Table.Cell>
+							<Table.Cell class="s-area">{r.areaName || '—'}</Table.Cell>
+							<Table.Cell class="s-merchant">{r.merchantName || '—'}</Table.Cell>
+							<Table.Cell class="s-amt"><bdi>{formatMoney(r.codAmount)}</bdi></Table.Cell>
+							<Table.Cell class="s-age"><bdi>{age(Math.floor(r.ageMs / 60_000))}</bdi></Table.Cell>
+							<Table.Cell class="s-open">
+								<Button
+									href={resolve('/shipment/[code]', { code: r.code })}
+									variant="outline"
+									size="sm"
+								>
+									فتح
+								</Button>
+							</Table.Cell>
+						</Table.Row>
 					{:else}
-						<tr>
-							<td colspan="8" class="s-empty">
+						<Table.Row>
+							<Table.Cell colspan={8} class="s-empty">
 								لا توجد شحنات مطابقة بين المفتوحة.
 								{#if !data.closed}
-									<a
-										class="s-btn s-sm"
+									<Button
 										href={`${resolve('/admin/shipments')}${qs({ closed: true, page: 1 })}`}
+										variant="outline"
+										size="sm"
 									>
 										ابحث في المغلقة أيضا
-									</a>
+									</Button>
 								{/if}
-							</td>
-						</tr>
+							</Table.Cell>
+						</Table.Row>
 					{/each}
-				</tbody>
-			</table>
+				</Table.Body>
+			</Table.Root>
 		</div>
 
 		<div class="s-foot">
@@ -178,27 +190,27 @@
 			{#if pages > 1}
 				<span class="s-pager">
 					{#if list.page > 1}
-						<a
-							class="s-btn s-sm"
+						<Button
 							href={`${resolve('/admin/shipments')}${qs({ page: list.page - 1 })}`}
+							variant="outline"
+							size="sm"
 						>
 							السابق
-						</a>
+						</Button>
 					{/if}
 					<span class="s-page-n">{formatNumber(list.page)} من {formatNumber(pages)}</span>
 					{#if list.page < pages}
-						<a
-							class="s-btn s-sm"
+						<Button
 							href={`${resolve('/admin/shipments')}${qs({ page: list.page + 1 })}`}
+							variant="outline"
+							size="sm"
 						>
 							التالي
-						</a>
+						</Button>
 					{/if}
 				</span>
 			{/if}
-			<span class="s-hint">
-				الأقدم أولًا
-			</span>
+			<span class="s-hint"> الأقدم أولًا </span>
 		</div>
 	</div>
 </AppShell>
@@ -422,7 +434,7 @@
 	}
 	.s-id a {
 		font-family: var(--f-mono);
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-2);
 		text-decoration: none;
 		direction: ltr;

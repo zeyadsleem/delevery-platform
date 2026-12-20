@@ -59,7 +59,7 @@ for (const theme of ['light', 'dark'] as const) {
 		await page.waitForURL(/branch=/);
 
 		// theme toggle flips and persists
-		await page.getByRole('button', { name: /التبديل إلى/ }).click();
+		await page.getByRole('button', { name: /المظهر/ }).click();
 		await expect(page.locator('html')).toHaveAttribute(
 			'data-theme',
 			theme === 'dark' ? 'light' : 'dark'
@@ -95,7 +95,7 @@ test('the theme choice survives a reload', async ({ page }) => {
 	await page.goto('/admin/dispatch');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 	await page.waitForLoadState('networkidle');
-	await page.getByRole('button', { name: /التبديل إلى/ }).click();
+	await page.getByRole('button', { name: /المظهر/ }).click();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 	await page.reload();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -115,7 +115,7 @@ test.describe('phone layout, 390px', () => {
 				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 			);
 			expect(overflow).toBeLessThanOrEqual(0);
-			const rail = await page.locator('nav.k-rail, .k-rail').first().boundingBox();
+			const rail = await page.locator('nav.k-bottom').first().boundingBox();
 			expect(rail!.y).toBeGreaterThan(700);
 			await page.screenshot({ path: `screens/console-390-${theme}.png` });
 			// interactions at 390: chip, palette, assign menu

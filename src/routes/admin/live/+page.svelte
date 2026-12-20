@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
@@ -479,10 +480,10 @@
 					</ToggleGroup.Item>
 					<ToggleGroup.Item value="available" class="m-chip">متاح</ToggleGroup.Item>
 				</ToggleGroup.Root>
-				<button class="m-btn" type="button" onclick={refresh} disabled={refreshing} use:press>
+				<Button type="button" onclick={refresh} disabled={refreshing} variant="outline">
 					تحديث
-				</button>
-				<a class="m-btn" href={resolve('/admin/dispatch')} use:press>لوحة التوزيع</a>
+				</Button>
+				<Button href={resolve('/admin/dispatch')} variant="outline">لوحة التوزيع</Button>
 			</div>
 		</div>
 
@@ -529,7 +530,6 @@
 								onclick={() => (openCluster = openCluster === cl.key ? null : cl.key)}
 								title={cl.list.map((c) => c.name).join(' · ')}
 								aria-label={`${cl.list.length} مناديب في هذا الموقع، اعرضهم`}
-								use:press
 							>
 								<span class="m-dot" aria-hidden="true"></span>
 								<span class="m-cap">{formatNumber(cl.list.length)}</span>
@@ -577,7 +577,6 @@
 							onclick={zoomOut}
 							disabled={zoom === 0}
 							aria-label="تصغير"
-							use:press
 						>
 							−
 						</button>
@@ -587,7 +586,6 @@
 							onclick={() => zoomIn()}
 							disabled={zoom === ZOOMS.length - 1}
 							aria-label="تكبير"
-							use:press
 						>
 							+
 						</button>
@@ -618,12 +616,7 @@
 					<span class="m-mono">{formatMoney(regionCustody)} ج.م</span>
 				</div>
 				{#each inRegion as c, i (c.id)}
-					<div
-						class="m-cr"
-						class:on={focused === c.id}
-						data-courier={c.code}
-						use:enter={{ delay: Math.min(i, 10) * 0.015, y: 3 }}
-					>
+					<div class="m-cr" class:on={focused === c.id} data-courier={c.code}>
 						<div class="m-cr-t">
 							<span class="m-cr-n">{c.name}</span>
 							<span class="m-st m-{c.gps}">
@@ -688,7 +681,7 @@
 					<span class="m-n">يعرض {formatNumber(oldestRows.length)}</span>
 				</div>
 				{#each oldestRows as s (s.id)}
-					<a class="m-old" href={resolve('/shipment/[code]', { code: s.code })} use:press>
+					<a class="m-old" href={resolve('/shipment/[code]', { code: s.code })}>
 						<span class="m-mono">{s.code}</span>
 						<span class="m-old-area">{s.areaName || '—'}</span>
 						<span class="m-old-courier">{s.courierName}</span>
@@ -1135,7 +1128,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-2);
 	}
 	.m-st i {

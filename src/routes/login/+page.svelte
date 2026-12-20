@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { applyAction, type ActionResult, type SubmitFunction } from '$app/forms';
@@ -13,7 +16,7 @@
 	let email = $state(challenge?.email ?? '');
 	let password = $state('');
 	let showPassword = $state(false);
-	let next = $state(page.url.searchParams.get('next') ?? '');
+	let next = $state(untrack(() => page.url.searchParams.get('next') ?? ''));
 	let digits = $state(['', '', '', '', '', '']);
 	let devCode = $state(challenge?.code ?? '');
 	let expiresAt = $state(challenge?.expiresAt ?? 0);
@@ -21,7 +24,7 @@
 	let submitting = $state(false);
 	let resending = $state(false);
 	let nowMs = $state(Date.now());
-	let codeInputs: HTMLInputElement[] = $state([]);
+	let codeInputs: (HTMLInputElement | null)[] = $state([null, null, null, null, null, null]);
 
 	const code = $derived(digits.join(''));
 	const remaining = $derived(
@@ -193,15 +196,19 @@
 
 			{#if step === 'credentials'}
 				<form method="POST" action="?/demo" style="margin-bottom:14px">
-					<button class="btn pri lg block" type="submit">جرّب المنصة بضغطة واحدة</button>
+					<Button type="submit" variant="default" size="lg" class="w-full">
+						جرّب المنصة بضغطة واحدة
+					</Button>
 				</form>
-				<div style="text-align:center;color:var(--ink-500);font-size:13px;margin-bottom:14px">أو ادخل بحسابك</div>
+				<div style="text-align:center;color:var(--ink-500);font-size:13px;margin-bottom:14px">
+					أو ادخل بحسابك
+				</div>
 				<form method="POST" action="?/credentials" use:enhance={enhanceCredentials}>
 					<input type="hidden" name="next" value={next} />
 					<div class="field">
-						<label class="lb" for="login-email">البريد الإلكتروني</label>
+						<Label for="login-email" class="mb-1.5">البريد الإلكتروني</Label>
 						<div class="input focus">
-							<input
+							<Input
 								id="login-email"
 								name="email"
 								type="email"
@@ -227,9 +234,9 @@
 						</div>
 					</div>
 					<div class="field">
-						<label class="lb" for="login-password">كلمة المرور</label>
+						<Label for="login-password" class="mb-1.5">كلمة المرور</Label>
 						<div class="input">
-							<input
+							<Input
 								id="login-password"
 								name="password"
 								type={showPassword ? 'text' : 'password'}
@@ -271,13 +278,11 @@
 							checked
 							style="accent-color:var(--primary);width:18px;height:18px"
 						/>
-						<label for="remember" style="font-size:14px;color:var(--ink-600)">
-							تذكّرني
-						</label>
+						<label for="remember" style="font-size:14px;color:var(--ink-600)"> تذكّرني </label>
 					</div>
-					<button class="btn pri lg block" type="submit" disabled={submitting}>
+					<Button type="submit" disabled={submitting} variant="default" size="lg" class="w-full">
 						{submitting ? 'قيد التحقق…' : 'دخول'}
-					</button>
+					</Button>
 				</form>
 				<div style="display:flex;justify-content:space-between;margin-top:12px;font-size:13.5px">
 					<a
@@ -308,16 +313,15 @@
 						</div>
 					</div>
 					<div class="field">
-						<label class="lb" for="otp-0">رمز التحقق</label>
+						<Label for="otp-0" class="mb-1.5">رمز التحقق</Label>
 						<div class="otp-row" onpaste={onPaste}>
 							{#each digits as digit, i (i)}
-								<input
-									bind:this={codeInputs[i]}
+								<Input
+									bind:ref={codeInputs[i]}
 									id={i === 0 ? 'otp-0' : `otp-${i}`}
-									class="input"
 									style="width:44px;justify-content:center;text-align:center;font-variant-numeric:tabular-nums;padding:0"
 									inputmode="numeric"
-									maxlength="1"
+									maxlength={1}
 									autocomplete={i === 0 ? 'one-time-code' : 'off'}
 									aria-label={`الرقم ${i + 1} من رمز التحقق`}
 									value={digit}
@@ -341,23 +345,33 @@
 							</div>
 						{/if}
 					</div>
-					<button class="btn pri lg block" type="submit" disabled={submitting || expired}>
+					<Button
+						type="submit"
+						disabled={submitting || expired}
+						variant="default"
+						size="lg"
+						class="w-full"
+					>
 						{submitting ? 'قيد التحقق…' : 'تأكيد الدخول'}
-					</button>
+					</Button>
 				</form>
 				<form method="POST" action="?/resend" use:enhance={enhanceResend} style="margin-top:10px">
 					<input type="hidden" name="email" value={email} />
 					<input type="hidden" name="next" value={next} />
-					<button class="btn lg block" type="submit" disabled={resending}>
+					<Button type="submit" disabled={resending} variant="outline" size="lg" class="w-full">
 						{resending ? 'قيد الإرسال…' : 'إرسال رمز جديد'}
-					</button>
+					</Button>
 				</form>
 			{/if}
-
 		</div>
 	</div>
 	<div class="login-art" aria-hidden="true">
-		<svg class="login-map" viewBox="0 0 800 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+		<svg
+			class="login-map"
+			viewBox="0 0 800 560"
+			preserveAspectRatio="xMidYMid slice"
+			aria-hidden="true"
+		>
 			<defs>
 				<radialGradient id="hubGlow" cx="50%" cy="50%" r="50%">
 					<stop offset="0%" stop-color="#df9a2e" stop-opacity=".35" />
@@ -366,10 +380,34 @@
 			</defs>
 			<!-- city blocks -->
 			<g fill="rgba(255,255,255,.045)">
-				<rect x="40" y="40" width="150" height="100" rx="10" /><rect x="230" y="30" width="120" height="80" rx="10" />
-				<rect x="560" y="50" width="180" height="110" rx="10" /><rect x="60" y="330" width="170" height="120" rx="10" />
-				<rect x="590" y="350" width="160" height="130" rx="10" /><rect x="300" y="420" width="190" height="100" rx="10" />
-				<rect x="420" y="180" width="110" height="80" rx="10" /><rect x="90" y="190" width="110" height="80" rx="10" />
+				<rect x="40" y="40" width="150" height="100" rx="10" /><rect
+					x="230"
+					y="30"
+					width="120"
+					height="80"
+					rx="10"
+				/>
+				<rect x="560" y="50" width="180" height="110" rx="10" /><rect
+					x="60"
+					y="330"
+					width="170"
+					height="120"
+					rx="10"
+				/>
+				<rect x="590" y="350" width="160" height="130" rx="10" /><rect
+					x="300"
+					y="420"
+					width="190"
+					height="100"
+					rx="10"
+				/>
+				<rect x="420" y="180" width="110" height="80" rx="10" /><rect
+					x="90"
+					y="190"
+					width="110"
+					height="80"
+					rx="10"
+				/>
 			</g>
 			<!-- streets -->
 			<g stroke="rgba(255,255,255,.13)" stroke-width="14" stroke-linecap="round">
@@ -382,22 +420,65 @@
 				<path d="M-20 170 H820" /><path d="M-20 300 H820" /><path d="M400 -20 V580" />
 			</g>
 			<!-- routes -->
-			<path class="route route-gold" d="M400 300 C320 260 300 210 215 175 C170 155 160 160 155 140" />
-			<path class="route route-blue" d="M400 300 C480 270 540 300 640 250 C680 225 665 185 650 145" />
-			<path class="route route-green" d="M400 300 C430 370 380 430 300 462 C245 482 205 468 178 442" />
+			<path
+				class="route route-gold"
+				d="M400 300 C320 260 300 210 215 175 C170 155 160 160 155 140"
+			/>
+			<path
+				class="route route-blue"
+				d="M400 300 C480 270 540 300 640 250 C680 225 665 185 650 145"
+			/>
+			<path
+				class="route route-green"
+				d="M400 300 C430 370 380 430 300 462 C245 482 205 468 178 442"
+			/>
 			<path class="route route-rose" d="M400 300 C495 338 575 385 638 418" />
 			<circle cx="400" cy="300" r="90" fill="url(#hubGlow)" />
 			<!-- pins -->
-			<g class="pin"><circle cx="155" cy="128" r="17" fill="#df9a2e" /><circle cx="155" cy="128" r="7" fill="#12100c" /></g>
-			<g class="pin"><circle cx="648" cy="132" r="17" fill="#5b9bd5" /><circle cx="648" cy="132" r="7" fill="#0b0c0d" /></g>
-			<g class="pin"><circle cx="172" cy="435" r="17" fill="#74c095" /><circle cx="172" cy="435" r="7" fill="#0b0c0d" /></g>
-			<g class="pin"><circle cx="645" cy="422" r="17" fill="#c678a8" /><circle cx="645" cy="422" r="7" fill="#0b0c0d" /></g>
+			<g class="pin">
+				<circle cx="155" cy="128" r="17" fill="#df9a2e" /><circle
+					cx="155"
+					cy="128"
+					r="7"
+					fill="#12100c"
+				/>
+			</g>
+			<g class="pin">
+				<circle cx="648" cy="132" r="17" fill="#5b9bd5" /><circle
+					cx="648"
+					cy="132"
+					r="7"
+					fill="#0b0c0d"
+				/>
+			</g>
+			<g class="pin">
+				<circle cx="172" cy="435" r="17" fill="#74c095" /><circle
+					cx="172"
+					cy="435"
+					r="7"
+					fill="#0b0c0d"
+				/>
+			</g>
+			<g class="pin">
+				<circle cx="645" cy="422" r="17" fill="#c678a8" /><circle
+					cx="645"
+					cy="422"
+					r="7"
+					fill="#0b0c0d"
+				/>
+			</g>
 			<!-- hub -->
 			<circle cx="400" cy="300" r="30" fill="#df9a2e" />
 			<circle cx="400" cy="300" r="30" fill="none" stroke="rgba(223,154,46,.5)" stroke-width="10" />
 			<path d="M386 300h28M400 286v28" stroke="#12100c" stroke-width="6" stroke-linecap="round" />
 			<!-- couriers -->
-			<g fill="#e8e6e1"><circle cx="300" cy="215" r="8" /><circle cx="555" cy="282" r="8" /><circle cx="415" cy="392" r="8" /></g>
+			<g fill="#e8e6e1">
+				<circle cx="300" cy="215" r="8" /><circle cx="555" cy="282" r="8" /><circle
+					cx="415"
+					cy="392"
+					r="8"
+				/>
+			</g>
 		</svg>
 		<div class="login-areas">
 			<span>القاهرة</span><span>الجيزة</span><span>الدلتا</span><span>الإسكندرية</span>

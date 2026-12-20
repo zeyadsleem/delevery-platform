@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
@@ -71,22 +73,20 @@
 					{/each}
 				</nav>
 				<form method="POST" action="?/markAllRead" use:enhance>
-					<button class="nb-btn" type="submit" disabled={page.unread === 0}>
+					<Button type="submit" disabled={page.unread === 0} variant="outline">
 						تحديد الكل كمقروء
 						<span class="nb-count">{formatNumber(page.unread)}</span>
-					</button>
+					</Button>
 				</form>
 				<form method="POST" action="?/resendAll" use:enhance>
-					<button class="nb-btn" type="submit" disabled={page.counts.failed === 0}>
+					<Button type="submit" disabled={page.counts.failed === 0} variant="outline">
 						إعادة الفاشل
-					</button>
+					</Button>
 				</form>
 			</div>
 		</div>
 
-		<p class="nb-note">
-			محاكاة محلية — لا يُرسل شيء فعليًا.
-		</p>
+		<p class="nb-note">محاكاة محلية — لا يُرسل شيء فعليًا.</p>
 
 		{#if f?.error}
 			<div class="nb-banner nb-bad" role="alert">{f.error}</div>
@@ -141,55 +141,64 @@
 
 		<div class="nb-grid">
 			<section class="nb-list">
-				<table class="nb-tbl">
-					<thead>
-						<tr>
-							<th class="w-r" aria-label="مقروء"></th>
-							<th class="w-t">الوقت</th>
-							<th class="w-ch">القناة</th>
-							<th>المستلم</th>
-							<th class="w-tpl">القالب</th>
-							<th class="w-st">الحالة</th>
-							<th class="w-n">المحاولات</th>
-							<th class="w-err">آخر خطأ</th>
-							<th class="w-a"></th>
-						</tr>
-					</thead>
-					<tbody>
+				<Table.Root>
+					<Table.Header>
+						<Table.Row>
+							<Table.Head class="w-r" aria-label="مقروء"></Table.Head>
+							<Table.Head class="w-t">الوقت</Table.Head>
+							<Table.Head class="w-ch">القناة</Table.Head>
+							<Table.Head>المستلم</Table.Head>
+							<Table.Head class="w-tpl">القالب</Table.Head>
+							<Table.Head class="w-st">الحالة</Table.Head>
+							<Table.Head class="w-n">المحاولات</Table.Head>
+							<Table.Head class="w-err">آخر خطأ</Table.Head>
+							<Table.Head class="w-a"></Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
 						{#each items as n (n.id)}
-							<tr class:on={n.id === selectedId} class:unread={n.readAt === null}>
-								<td class="w-r">
+							<Table.Row class={[n.id === selectedId && 'on', n.readAt === null && 'unread']}>
+								<Table.Cell class="w-r">
 									{#if n.readAt === null}
 										<span class="nb-dot" aria-label="غير مقروءة"></span>
 									{/if}
-								</td>
-								<td class="nb-m nb-dim">{formatDateTime(n.createdAt)}</td>
-								<td><span class="nb-tag">{channelLabel[n.channel] ?? n.channel}</span></td>
-								<td class="nb-rec">
+								</Table.Cell>
+								<Table.Cell class="nb-m nb-dim">{formatDateTime(n.createdAt)}</Table.Cell>
+								<Table.Cell>
+									<span class="nb-tag">{channelLabel[n.channel] ?? n.channel}</span>
+								</Table.Cell>
+								<Table.Cell class="nb-rec">
 									<b>{n.recipientName || '—'}</b>
 									<span class="nb-m nb-dim">{n.recipient}</span>
-								</td>
-								<td class="nb-tpl">{n.templateName}</td>
-								<td>
+								</Table.Cell>
+								<Table.Cell class="nb-tpl">{n.templateName}</Table.Cell>
+								<Table.Cell>
 									<span class="nb-st nb-{statusKind[n.status]}">
 										<i aria-hidden="true"></i>{statusLabel[n.status]}
 									</span>
-								</td>
-								<td class="nb-m nb-c">{n.attempts}</td>
-								<td class="nb-err">{n.lastError ?? '—'}</td>
-								<td class="nb-a">
-									<a class="nb-btn sm" href={resolve(rowHref(n.id))} aria-label="تفاصيل الرسالة">
+								</Table.Cell>
+								<Table.Cell class="nb-m nb-c">{n.attempts}</Table.Cell>
+								<Table.Cell class="nb-err">{n.lastError ?? '—'}</Table.Cell>
+								<Table.Cell class="nb-a">
+									<Button
+										href={resolve(rowHref(n.id))}
+										aria-label="تفاصيل الرسالة"
+										variant="outline"
+										size="sm"
+									>
 										عرض
-									</a>
-								</td>
-							</tr>
+									</Button>
+								</Table.Cell>
+							</Table.Row>
 						{:else}
-							<tr>
-								<td colspan="9"><div class="nb-empty">لا توجد رسائل في هذا التصنيف.</div></td>
-							</tr>
+							<Table.Row>
+								<Table.Cell colspan={9}>
+									<div class="nb-empty">لا توجد رسائل في هذا التصنيف.</div>
+								</Table.Cell>
+							</Table.Row>
 						{/each}
-					</tbody>
-				</table>
+					</Table.Body>
+				</Table.Root>
 				<div class="nb-foot">
 					{formatNumber(items.length)} من {formatNumber(page.total)} رسالة
 				</div>
@@ -274,7 +283,7 @@
 						class="nb-resend"
 					>
 						<input type="hidden" name="id" value={selected.id} />
-						<button class="nb-btn pri" type="submit">إعادة إرسال هذه الرسالة</button>
+						<Button type="submit" variant="default">إعادة إرسال هذه الرسالة</Button>
 					</form>
 				{:else}
 					<p class="nb-none">اختر رسالة من الجدول لعرض نصها وسجل محاولاتها.</p>
@@ -439,7 +448,7 @@
 	.nb-tbl {
 		width: 100%;
 		border-collapse: collapse;
-		font-size:13px;
+		font-size: 13px;
 	}
 	.nb-tbl th {
 		position: sticky;
@@ -653,7 +662,7 @@
 		border-bottom: 1px solid var(--line-1);
 	}
 	.nb-id {
-		font-size:13px;
+		font-size: 13px;
 	}
 	.push {
 		margin-inline-start: auto;
@@ -667,7 +676,7 @@
 		gap: 10px;
 		padding: 5px 0;
 		border-bottom: 1px solid var(--line-1);
-		font-size:13px;
+		font-size: 13px;
 	}
 	.nb-kv > div:last-child {
 		border-bottom: 0;
@@ -689,7 +698,7 @@
 		margin: 16px 0 8px;
 	}
 	.nb-body {
-		font-size:13px;
+		font-size: 13px;
 		line-height: 1.75;
 		white-space: pre-wrap;
 		border: 1px solid var(--line-1);
@@ -697,7 +706,7 @@
 		padding: 9px 11px;
 	}
 	.nb-none {
-		font-size:13px;
+		font-size: 13px;
 		color: var(--tx-3);
 		margin: 6px 0;
 	}
@@ -743,7 +752,7 @@
 		gap: 8px;
 	}
 	.nb-row b {
-		font-size:13px;
+		font-size: 13px;
 		font-weight: 500;
 	}
 	.nb-row span {

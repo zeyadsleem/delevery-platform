@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
@@ -27,15 +28,13 @@
 		<div class="ptk-col">
 			<div class="ptk-lede">
 				<h1>أين شحنتي؟</h1>
-				<p>
-					أدخل رمز المتابعة أو رمز الشحنة.
-				</p>
+				<p>أدخل رمز المتابعة أو رمز الشحنة.</p>
 			</div>
 
 			<form method="GET" action={resolve('/track')} class="ptk-form">
 				<label for="q">رمز المتابعة أو رمز الشحنة</label>
 				<div class="ptk-row">
-					<input
+					<Input
 						id="q"
 						name="q"
 						value={data.q}
@@ -114,7 +113,7 @@
 		min-width: 0;
 	}
 	.ptk-who b {
-		font-size:14px;
+		font-size: 14px;
 		font-weight: 600;
 	}
 	.ptk-who span {
@@ -224,7 +223,7 @@
 		border-inline-start-width: 3px;
 		background: var(--bg-2);
 		color: var(--st-fail-tx);
-		font-size:13px;
+		font-size: 13px;
 		line-height: 1.6;
 	}
 
@@ -240,11 +239,11 @@
 		border-bottom: 1px solid var(--line-1);
 	}
 	.ptk-notes dt {
-		font-size:13px;
+		font-size: 13px;
 	}
 	.ptk-notes dd {
 		margin: 0;
-		font-size:13px;
+		font-size: 13px;
 		line-height: 1.7;
 		color: var(--tx-2);
 	}

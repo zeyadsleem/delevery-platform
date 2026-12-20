@@ -22,8 +22,11 @@
 	import KeyIcon from '@lucide/svelte/icons/key-round';
 	import WebhookIcon from '@lucide/svelte/icons/webhook';
 	import GridIcon from '@lucide/svelte/icons/layout-grid';
-	import XIcon from '@lucide/svelte/icons/x';
 	import CommandPalette from './console/CommandPalette.svelte';
+	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import * as Sheet from '#lib/components/ui/sheet/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { press } from '#lib/motion.ts';
 
 	type Props = { title: string; crumb?: string; active?: string; children: Snippet };
@@ -103,64 +106,118 @@
 <svelte:head><title>{title} · وصل</title></svelte:head>
 
 <div class="k-app">
-	<aside class="k-side">
-		<a class="k-brand" href={resolve('/admin')}>
-			<img src="/icons/logo.png" alt="" width="38" height="38" />
-			<span><b>وصل</b><small>إدارة التوصيل</small></span>
-		</a>
-		<nav class="k-groups" aria-label="التنقل">
-			{#each groups as g (g.label)}
-				<p class="k-group-label">{g.label}</p>
-				{#each g.items as n (n.key)}
-					<a
-						href={resolve(n.href)}
-						aria-current={active === n.key ? 'page' : undefined}
-						use:press
-					>
-						<n.icon size={19} aria-hidden="true" /><span>{n.label}</span>
-						{#if n.key === 'notifications' && shell && shell.counts.notifications > 0}
-							<span class="k-badge">{shell.counts.notifications}</span>
-						{/if}
-					</a>
+	<Sidebar.Provider class="h-dvh overflow-hidden bg-background text-foreground">
+		<Sidebar.Root
+			side="right"
+			collapsible="none"
+			class="hidden border-e border-sidebar-border md:flex"
+		>
+			<Sidebar.Header class="p-4 pb-2">
+				<a class="flex items-center gap-2.5 px-2" href={resolve('/admin')}>
+					<img
+						src="/icons/logo.png"
+						alt=""
+						width="38"
+						height="38"
+						class="rounded-[10px] object-cover"
+					/>
+					<span>
+						<b class="block text-xl leading-tight">وصل</b><small
+							class="block text-[13px] text-muted-foreground"
+						>
+							إدارة التوصيل
+						</small>
+					</span>
+				</a>
+			</Sidebar.Header>
+			<Sidebar.Content class="px-2 pb-4">
+				{#each groups as g (g.label)}
+					<Sidebar.Group>
+						<Sidebar.GroupLabel class="text-[13px] font-bold">{g.label}</Sidebar.GroupLabel>
+						<Sidebar.GroupContent>
+							<Sidebar.Menu>
+								{#each g.items as n (n.key)}
+									<Sidebar.MenuItem>
+										<Sidebar.MenuButton
+											isActive={active === n.key}
+											class="h-11 gap-2.5 rounded-xl px-3 font-medium data-active:font-bold"
+										>
+											{#snippet child({ props })}
+												<a
+													href={resolve(n.href)}
+													aria-current={active === n.key ? 'page' : undefined}
+													{...props}
+												>
+													<n.icon size={19} aria-hidden="true" /><span>{n.label}</span>
+													{#if n.key === 'notifications' && shell && shell.counts.notifications > 0}
+														<Badge class="ms-auto">{shell.counts.notifications}</Badge>
+													{/if}
+												</a>
+											{/snippet}
+										</Sidebar.MenuButton>
+									</Sidebar.MenuItem>
+								{/each}
+							</Sidebar.Menu>
+						</Sidebar.GroupContent>
+					</Sidebar.Group>
 				{/each}
-			{/each}
-		</nav>
-	</aside>
+			</Sidebar.Content>
+		</Sidebar.Root>
 
-	<div class="k-col">
-		<header class="k-top">
-			<a class="k-brand k-brand-mobile" href={resolve('/admin')}>
-				<img src="/icons/logo.png" alt="" width="34" height="34" /><b>وصل</b>
-			</a>
-			<h1 class="k-title">{title}</h1>
-			<div class="k-right">
-				<button class="k-icon" type="button" aria-label="بحث" onclick={() => (paletteOpen = true)}>
-					<SearchIcon size={19} aria-hidden="true" />
-				</button>
-				<button
-					class="k-icon"
-					type="button"
-					onclick={toggleTheme}
-					aria-label={theme === 'dark' ? 'المظهر النهاري' : 'المظهر الليلي'}
+		<Sidebar.Inset class="min-w-0 overflow-hidden">
+			<header class="flex min-h-[62px] items-center gap-3 border-b bg-card px-4 md:px-6">
+				<a class="flex items-center gap-2 md:hidden" href={resolve('/admin')}>
+					<img
+						src="/icons/logo.png"
+						alt=""
+						width="34"
+						height="34"
+						class="rounded-[10px] object-cover"
+					/><b class="text-lg">وصل</b>
+				</a>
+				<h1
+					class="truncate text-base font-semibold text-muted-foreground md:text-[19px] md:font-bold md:text-foreground"
 				>
-					{#if theme === 'dark'}<SunIcon size={19} aria-hidden="true" />{:else}<MoonIcon
-							size={19}
-							aria-hidden="true"
-						/>{/if}
-				</button>
-				<form method="POST" action="/logout">
-					<button class="k-icon" type="submit" aria-label="خروج" title="خروج">
-						<LogOutIcon size={19} aria-hidden="true" class="rtl-flip" />
-					</button>
-				</form>
-			</div>
-		</header>
-		<main class="k-main" aria-label={title}>{@render children()}</main>
-	</div>
+					{title}
+				</h1>
+				<div class="ms-auto flex gap-1.5">
+					<Button
+						variant="outline"
+						size="icon"
+						aria-label="بحث سريع"
+						onclick={() => (paletteOpen = true)}
+					>
+						<SearchIcon aria-hidden="true" />
+					</Button>
+					<Button
+						variant="outline"
+						size="icon"
+						onclick={toggleTheme}
+						aria-label={theme === 'dark' ? 'المظهر النهاري' : 'المظهر الليلي'}
+					>
+						{#if theme === 'dark'}<SunIcon aria-hidden="true" />{:else}<MoonIcon
+								aria-hidden="true"
+							/>{/if}
+					</Button>
+					<form method="POST" action="/logout" class="m-0">
+						<Button variant="outline" size="icon" type="submit" aria-label="خروج" title="خروج">
+							<LogOutIcon aria-hidden="true" class="rtl-flip" />
+						</Button>
+					</form>
+				</div>
+			</header>
+			<main
+				class="k-main flex min-h-0 flex-1 flex-col overflow-auto pb-[76px] md:pb-0"
+				aria-label={title}
+			>
+				{@render children()}
+			</main>
+		</Sidebar.Inset>
+	</Sidebar.Provider>
 
 	<nav class="k-bottom" aria-label="التنقل">
 		{#each bottom as n (n.key)}
-			<a href={resolve(n.href)} aria-current={active === n.key ? 'page' : undefined} use:press>
+			<a href={resolve(n.href)} aria-current={active === n.key ? 'page' : undefined}>
 				<n.icon size={21} aria-hidden="true" /><span>{n.label}</span>
 			</a>
 		{/each}
@@ -169,213 +226,48 @@
 			class:on={moreActive || moreOpen}
 			aria-expanded={moreOpen}
 			onclick={() => (moreOpen = true)}
-			use:press
 		>
 			<GridIcon size={21} aria-hidden="true" /><span>المزيد</span>
 			{#if shell && shell.counts.notifications > 0}
-				<span class="k-badge k-badge-dot">{shell.counts.notifications}</span>
+				<Badge class="k-badge-dot">{shell.counts.notifications}</Badge>
 			{/if}
 		</button>
 	</nav>
 
-	{#if moreOpen}
-		<div class="k-more-screen" role="dialog" aria-modal="true" aria-label="كل الأقسام">
-			<div class="k-more-head">
-				<b>كل الأقسام</b>
-				<button class="k-icon" type="button" aria-label="إغلاق" onclick={() => (moreOpen = false)}>
-					<XIcon size={20} aria-hidden="true" />
-				</button>
-			</div>
+	<Sheet.Root bind:open={moreOpen}>
+		<Sheet.Content side="bottom" class="max-h-[92dvh] overflow-y-auto rounded-t-2xl p-4 pb-6">
+			<Sheet.Header class="p-0 pb-2 text-start">
+				<Sheet.Title class="text-xl">كل الأقسام</Sheet.Title>
+			</Sheet.Header>
 			{#each groups as g (g.label)}
-				<p class="k-group-label">{g.label}</p>
-				<div class="k-more-grid">
+				<p class="mt-4 mb-2 text-[13px] font-bold text-muted-foreground">{g.label}</p>
+				<div class="grid grid-cols-2 gap-2.5">
 					{#each g.items as n (n.key)}
 						<a
+							class="relative flex min-h-[62px] items-center gap-2.5 rounded-xl border bg-card p-3 text-[15px] font-semibold shadow-sm aria-[current=page]:border-primary aria-[current=page]:bg-accent"
 							href={resolve(n.href)}
 							aria-current={active === n.key ? 'page' : undefined}
 							onclick={() => (moreOpen = false)}
 						>
 							<n.icon size={22} aria-hidden="true" /><span>{n.label}</span>
 							{#if n.key === 'notifications' && shell && shell.counts.notifications > 0}
-								<span class="k-badge">{shell.counts.notifications}</span>
+								<Badge class="absolute end-2 top-2">{shell.counts.notifications}</Badge>
 							{/if}
 						</a>
 					{/each}
 				</div>
 			{/each}
-		</div>
-	{/if}
+		</Sheet.Content>
+	</Sheet.Root>
 </div>
 
 <CommandPalette bind:open={paletteOpen} />
 
 <style>
-	.k-app {
-		display: flex;
-		height: 100dvh;
-		background: var(--bg);
-		color: var(--tx-1);
-		font-size: var(--fs-body);
-	}
-	.k-side {
-		flex: 0 0 252px;
-		width: 252px;
-		display: flex;
-		flex-direction: column;
-		background: var(--bg-2);
-		border-inline-end: 1px solid var(--line-1);
-		padding: 18px 14px;
-		overflow-y: auto;
-	}
-	.k-brand {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		color: inherit;
-		text-decoration: none;
-		padding: 2px 8px 16px;
-	}
-	.k-brand img {
-		border-radius: 10px;
-		object-fit: cover;
-	}
-	.k-brand b {
-		display: block;
-		font-size: 20px;
-		line-height: 1.2;
-	}
-	.k-brand small {
-		display: block;
-		font-size: 13px;
-		color: var(--tx-3);
-	}
-	.k-brand-mobile {
+	.k-bottom {
 		display: none;
 	}
-	.k-group-label {
-		margin: 18px 10px 6px;
-		font-size: 13px;
-		font-weight: 700;
-		color: var(--tx-3);
-	}
-	.k-groups {
-		display: flex;
-		flex-direction: column;
-	}
-	.k-groups a {
-		display: flex;
-		align-items: center;
-		gap: 11px;
-		min-height: 46px;
-		padding: 9px 12px;
-		border-radius: 12px;
-		color: var(--tx-2);
-		font-size: 15px;
-		font-weight: 500;
-		text-decoration: none;
-	}
-	.k-groups a:hover {
-		background: var(--state-hover);
-		color: var(--tx-1);
-	}
-	.k-groups a[aria-current='page'] {
-		background: var(--bg-sel);
-		color: var(--tx-1);
-		font-weight: 700;
-	}
-	.k-groups a[aria-current='page'] :global(svg) {
-		color: var(--primary-solid);
-	}
-	.k-badge {
-		margin-inline-start: auto;
-		background: var(--accent);
-		color: var(--accent-ink);
-		font-size: 13px;
-		font-weight: 700;
-		line-height: 1;
-		padding: 3px 7px;
-		border-radius: 999px;
-	}
-	.k-col {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-	}
-	.k-top {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		min-height: 62px;
-		padding: 0 24px;
-		background: var(--bg-2);
-		border-bottom: 1px solid var(--line-1);
-	}
-	.k-title {
-		font-size: 19px;
-		font-weight: 700;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-	.k-right {
-		margin-inline-start: auto;
-		display: flex;
-		gap: 6px;
-	}
-	.k-right form {
-		margin: 0;
-	}
-	.k-icon {
-		display: grid;
-		place-items: center;
-		width: 42px;
-		height: 42px;
-		border: 1px solid var(--line-1);
-		border-radius: 12px;
-		background: var(--bg-2);
-		color: var(--tx-2);
-		cursor: pointer;
-	}
-	.k-icon:hover {
-		background: var(--state-hover);
-		color: var(--tx-1);
-	}
-	.k-main {
-		flex: 1;
-		min-height: 0;
-		overflow: auto;
-		display: flex;
-		flex-direction: column;
-	}
-	.k-bottom,
-	.k-more-screen {
-		display: none;
-	}
-	@media (max-width: 900px) {
-		.k-side {
-			display: none;
-		}
-		.k-top {
-			padding: 0 14px;
-			min-height: 58px;
-		}
-		.k-brand-mobile {
-			display: flex;
-			padding: 0;
-			gap: 8px;
-		}
-		.k-brand-mobile b {
-			font-size: 18px;
-		}
-		.k-title {
-			font-size: 16px;
-			color: var(--tx-2);
-			font-weight: 600;
-		}
-		.k-main {
-			padding-bottom: 76px;
-		}
+	@media (max-width: 767px) {
 		.k-bottom {
 			position: fixed;
 			bottom: 0;
@@ -413,69 +305,10 @@
 			color: var(--tx-1);
 			font-weight: 700;
 		}
-		.k-badge-dot {
+		:global(.k-badge-dot) {
 			position: absolute;
 			top: 2px;
 			inset-inline-end: calc(50% - 22px);
-			margin: 0;
-		}
-		.k-more-screen {
-			position: fixed;
-			inset: 0;
-			z-index: 70;
-			display: block;
-			overflow-y: auto;
-			background: var(--bg);
-			padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px));
-		}
-		.k-more-head {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			font-size: 20px;
-			margin-bottom: 4px;
-		}
-		.k-more-grid {
-			display: grid;
-			grid-template-columns: repeat(2, 1fr);
-			gap: 10px;
-		}
-		.k-more-grid a {
-			position: relative;
-			display: flex;
-			align-items: center;
-			gap: 10px;
-			min-height: 62px;
-			padding: 12px 14px;
-			background: var(--bg-2);
-			border: 1px solid var(--line-1);
-			border-radius: 14px;
-			box-shadow: var(--shadow-card);
-			color: var(--tx-1);
-			font-size: 15px;
-			font-weight: 600;
-			text-decoration: none;
-		}
-		.k-more-grid a[aria-current='page'] {
-			border-color: var(--primary-solid);
-			background: var(--bg-sel);
-		}
-		.k-more-grid .k-badge {
-			position: absolute;
-			top: 8px;
-			inset-inline-end: 8px;
-		}
-	}
-	@media (max-width: 380px) {
-		.k-title {
-			display: none;
-		}
-		.k-more-grid {
-			grid-template-columns: 1fr 1fr;
-		}
-		.k-more-grid a {
-			font-size: 14px;
-			padding: 10px;
 		}
 	}
 </style>

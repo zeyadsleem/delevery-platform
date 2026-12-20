@@ -1,4 +1,9 @@
 <script lang="ts">
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
@@ -98,7 +103,7 @@
 						{/each}
 					</div>
 				{/if}
-				<button class="btn pri" type="button" onclick={() => (createOpen = true)}>
+				<Button type="button" onclick={() => (createOpen = true)} variant="default">
 					<svg
 						width="14"
 						height="14"
@@ -112,7 +117,7 @@
 					>
 						<path d="M8 3.2v9.6M3.2 8h9.6" />
 					</svg> شحنة جديدة
-				</button>
+				</Button>
 			</div>
 		</div>
 
@@ -164,41 +169,41 @@
 
 			<div class="split">
 				<div class="grid" style="gap:12px">
-					<section class="card">
-						<div class="card-hd">
+					<Card.Root>
+						<Card.Header>
 							<h3>آخر الشحنات</h3>
 							<span class="sub">{page.shipments.length} من {page.matchingTotal}</span>
 							<div class="r"></div>
-						</div>
-						<div class="card-bd flush">
-							<table class="tbl">
-								<thead>
-									<tr>
-										<th class="w-code">الكود</th><th>المستلم</th><th>المنطقة</th><th class="ta-end">
+						</Card.Header>
+						<Card.Content class="p-0">
+							<Table.Root>
+								<Table.Header>
+									<Table.Row>
+										<Table.Head class="w-code">الكود</Table.Head><Table.Head>المستلم</Table.Head><Table.Head>المنطقة</Table.Head><Table.Head class="ta-end">
 											تحصيل
-										</th><th class="ta-end">رسوم</th><th>الحالة</th><th>رمز المتابعة</th><th
+										</Table.Head><Table.Head class="ta-end">رسوم</Table.Head><Table.Head>الحالة</Table.Head><Table.Head>رمز المتابعة</Table.Head><Table.Head
 											class="w-act"
-										></th>
-									</tr>
-								</thead>
-								<tbody>
+										></Table.Head>
+									</Table.Row>
+								</Table.Header>
+								<Table.Body>
 									{#each page.shipments as s (s.id)}
-										<tr>
-											<td><span class="code">{s.code}</span></td>
-											<td>{s.recipientName}</td>
-											<td>{s.areaName}</td>
-											<td class="ta-end">
+										<Table.Row>
+											<Table.Cell><span class="code">{s.code}</span></Table.Cell>
+											<Table.Cell>{s.recipientName}</Table.Cell>
+											<Table.Cell>{s.areaName}</Table.Cell>
+											<Table.Cell class="ta-end">
 												<span class="amount">
 													<bdi>{formatNumber(s.codAmount)}</bdi><span class="cur">ج.م</span>
 												</span>
-											</td>
-											<td class="ta-end">
+											</Table.Cell>
+											<Table.Cell class="ta-end">
 												<span class="amount">
 													<bdi>{formatNumber(s.totalFee)}</bdi><span class="cur">ج.م</span>
 												</span>
-											</td>
-											<td><span class="pill {tonePill(s.tone)}">{s.statusLabel}</span></td>
-											<td>
+											</Table.Cell>
+											<Table.Cell><Badge variant="secondary" class="pill {tonePill(s.tone)}">{s.statusLabel}</Badge></Table.Cell>
+											<Table.Cell>
 												<a
 													class="code"
 													href={resolve('/t/[token]', { token: s.trackingToken })}
@@ -206,8 +211,8 @@
 												>
 													{s.trackingToken}
 												</a>
-											</td>
-											<td>
+											</Table.Cell>
+											<Table.Cell>
 												<a
 													class="dots"
 													href={resolve('/t/[token]', { token: s.trackingToken })}
@@ -228,37 +233,37 @@
 														<path d="M8 3.4h.01M8 8h.01M8 12.6h.01" />
 													</svg>
 												</a>
-											</td>
-										</tr>
+											</Table.Cell>
+										</Table.Row>
 									{:else}
-										<tr>
-											<td colspan="8" class="muted" style="text-align:center;padding:22px">
+										<Table.Row>
+											<Table.Cell colspan={8} class="muted" style="text-align:center;padding:22px">
 												لا توجد شحنات مطابقة.
-											</td>
-										</tr>
+											</Table.Cell>
+										</Table.Row>
 									{/each}
-								</tbody>
-							</table>
-						</div>
-					</section>
+								</Table.Body>
+							</Table.Root>
+						</Card.Content>
+					</Card.Root>
 				</div>
 				<div class="grid" style="gap:12px">
-					<section class="card">
-						<div class="card-hd">
+					<Card.Root>
+						<Card.Header>
 							<h3>طلب استلام جديد</h3>
 							<div class="r"><span class="tag">مجاني</span></div>
-						</div>
-						<div class="card-bd">
+						</Card.Header>
+						<Card.Content>
 							<form method="POST" action="?/createPickup" use:enhance>
 								<div style="display:flex;flex-direction:column;gap:11px">
 									<label class="field" style="margin:0">
 										<span class="lb">عدد الشحنات</span>
 										<div class="input">
-											<input
+											<Input
 												type="number"
 												name="shipmentCount"
-												min="1"
-												max="5000"
+												min={1}
+												max={5000}
 												value={Math.max(
 													1,
 													Math.min(5000, counts.all > 0 ? Math.min(counts.all, 12) : 1)
@@ -282,26 +287,26 @@
 										<span class="lb">وقت الاستلام المناسب</span>
 										<div class="row2">
 											<label class="input">
-												<input
+												<Input
 													type="datetime-local"
 													name="windowStart"
 													value={page.pickupDefaults.windowStart}
 													required
 													aria-label="من"
-												/>
+												 />
 											</label>
 											<label class="input">
-												<input
+												<Input
 													type="datetime-local"
 													name="windowEnd"
 													value={page.pickupDefaults.windowEnd}
 													required
 													aria-label="إلى"
-												/>
+												 />
 											</label>
 										</div>
 									</div>
-									<button class="btn pri block" type="submit">
+									<Button type="submit" variant="default" class="w-full">
 										<svg
 											width="14"
 											height="14"
@@ -317,20 +322,20 @@
 												d="M1.5 4.5h7v6.2h-7zM8.5 6.6h2.8l2.2 2.2v1.9h-5zM4 12.6a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4zM11.2 12.6a1.2 1.2 0 100-2.4 1.2 1.2 0 000 2.4z"
 											/>
 										</svg> اطلب استلام
-									</button>
+									</Button>
 									<div class="tiny muted" style="text-align:center">
 										المندوب يمر خلال ساعتين من تأكيد الطلب
 									</div>
 								</div>
 							</form>
-						</div>
-					</section>
-					<section class="card">
-						<div class="card-hd">
+						</Card.Content>
+					</Card.Root>
+					<Card.Root>
+						<Card.Header>
 							<h3>ملخص المحفظة</h3>
 							<div class="r"><span class="tag">{wallet.monthLabel}</span></div>
-						</div>
-						<div class="card-bd">
+						</Card.Header>
+						<Card.Content>
 							<div style="display:flex;flex-direction:column">
 								<div class="kv">
 									<dt>تحصيل شحنات هذا الشهر المسلمة</dt>
@@ -373,73 +378,73 @@
 									</dd>
 								</div>
 							</div>
-						</div>
-					</section>
+						</Card.Content>
+					</Card.Root>
 				</div>
 			</div>
 		{:else if page.tab === 'requests'}
 			<div class="split">
 				<div class="grid" style="gap:12px">
-					<section class="card">
-						<div class="card-hd">
+					<Card.Root>
+						<Card.Header>
 							<h3>طلبات الاستلام</h3>
 							<span class="sub">{formatNumber(board.pickups.length)} طلب</span>
 							<div class="r"></div>
-						</div>
-						<div class="card-bd flush">
-							<table class="tbl">
-								<thead>
-									<tr>
-										<th>المنطقة</th><th>عدد الشحنات</th><th>الوقت</th><th>العنوان</th><th>
+						</Card.Header>
+						<Card.Content class="p-0">
+							<Table.Root>
+								<Table.Header>
+									<Table.Row>
+										<Table.Head>المنطقة</Table.Head><Table.Head>عدد الشحنات</Table.Head><Table.Head>الوقت</Table.Head><Table.Head>العنوان</Table.Head><Table.Head>
 											الحالة
-										</th>
-									</tr>
-								</thead>
-								<tbody>
+										</Table.Head>
+									</Table.Row>
+								</Table.Header>
+								<Table.Body>
 									{#each board.pickups as p (p.id)}
-										<tr>
-											<td>{p.area}</td>
-											<td>{formatNumber(p.shipmentCount)}</td>
-											<td>{formatWindow(p.windowStart, p.windowEnd)}</td>
-											<td>{p.address}</td>
-											<td>
-												<span class="pill {pickupTone[p.status] ?? 'neutral'}">
+										<Table.Row>
+											<Table.Cell>{p.area}</Table.Cell>
+											<Table.Cell>{formatNumber(p.shipmentCount)}</Table.Cell>
+											<Table.Cell>{formatWindow(p.windowStart, p.windowEnd)}</Table.Cell>
+											<Table.Cell>{p.address}</Table.Cell>
+											<Table.Cell>
+												<Badge variant="secondary" class="pill {pickupTone[p.status] ?? 'neutral'}">
 													{pickupStatusLabel[p.status] ?? p.status}
-												</span>
-											</td>
-										</tr>
+												</Badge>
+											</Table.Cell>
+										</Table.Row>
 									{:else}
-										<tr>
-											<td colspan="5" class="muted" style="text-align:center;padding:22px">
+										<Table.Row>
+											<Table.Cell colspan={5} class="muted" style="text-align:center;padding:22px">
 												لا توجد طلبات استلام بعد.
-											</td>
-										</tr>
+											</Table.Cell>
+										</Table.Row>
 									{/each}
-								</tbody>
-							</table>
-						</div>
-					</section>
+								</Table.Body>
+							</Table.Root>
+						</Card.Content>
+					</Card.Root>
 				</div>
 				<div class="grid" style="gap:12px">
-					<section class="card">
-						<div class="card-hd">
+					<Card.Root>
+						<Card.Header>
 							<h3>طلب استلام جديد</h3>
 							<div class="r"><span class="tag">مجاني</span></div>
-						</div>
-						<div class="card-bd">
+						</Card.Header>
+						<Card.Content>
 							<form method="POST" action="?/createPickup" use:enhance>
 								<div style="display:flex;flex-direction:column;gap:11px">
 									<label class="field" style="margin:0">
 										<span class="lb">عدد الشحنات</span>
 										<div class="input">
-											<input
+											<Input
 												type="number"
 												name="shipmentCount"
-												min="1"
-												max="5000"
+												min={1}
+												max={5000}
 												value="1"
 												required
-											/>
+											 />
 										</div>
 									</label>
 									<label class="field" style="margin:0">
@@ -457,99 +462,99 @@
 										<span class="lb">وقت الاستلام المناسب</span>
 										<div class="row2">
 											<label class="input">
-												<input
+												<Input
 													type="datetime-local"
 													name="windowStart"
 													value={page.pickupDefaults.windowStart}
 													required
 													aria-label="من"
-												/>
+												 />
 											</label>
 											<label class="input">
-												<input
+												<Input
 													type="datetime-local"
 													name="windowEnd"
 													value={page.pickupDefaults.windowEnd}
 													required
 													aria-label="إلى"
-												/>
+												 />
 											</label>
 										</div>
 									</div>
 									<label class="field" style="margin:0">
 										<span class="lb">ملاحظة (اختياري)</span>
 										<div class="input">
-											<input type="text" name="note" maxlength="200" />
+											<Input type="text" name="note" maxlength={200}  />
 										</div>
 									</label>
-									<button class="btn pri block" type="submit">اطلب استلام</button>
+									<Button type="submit" variant="default" class="w-full">اطلب استلام</Button>
 									<div class="tiny muted" style="text-align:center">
 										المندوب يمر خلال ساعتين من تأكيد الطلب
 									</div>
 								</div>
 							</form>
-						</div>
-					</section>
+						</Card.Content>
+					</Card.Root>
 				</div>
 			</div>
 		{:else if page.tab === 'wallet'}
 			<div class="split">
 				<div class="grid" style="gap:12px">
-					<section class="card">
-						<div class="card-hd">
+					<Card.Root>
+						<Card.Header>
 							<h3>التسويات</h3>
 							<span class="sub">{formatNumber(board.settlements.length)} تسوية</span>
 							<div class="r"></div>
-						</div>
-						<div class="card-bd flush">
-							<table class="tbl">
-								<thead>
-									<tr>
-										<th>الكود</th><th>الفترة</th><th>الشحنات</th><th class="ta-end">التحصيل</th><th
+						</Card.Header>
+						<Card.Content class="p-0">
+							<Table.Root>
+								<Table.Header>
+									<Table.Row>
+										<Table.Head>الكود</Table.Head><Table.Head>الفترة</Table.Head><Table.Head>الشحنات</Table.Head><Table.Head class="ta-end">التحصيل</Table.Head><Table.Head
 											class="ta-end"
 										>
 											الرسوم
-										</th><th class="ta-end">الصافي</th><th>الحالة</th>
-									</tr>
-								</thead>
-								<tbody>
+										</Table.Head><Table.Head class="ta-end">الصافي</Table.Head><Table.Head>الحالة</Table.Head>
+									</Table.Row>
+								</Table.Header>
+								<Table.Body>
 									{#each board.settlements as s (s.id)}
-										<tr>
-											<td>
+										<Table.Row>
+											<Table.Cell>
 												<a class="code" href={resolve('/settlement/[id]', { id: s.id })}>
 													{s.code}
 												</a>
-											</td>
-											<td>{formatDayMonth(s.periodStart)} – {formatDayMonth(s.periodEnd)}</td>
-											<td>{formatNumber(s.shipmentCount)}</td>
-											<td class="ta-end">{formatNumber(s.codCollected)}</td>
-											<td class="ta-end">{formatNumber(s.fees)}</td>
-											<td class="ta-end b">{formatNumber(s.netPayable)}</td>
-											<td>
-												<span class="pill {settlementTone[s.status] ?? 'neutral'}">
+											</Table.Cell>
+											<Table.Cell>{formatDayMonth(s.periodStart)} – {formatDayMonth(s.periodEnd)}</Table.Cell>
+											<Table.Cell>{formatNumber(s.shipmentCount)}</Table.Cell>
+											<Table.Cell class="ta-end">{formatNumber(s.codCollected)}</Table.Cell>
+											<Table.Cell class="ta-end">{formatNumber(s.fees)}</Table.Cell>
+											<Table.Cell class="ta-end b">{formatNumber(s.netPayable)}</Table.Cell>
+											<Table.Cell>
+												<Badge variant="secondary" class="pill {settlementTone[s.status] ?? 'neutral'}">
 													{settlementStatusLabel[s.status] ?? s.status}
-												</span>
-											</td>
-										</tr>
+												</Badge>
+											</Table.Cell>
+										</Table.Row>
 									{:else}
-										<tr>
-											<td colspan="7" class="muted" style="text-align:center;padding:22px">
+										<Table.Row>
+											<Table.Cell colspan={7} class="muted" style="text-align:center;padding:22px">
 												لا توجد تسويات بعد.
-											</td>
-										</tr>
+											</Table.Cell>
+										</Table.Row>
 									{/each}
-								</tbody>
-							</table>
-						</div>
-					</section>
+								</Table.Body>
+							</Table.Root>
+						</Card.Content>
+					</Card.Root>
 				</div>
 				<div class="grid" style="gap:12px">
-					<section class="card">
-						<div class="card-hd">
+					<Card.Root>
+						<Card.Header>
 							<h3>ملخص المحفظة</h3>
 							<div class="r"><span class="tag">{wallet.monthLabel}</span></div>
-						</div>
-						<div class="card-bd">
+						</Card.Header>
+						<Card.Content>
 							<div style="display:flex;flex-direction:column">
 								<div class="kv">
 									<dt>تحصيل شحنات هذا الشهر المسلمة</dt>
@@ -582,8 +587,8 @@
 									</dd>
 								</div>
 							</div>
-						</div>
-					</section>
+						</Card.Content>
+					</Card.Root>
 				</div>
 			</div>
 		{:else}
@@ -617,50 +622,50 @@
 			</div>
 			<div class="split">
 				<div class="grid" style="gap:12px">
-					<section class="card">
-						<div class="card-hd">
+					<Card.Root>
+						<Card.Header>
 							<h3>التوزيع حسب المنطقة</h3>
 							<span class="sub">{formatNumber(page.reports.byArea.length)} منطقة</span>
 							<div class="r"></div>
-						</div>
-						<div class="card-bd flush">
-							<table class="tbl">
-								<thead>
-									<tr>
-										<th>المنطقة</th><th>الشحنات</th><th class="ta-end">تحصيل من استلم</th><th
+						</Card.Header>
+						<Card.Content class="p-0">
+							<Table.Root>
+								<Table.Header>
+									<Table.Row>
+										<Table.Head>المنطقة</Table.Head><Table.Head>الشحنات</Table.Head><Table.Head class="ta-end">تحصيل من استلم</Table.Head><Table.Head
 											class="ta-end"
 										>
 											الرسوم
-										</th>
-									</tr>
-								</thead>
-								<tbody>
+										</Table.Head>
+									</Table.Row>
+								</Table.Header>
+								<Table.Body>
 									{#each page.reports.byArea as a (a.name)}
-										<tr>
-											<td>{a.name}</td>
-											<td>{formatNumber(a.count)}</td>
-											<td class="ta-end">{formatNumber(a.cod)} ج.م</td>
-											<td class="ta-end">{formatNumber(a.fees)} ج.م</td>
-										</tr>
+										<Table.Row>
+											<Table.Cell>{a.name}</Table.Cell>
+											<Table.Cell>{formatNumber(a.count)}</Table.Cell>
+											<Table.Cell class="ta-end">{formatNumber(a.cod)} ج.م</Table.Cell>
+											<Table.Cell class="ta-end">{formatNumber(a.fees)} ج.م</Table.Cell>
+										</Table.Row>
 									{:else}
-										<tr>
-											<td colspan="4" class="muted" style="text-align:center;padding:22px">
+										<Table.Row>
+											<Table.Cell colspan={4} class="muted" style="text-align:center;padding:22px">
 												لا توجد بيانات.
-											</td>
-										</tr>
+											</Table.Cell>
+										</Table.Row>
 									{/each}
-								</tbody>
-							</table>
-						</div>
-					</section>
+								</Table.Body>
+							</Table.Root>
+						</Card.Content>
+					</Card.Root>
 				</div>
 				<div class="grid" style="gap:12px">
-					<section class="card">
-						<div class="card-hd">
+					<Card.Root>
+						<Card.Header>
 							<h3>حالة الشحنات</h3>
 							<div class="r"></div>
-						</div>
-						<div class="card-bd">
+						</Card.Header>
+						<Card.Content>
 							<div style="display:flex;flex-direction:column">
 								<div class="kv">
 									<dt>قيد التوصيل</dt>
@@ -681,8 +686,8 @@
 									</dd>
 								</div>
 							</div>
-						</div>
-					</section>
+						</Card.Content>
+					</Card.Root>
 				</div>
 			</div>
 		{/if}
@@ -728,27 +733,27 @@
 						<label class="field">
 							<span class="lb">اسم المستلم</span>
 							<div class="input">
-								<input type="text" name="recipientName" minlength="2" maxlength="80" required />
+								<Input type="text" name="recipientName" minlength={2} maxlength={80} required  />
 							</div>
 						</label>
 						<label class="field">
 							<span class="lb">هاتف المستلم</span>
 							<div class="input">
-								<input
+								<Input
 									type="tel"
 									name="recipientPhone"
-									minlength="9"
-									maxlength="18"
+									minlength={9}
+									maxlength={18}
 									placeholder="07XXXXXXXXX"
 									required
 									dir="ltr"
-								/>
+								 />
 							</div>
 						</label>
 						<label class="field full">
 							<span class="lb">عنوان المستلم</span>
 							<div class="input">
-								<input type="text" name="recipientAddress" minlength="3" maxlength="200" required />
+								<Input type="text" name="recipientAddress" minlength={3} maxlength={200} required  />
 							</div>
 						</label>
 						<label class="field">
@@ -765,52 +770,52 @@
 						<label class="field">
 							<span class="lb">مبلغ التحصيل (ج.م)</span>
 							<div class="input">
-								<input
+								<Input
 									type="number"
 									name="codAmount"
-									min="0"
-									max="50000000"
-									step="1000"
+									min={0}
+									max={50000000}
+									step={1000}
 									value="0"
 									required
 									dir="ltr"
-								/>
+								 />
 							</div>
 						</label>
 						<label class="field">
 							<span class="lb">الوزن (غرام)</span>
 							<div class="input">
-								<input
+								<Input
 									type="number"
 									name="weightGrams"
-									min="1"
-									max="100000"
+									min={1}
+									max={100000}
 									value="500"
 									required
 									dir="ltr"
-								/>
+								 />
 							</div>
 						</label>
 						<label class="field">
 							<span class="lb">رقم الطلب (اختياري)</span>
-							<div class="input"><input type="text" name="orderRef" maxlength="60" /></div>
+							<div class="input"><Input type="text" name="orderRef" maxlength={60}  /></div>
 						</label>
 						<label class="field full">
 							<span class="lb">سبب قبول العنوان خارج قائمة المنطقة (عند الحاجة)</span>
 							<div class="input">
-								<input
+								<Input
 									type="text"
 									name="addressOverride"
-									maxlength="200"
+									maxlength={200}
 									placeholder="يُطلب فقط إن لم يكن العنوان في شوارع المنطقة المختارة"
-								/>
+								 />
 							</div>
 						</label>
 					</div>
 				</div>
 				<div class="modal-ft">
-					<button class="btn" type="button" onclick={() => (createOpen = false)}>إلغاء</button>
-					<button class="btn pri" type="submit">إنشاء الشحنة</button>
+					<Button type="button" onclick={() => (createOpen = false)} variant="outline">إلغاء</Button>
+					<Button type="submit" variant="default">إنشاء الشحنة</Button>
 				</div>
 			</form>
 		</div>

@@ -1,4 +1,10 @@
 <script lang="ts">
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import type { MoneyOverview, MoneyRange } from '#lib/server/services/reports.ts';
@@ -102,7 +108,7 @@
 					<button class={data.range === 'month' ? 'on' : ''}>{rangeLabels.month}</button>
 				</a>
 			</div>
-			<a class="btn" href={resolve(`${basePath}/export?range=${data.range}`)} download>
+			<Button href={resolve(`${basePath}/export?range=${data.range}`)} download variant="outline">
 				<svg
 					width="14"
 					height="14"
@@ -116,8 +122,8 @@
 				>
 					<path d="M8 3v7M5 7.4L8 10.4l3-3M3 12.8h10" />
 				</svg> تصدير CSV
-			</a>
-			<a class="btn pri" href={resolve('/merchant?new=1')}>
+			</Button>
+			<Button href={resolve('/merchant?new=1')} variant="default">
 				<svg
 					width="14"
 					height="14"
@@ -131,7 +137,7 @@
 				>
 					<path d="M8 3.2v9.6M3.2 8h9.6" />
 				</svg> شحنة جديدة
-			</a>
+			</Button>
 		</div>
 	</div>
 
@@ -182,8 +188,8 @@
 
 	<div class="split">
 		<div class="grid" style="gap:12px">
-			<section class="card">
-				<div class="card-hd">
+			<Card.Root>
+				<Card.Header>
 					<h3>قيود الفترة</h3>
 					<span class="sub">
 						{#if data.kpis.entriesTotal > data.kpis.entriesCount}
@@ -194,32 +200,34 @@
 					</span>
 					<div class="r">
 						{#if data.trialTotals.debit === data.trialTotals.credit}
-							<span class="pill ok">متوازن</span>
+							<Badge variant="secondary" class="pill ok">متوازن</Badge>
 						{:else}
-							<span class="pill danger">غير متوازن</span>
+							<Badge variant="secondary" class="pill danger">غير متوازن</Badge>
 						{/if}
 						<span class="tag">
 							{data.lastPostedAt ? formatTime(data.lastPostedAt) : '—'}
 						</span>
 					</div>
-				</div>
-				<div class="card-bd flush">
-					<table class="tbl compact">
-						<thead>
-							<tr>
-								<th style="width:70px">القيد</th>
-								<th>البيان</th>
-								<th class="ta-end">مدين</th>
-								<th class="ta-end">دائن</th>
-								<th class="ta-end">الوقت</th>
-								<th class="w-act"></th>
-							</tr>
-						</thead>
-						<tbody>
+				</Card.Header>
+				<Card.Content class="p-0">
+					<Table.Root>
+						<Table.Header>
+							<Table.Row>
+								<Table.Head style="width:70px">القيد</Table.Head>
+								<Table.Head>البيان</Table.Head>
+								<Table.Head class="ta-end">مدين</Table.Head>
+								<Table.Head class="ta-end">دائن</Table.Head>
+								<Table.Head class="ta-end">الوقت</Table.Head>
+								<Table.Head class="w-act"></Table.Head>
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
 							{#each data.entries as entry (entry.id)}
-								<tr class={data.selectedEntry?.id === entry.id ? 'selected' : ''}>
-									<td><span class="code">{entry.entryNo.replace('JE-', '#')}</span></td>
-									<td>
+								<Table.Row class={data.selectedEntry?.id === entry.id ? 'selected' : ''}>
+									<Table.Cell>
+										<span class="code">{entry.entryNo.replace('JE-', '#')}</span>
+									</Table.Cell>
+									<Table.Cell>
 										<div class="b" style="font-size:14px">{entry.description}</div>
 										<div class="tiny muted">
 											{entry.branchName || 'المقر الرئيسي'}{entry.reversesEntryId
@@ -228,75 +236,77 @@
 													? ' · معكوس'
 													: ''}
 										</div>
-									</td>
-									<td class="ta-end">
+									</Table.Cell>
+									<Table.Cell class="ta-end">
 										<span class="amount">
 											<bdi>{formatNumber(entry.debitTotal)}</bdi><span class="cur">ج.م</span>
 										</span>
-									</td>
-									<td class="ta-end">
+									</Table.Cell>
+									<Table.Cell class="ta-end">
 										<span class="amount">
 											<bdi>{formatNumber(entry.creditTotal)}</bdi><span class="cur">ج.م</span>
 										</span>
-									</td>
-									<td class="ta-end muted">{formatTime(entry.postedAt)}</td>
-									<td>
-										<a
-											class="btn sm ghost"
+									</Table.Cell>
+									<Table.Cell class="ta-end muted">{formatTime(entry.postedAt)}</Table.Cell>
+									<Table.Cell>
+										<Button
 											href={resolve(
 												`${basePath}?range=${data.range}&entry=${encodeURIComponent(entry.id)}`
 											)}
 											aria-label={`تفصيل القيد ${entry.entryNo}`}
+											variant="ghost"
+											size="sm"
 										>
 											عرض
-										</a>
-									</td>
-								</tr>
+										</Button>
+									</Table.Cell>
+								</Table.Row>
 							{:else}
-								<tr>
-									<td colspan="6">
+								<Table.Row>
+									<Table.Cell colspan={6}>
 										<div class="empty">لا توجد قيود في هذه الفترة.</div>
-									</td>
-								</tr>
+									</Table.Cell>
+								</Table.Row>
 							{/each}
-						</tbody>
-					</table>
-				</div>
-			</section>
+						</Table.Body>
+					</Table.Root>
+				</Card.Content>
+			</Card.Root>
 
-			<section class="card">
-				<div class="card-hd">
+			<Card.Root>
+				<Card.Header>
 					<h3>أرصدة الحسابات</h3>
 					<span class="sub">
 						آخر ترحيل {data.lastPostedAt ? formatTime(data.lastPostedAt) : '—'}
 					</span>
 					<div class="r">
-						<a
-							class="btn sm ghost"
+						<Button
 							href={resolve(`${basePath}/export?range=${data.range}`)}
 							download
+							variant="ghost"
+							size="sm"
 						>
 							تصدير
-						</a>
+						</Button>
 					</div>
-				</div>
-				<div class="card-bd flush">
-					<table class="tbl compact">
-						<thead>
-							<tr>
-								<th style="width:64px">الحساب</th>
-								<th>اسم الحساب</th>
-								<th class="ta-end">مدين</th>
-								<th class="ta-end">دائن</th>
-								<th class="ta-end">الرصيد</th>
-							</tr>
-						</thead>
-						<tbody>
+				</Card.Header>
+				<Card.Content class="p-0">
+					<Table.Root>
+						<Table.Header>
+							<Table.Row>
+								<Table.Head style="width:64px">الحساب</Table.Head>
+								<Table.Head>اسم الحساب</Table.Head>
+								<Table.Head class="ta-end">مدين</Table.Head>
+								<Table.Head class="ta-end">دائن</Table.Head>
+								<Table.Head class="ta-end">الرصيد</Table.Head>
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
 							{#each data.trial as acc (acc.code)}
-								<tr>
-									<td><span class="code">{acc.code}</span></td>
-									<td>{acc.name}</td>
-									<td class="ta-end">
+								<Table.Row>
+									<Table.Cell><span class="code">{acc.code}</span></Table.Cell>
+									<Table.Cell>{acc.name}</Table.Cell>
+									<Table.Cell class="ta-end">
 										{#if acc.debit}
 											<span class="amount">
 												<bdi>{formatNumber(acc.debit)}</bdi><span class="cur">ج.م</span>
@@ -304,8 +314,8 @@
 										{:else}
 											<span class="muted">—</span>
 										{/if}
-									</td>
-									<td class="ta-end">
+									</Table.Cell>
+									<Table.Cell class="ta-end">
 										{#if acc.credit}
 											<span class="amount">
 												<bdi>{formatNumber(acc.credit)}</bdi><span class="cur">ج.م</span>
@@ -313,46 +323,46 @@
 										{:else}
 											<span class="muted">—</span>
 										{/if}
-									</td>
-									<td class="ta-end b">
+									</Table.Cell>
+									<Table.Cell class="ta-end b">
 										<span class="amount">
 											<bdi>{formatNumber(Math.abs(acc.balance))}</bdi><span class="cur">ج.م</span>
 										</span>
-									</td>
-								</tr>
+									</Table.Cell>
+								</Table.Row>
 							{/each}
-							<tr>
-								<td></td>
-								<td class="b">الإجماليات</td>
-								<td class="ta-end b">
+							<Table.Row>
+								<Table.Cell></Table.Cell>
+								<Table.Cell class="b">الإجماليات</Table.Cell>
+								<Table.Cell class="ta-end b">
 									<span class="amount">
 										<bdi>{formatNumber(data.trialTotals.debit)}</bdi><span class="cur">ج.م</span>
 									</span>
-								</td>
-								<td class="ta-end b">
+								</Table.Cell>
+								<Table.Cell class="ta-end b">
 									<span class="amount">
 										<bdi>{formatNumber(data.trialTotals.credit)}</bdi><span class="cur">ج.م</span>
 									</span>
-								</td>
-								<td></td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-			</section>
+								</Table.Cell>
+								<Table.Cell></Table.Cell>
+							</Table.Row>
+						</Table.Body>
+					</Table.Root>
+				</Card.Content>
+			</Card.Root>
 		</div>
 
 		<div class="grid" style="gap:12px">
-			<section class="card">
-				<div class="card-hd">
+			<Card.Root>
+				<Card.Header>
 					<h3>تفصيل القيد</h3>
 					<div class="r">
 						<span class="tag">
 							{data.selectedEntry ? formatTime(data.selectedEntry.postedAt) : '—'}
 						</span>
 					</div>
-				</div>
-				<div class="card-bd">
+				</Card.Header>
+				<Card.Content>
 					{#if data.selectedEntry}
 						{@const entry = data.selectedEntry}
 						<div style="display:flex;align-items:center;gap:7px;margin-bottom:10px">
@@ -425,9 +435,14 @@
 							</div>
 						{:else if canReverse}
 							<div style="margin-top:11px">
-								<button class="btn sm danger" type="button" onclick={() => (reverseOpen = true)}>
+								<Button
+									type="button"
+									onclick={() => (reverseOpen = true)}
+									variant="destructive"
+									size="sm"
+								>
 									عكس القيد
-								</button>
+								</Button>
 								<span class="tiny muted" style="margin-inline-start:8px">
 									يرحل قيدا مقابلا يشير إلى هذا القيد. الأصل لا يعدل ولا يلغى.
 								</span>
@@ -436,19 +451,19 @@
 					{:else}
 						<div class="empty">اختر قيدا لعرض تفاصيله.</div>
 					{/if}
-				</div>
-			</section>
+				</Card.Content>
+			</Card.Root>
 
-			<section class="card">
-				<div class="card-hd">
+			<Card.Root>
+				<Card.Header>
 					<h3>عهدة المناديب</h3>
 					<div class="r">
 						<span class="tag">
 							{formatNumber(data.custodies.filter((c) => c.amount !== 0).length)} مناديب
 						</span>
 					</div>
-				</div>
-				<div class="card-bd">
+				</Card.Header>
+				<Card.Content>
 					{#each data.custodies.filter((c) => c.amount !== 0) as c (c.courierId)}
 						<div class="kv">
 							<dt>{c.name} <span class="tiny muted">· {c.branchName}</span></dt>
@@ -470,8 +485,8 @@
 							</span>
 						</dd>
 					</div>
-				</div>
-			</section>
+				</Card.Content>
+			</Card.Root>
 		</div>
 	</div>
 </div>
@@ -485,14 +500,15 @@
 		<div class="modal" role="dialog" aria-modal="true" aria-label="عكس القيد">
 			<div class="modal-hd">
 				<h3>عكس القيد <span class="code">{entry.entryNo}</span></h3>
-				<button
-					class="btn sm"
+				<Button
 					type="button"
 					disabled={reversing}
 					onclick={() => (reverseOpen = false)}
+					variant="outline"
+					size="sm"
 				>
 					إغلاق
-				</button>
+				</Button>
 			</div>
 			<form
 				method="POST"
@@ -513,15 +529,15 @@
 					</p>
 					<div class="form-grid">
 						<div class="field full">
-							<label class="lb" for="rev-reason">سبب العكس</label>
+							<Label for="rev-reason" class="mb-1.5">سبب العكس</Label>
 							<div class="input">
-								<input
+								<Input
 									id="rev-reason"
 									name="reason"
 									type="text"
 									required
-									minlength="3"
-									maxlength="300"
+									minlength={3}
+									maxlength={300}
 									placeholder="مثال: رحل على مندوب خطأ"
 								/>
 							</div>
@@ -530,17 +546,17 @@
 					</div>
 				</div>
 				<div class="modal-ft">
-					<button
-						class="btn"
+					<Button
 						type="button"
 						disabled={reversing}
 						onclick={() => (reverseOpen = false)}
+						variant="outline"
 					>
 						إلغاء
-					</button>
-					<button class="btn danger" type="submit" disabled={reversing}>
+					</Button>
+					<Button type="submit" disabled={reversing} variant="destructive">
 						{reversing ? 'جار ترحيل العكس…' : 'تأكيد عكس القيد'}
-					</button>
+					</Button>
 				</div>
 			</form>
 		</div>

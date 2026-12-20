@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { resolve } from '$app/paths';
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { PageProps } from './$types';
@@ -29,62 +32,58 @@
 		<div class="phead">
 			<div>
 				<h2>تعريفة التوصيل</h2>
-				<div class="sub">
-					لكل منطقة
-				</div>
+				<div class="sub">لكل منطقة</div>
 			</div>
 			<div class="act">
-				<a class="btn pri" href={resolve('/merchant/quote')}>حاسبة السعر</a>
+				<Button href={resolve('/merchant/quote')} variant="default">حاسبة السعر</Button>
 			</div>
 		</div>
 
 		<div class="banner info" style="margin-bottom:12px">
-			<div>
-				تسري على الشحنات الجديدة فقط.
-			</div>
+			<div>تسري على الشحنات الجديدة فقط.</div>
 		</div>
 
 		{#each groups as g (g.city)}
-			<section class="card" style="margin-bottom:12px">
-				<div class="card-hd">
+			<Card.Root style="margin-bottom:12px">
+				<Card.Header>
 					<h3>{g.city}</h3>
 					<div class="r"><span class="tag">{formatNumber(g.items.length)} منطقة</span></div>
-				</div>
-				<div class="card-bd flush">
-					<table class="tbl">
-						<thead>
-							<tr>
-								<th>المنطقة</th>
-								<th>الفرع</th>
-								<th class="ta-end">الأساسية</th>
-								<th class="ta-end">عمولة COD</th>
-								<th class="ta-end">الإرجاع</th>
-								<th class="ta-end">الوزن المشمول</th>
-								<th class="ta-end">الكيلو الإضافي</th>
-								<th>آخر تحديث</th>
-							</tr>
-						</thead>
-						<tbody>
+				</Card.Header>
+				<Card.Content class="p-0">
+					<Table.Root>
+						<Table.Header>
+							<Table.Row>
+								<Table.Head>المنطقة</Table.Head>
+								<Table.Head>الفرع</Table.Head>
+								<Table.Head class="ta-end">الأساسية</Table.Head>
+								<Table.Head class="ta-end">عمولة COD</Table.Head>
+								<Table.Head class="ta-end">الإرجاع</Table.Head>
+								<Table.Head class="ta-end">الوزن المشمول</Table.Head>
+								<Table.Head class="ta-end">الكيلو الإضافي</Table.Head>
+								<Table.Head>آخر تحديث</Table.Head>
+							</Table.Row>
+						</Table.Header>
+						<Table.Body>
 							{#each g.items as c (c.areaId)}
-								<tr>
-									<td class="b">{c.areaName}</td>
-									<td>{c.branchName || '—'}</td>
-									<td class="ta-end">{formatNumber(c.baseFee)} ج.م</td>
-									<td class="ta-end">{pct(c.codFeeBps)}</td>
-									<td class="ta-end">{formatNumber(c.returnFee)} ج.م</td>
-									<td class="ta-end">{formatNumber(c.weightIncludedG)} غ</td>
-									<td class="ta-end">{formatNumber(c.extraKgFee)} ج.م</td>
-									<td>{c.updatedAt ? formatDateTime(c.updatedAt) : '—'}</td>
-								</tr>
+								<Table.Row>
+									<Table.Cell class="b">{c.areaName}</Table.Cell>
+									<Table.Cell>{c.branchName || '—'}</Table.Cell>
+									<Table.Cell class="ta-end">{formatNumber(c.baseFee)} ج.م</Table.Cell>
+									<Table.Cell class="ta-end">{pct(c.codFeeBps)}</Table.Cell>
+									<Table.Cell class="ta-end">{formatNumber(c.returnFee)} ج.م</Table.Cell>
+									<Table.Cell class="ta-end">{formatNumber(c.weightIncludedG)} غ</Table.Cell>
+									<Table.Cell class="ta-end">{formatNumber(c.extraKgFee)} ج.م</Table.Cell>
+									<Table.Cell>{c.updatedAt ? formatDateTime(c.updatedAt) : '—'}</Table.Cell>
+								</Table.Row>
 							{/each}
-						</tbody>
-					</table>
-				</div>
-			</section>
+						</Table.Body>
+					</Table.Root>
+				</Card.Content>
+			</Card.Root>
 		{:else}
-			<section class="card">
-				<div class="card-bd"><div class="empty">لا توجد تعريفات مسجلة بعد.</div></div>
-			</section>
+			<Card.Root>
+				<Card.Content><div class="empty">لا توجد تعريفات مسجلة بعد.</div></Card.Content>
+			</Card.Root>
 		{/each}
 	</div>
 </MerchantShell>
