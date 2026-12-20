@@ -1406,18 +1406,82 @@ bdi {
 }
 .login-art {
 	position: relative;
-	background: var(--primary);
+	background:
+		radial-gradient(720px 520px at 55% 42%, rgba(223, 154, 46, 0.14), transparent 65%),
+		linear-gradient(160deg, #151a1e 0%, #0b0c0d 58%, #10130f 100%);
 	overflow: hidden;
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
+	gap: 18px;
 	padding: 36px 40px;
-	color: var(--surface);
+	color: #e8e6e1;
 }
-.login-art .pat {
-	position: absolute;
-	inset: 0;
-	opacity: 0.5;
+.login-brand {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	gap: 11px;
+}
+.login-brand .mark {
+	background: #df9a2e;
+	color: #12100c;
+}
+.login-brand-name {
+	font-size: 16px;
+	font-weight: 600;
+}
+.login-map {
+	position: relative;
+	z-index: 0;
+	flex: 1;
+	width: 100%;
+	min-height: 0;
+}
+.login-map .route {
+	fill: none;
+	stroke-width: 5;
+	stroke-linecap: round;
+	stroke-dasharray: 2 11;
+	animation: login-route 1.6s linear infinite;
+}
+.login-map .route-gold {
+	stroke: #df9a2e;
+}
+.login-map .route-blue {
+	stroke: #5b9bd5;
+}
+.login-map .route-green {
+	stroke: #74c095;
+}
+.login-map .route-rose {
+	stroke: #c678a8;
+}
+@keyframes login-route {
+	to {
+		stroke-dashoffset: -13;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.login-map .route {
+		animation: none;
+	}
+}
+.login-areas {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.login-areas span {
+	font-size: 12px;
+	color: #cfd3d6;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	background: rgba(255, 255, 255, 0.05);
+	border-radius: 999px;
+	padding: 5px 12px;
 }
 .login-form {
 	background: var(--surface);
@@ -2535,11 +2599,15 @@ body,
 	}
 	.login-art {
 		order: -1;
-		padding: 22px 20px 18px;
-		gap: 14px;
+		padding: 20px 20px 16px;
+		gap: 10px;
 	}
-	.login-art > div:nth-child(3) > div:first-child {
-		font-size: 21px !important;
+	.login-map {
+		flex: none;
+		height: 150px;
+	}
+	.login-areas {
+		display: none;
 	}
 	.login-form {
 		padding: 28px 20px 40px;

@@ -350,28 +350,54 @@
 		</div>
 	</div>
 	<div class="login-art">
-		<svg class="pat" width="100%" height="100%" aria-hidden="true">
+		<div class="login-brand">
+			<div class="mark">ن</div>
+			<div class="login-brand-name">شركة النور للتوصيل</div>
+		</div>
+		<svg class="login-map" viewBox="0 0 800 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 			<defs>
-				<pattern id="nour" width="64" height="64" patternUnits="userSpaceOnUse">
-					<path
-						d="M32 6L58 32L32 58L6 32Z"
-						fill="none"
-						stroke="rgba(255,255,255,.10)"
-						stroke-width="1"
-					/><path
-						d="M32 18L46 32L32 46L18 32Z"
-						fill="none"
-						stroke="rgba(255,255,255,.06)"
-						stroke-width="1"
-					/>
-				</pattern>
-			</defs><rect width="100%" height="100%" fill="url(#nour)" />
+				<radialGradient id="hubGlow" cx="50%" cy="50%" r="50%">
+					<stop offset="0%" stop-color="#df9a2e" stop-opacity=".35" />
+					<stop offset="100%" stop-color="#df9a2e" stop-opacity="0" />
+				</radialGradient>
+			</defs>
+			<!-- city blocks -->
+			<g fill="rgba(255,255,255,.045)">
+				<rect x="40" y="40" width="150" height="100" rx="10" /><rect x="230" y="30" width="120" height="80" rx="10" />
+				<rect x="560" y="50" width="180" height="110" rx="10" /><rect x="60" y="330" width="170" height="120" rx="10" />
+				<rect x="590" y="350" width="160" height="130" rx="10" /><rect x="300" y="420" width="190" height="100" rx="10" />
+				<rect x="420" y="180" width="110" height="80" rx="10" /><rect x="90" y="190" width="110" height="80" rx="10" />
+			</g>
+			<!-- streets -->
+			<g stroke="rgba(255,255,255,.13)" stroke-width="14" stroke-linecap="round">
+				<path d="M-20 170 H820" /><path d="M-20 300 H820" /><path d="M-20 470 H820" />
+				<path d="M210 -20 V580" /><path d="M400 -20 V580" /><path d="M560 -20 V580" />
+				<path d="M-20 60 C240 120 520 20 820 110" fill="none" />
+				<path d="M120 580 C260 380 560 420 700 -20" fill="none" />
+			</g>
+			<g stroke="rgba(255,255,255,.28)" stroke-width="2" stroke-dasharray="10 12">
+				<path d="M-20 170 H820" /><path d="M-20 300 H820" /><path d="M400 -20 V580" />
+			</g>
+			<!-- routes -->
+			<path class="route route-gold" d="M400 300 C320 260 300 210 215 175 C170 155 160 160 155 140" />
+			<path class="route route-blue" d="M400 300 C480 270 540 300 640 250 C680 225 665 185 650 145" />
+			<path class="route route-green" d="M400 300 C430 370 380 430 300 462 C245 482 205 468 178 442" />
+			<path class="route route-rose" d="M400 300 C495 338 575 385 638 418" />
+			<circle cx="400" cy="300" r="90" fill="url(#hubGlow)" />
+			<!-- pins -->
+			<g class="pin"><circle cx="155" cy="128" r="17" fill="#df9a2e" /><circle cx="155" cy="128" r="7" fill="#12100c" /></g>
+			<g class="pin"><circle cx="648" cy="132" r="17" fill="#5b9bd5" /><circle cx="648" cy="132" r="7" fill="#0b0c0d" /></g>
+			<g class="pin"><circle cx="172" cy="435" r="17" fill="#74c095" /><circle cx="172" cy="435" r="7" fill="#0b0c0d" /></g>
+			<g class="pin"><circle cx="645" cy="422" r="17" fill="#c678a8" /><circle cx="645" cy="422" r="7" fill="#0b0c0d" /></g>
+			<!-- hub -->
+			<circle cx="400" cy="300" r="30" fill="#df9a2e" />
+			<circle cx="400" cy="300" r="30" fill="none" stroke="rgba(223,154,46,.5)" stroke-width="10" />
+			<path d="M386 300h28M400 286v28" stroke="#12100c" stroke-width="6" stroke-linecap="round" />
+			<!-- couriers -->
+			<g fill="#e8e6e1"><circle cx="300" cy="215" r="8" /><circle cx="555" cy="282" r="8" /><circle cx="415" cy="392" r="8" /></g>
 		</svg>
-		<div style="position:relative;display:flex;align-items:center;gap:11px">
-			<div class="mark" style="background:#fff;color:var(--primary)">ن</div>
-			<div>
-				<div style="font-size:15px;font-weight:600">شركة النور للتوصيل</div>
-			</div>
+		<div class="login-areas">
+			<span>القاهرة</span><span>الجيزة</span><span>الدلتا</span><span>الإسكندرية</span>
 		</div>
 	</div>
 </div>
