@@ -26,8 +26,17 @@
 	const firstIndex = $derived((list.page - 1) * list.perPage + 1);
 	const lastIndex = $derived(Math.min(list.page * list.perPage, list.total));
 	const pages = $derived(Math.max(1, Math.ceil(list.total / list.perPage)));
+	const kanban = $derived.by(() => {
+		const map = new Map<string, typeof list.rows>();
+		for (const r of list.rows) {
+			const arr = map.get(r.statusLabel) ?? [];
+			arr.push(r);
+			map.set(r.statusLabel, arr);
+		}
+		return [...map.entries()];
+	});
 
-	function qs(next: { branch?: string; q?: string; page?: number; closed?: boolean }) {
+	function qs(next: { branch?: string; q?: string; page?: number; closed?: boolean; view?: string }) {
 		const parts: string[] = [];
 		const branch = next.branch ?? data.branch;
 		const q = next.q ?? data.q;
@@ -35,6 +44,7 @@
 		if (q) parts.push(`q=${encodeURIComponent(q)}`);
 		if (next.page && next.page > 1) parts.push(`page=${next.page}`);
 		if (next.closed ?? data.closed) parts.push('closed=1');
+		if ((next.view ?? data.view) === 'kanban') parts.push('view=kanban');
 		return parts.length ? `?${parts.join('&')}` : '';
 	}
 </script>
@@ -48,8 +58,9 @@
 				بالعمر
 			</span>
 			<div class="s-acts">
-				<Button href={resolve('/admin/shipments/new')} variant="outline">شحنة جديدة</Button>
-				<a class="s-back" href={resolve('/admin/dispatch')}>العودة إلى لوحة التوزيع</a>
+				<Button href={`${resolve('/admin/shipments')}${qs({ view: 'list', page: 1 })}`} variant={data.view === 'list' ? 'default' : 'outline'}>قائمة</Button>
+				<Button href={`${resolve('/admin/shipments')}${qs({ view: 'kanban', page: 1 })}`} variant={data.view === 'kanban' ? 'default' : 'outline'}>كانبان</Button>
+				<Button href={resolve('/admin/shipments/new')}>شحنة جديدة</Button>
 			</div>
 		</div>
 
@@ -121,6 +132,24 @@
 			</a>
 		</div>
 
+		{#if data.view === 'kanban'}
+			<div class="s-kanban">
+				{#each kanban as [status, rows] (status)}
+					<section class="s-col">
+						<h3>{status} <span>{rows.length}</span></h3>
+						{#each rows as r (r.id)}
+							<a class="s-card" href={resolve('/shipment/[code]', { code: r.code })}>
+								<b dir="ltr">{r.code}</b>
+								<span>{r.areaName || '—'} · {r.merchantName || '—'}</span>
+								<span>{r.courierName || 'غير مسند'} · <bdi>{formatMoney(r.codAmount)}</bdi></span>
+							</a>
+						{/each}
+					</section>
+				{:else}
+					<p class="s-empty">لا توجد شحنات مطابقة.</p>
+				{/each}
+			</div>
+		{:else}
 		<div class="s-tablewrap">
 			<Table.Root>
 				<Table.Header>
@@ -181,6 +210,7 @@
 			</Table.Root>
 		</div>
 
+		{/if}
 		<div class="s-foot">
 			<span class="s-count">
 				{shown
@@ -392,6 +422,11 @@
 		padding: 3px 8px;
 		font-size: 13px;
 	}
+.s-kanban{display:flex;gap:14px;overflow-x:auto;padding:16px 20px;align-items:flex-start;flex:1;min-height:0}
+.s-col{min-width:260px;max-width:300px;flex:1;background:var(--bg-3);border:1px solid var(--line-2);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.s-col h3{margin:0;font-size:16px;display:flex;justify-content:space-between}
+.s-card{display:flex;flex-direction:column;gap:4px;background:var(--bg-2);border:1px solid var(--line-2);border-radius:12px;padding:12px;color:var(--tx-1);text-decoration:none;font-size:14.5px}
+.s-card span{color:var(--tx-2)}
 	.s-tablewrap {
 		flex: 1;
 		min-height: 0;

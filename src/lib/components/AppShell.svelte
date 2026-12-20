@@ -30,7 +30,7 @@
 	import { press } from '#lib/motion.ts';
 
 	type Props = { title: string; crumb?: string; active?: string; children: Snippet };
-	let { title, active = '', children }: Props = $props();
+	let { title, crumb = '', active = '', children }: Props = $props();
 
 	type Shell = { name: string; counts: { notifications: number } };
 	const shell = $derived((page.data as { shell?: Shell | null }).shell ?? null);
@@ -175,12 +175,23 @@
 						class="rounded-[10px] object-cover"
 					/><b class="text-lg">وصل</b>
 				</a>
-				<h1
-					class="truncate text-base font-semibold text-muted-foreground md:text-[19px] md:font-bold md:text-foreground"
-				>
-					{title}
-				</h1>
+				<div class="min-w-0">
+					{#if crumb}<p class="hidden text-[13.5px] font-medium text-muted-foreground md:block">{crumb}</p>{/if}
+					<h1 class="truncate text-lg font-bold md:text-[20px]">{title}</h1>
+				</div>
+				<button type="button" onclick={() => (paletteOpen = true)} class="ms-4 hidden h-11 w-72 items-center gap-2 rounded-xl border bg-background px-3 text-start text-[15px] text-muted-foreground lg:flex">
+					<SearchIcon size={18} aria-hidden="true" /><span>ابحث عن شحنة أو قسم…</span><kbd class="ms-auto text-[13px]">Ctrl K</kbd>
+				</button>
 				<div class="ms-auto flex gap-1.5">
+					<Button
+						variant="outline"
+						size="icon"
+						aria-label="التطبيقات"
+						title="التطبيقات"
+						onclick={() => (moreOpen = true)}
+					>
+						<GridIcon aria-hidden="true" />
+					</Button>
 					<Button
 						variant="outline"
 						size="icon"
@@ -237,11 +248,11 @@
 	<Sheet.Root bind:open={moreOpen}>
 		<Sheet.Content side="bottom" class="max-h-[92dvh] overflow-y-auto rounded-t-2xl p-4 pb-6">
 			<Sheet.Header class="p-0 pb-2 text-start">
-				<Sheet.Title class="text-xl">كل الأقسام</Sheet.Title>
+				<Sheet.Title class="text-xl">التطبيقات</Sheet.Title>
 			</Sheet.Header>
 			{#each groups as g (g.label)}
 				<p class="mt-4 mb-2 text-[13px] font-bold text-muted-foreground">{g.label}</p>
-				<div class="grid grid-cols-2 gap-2.5">
+				<div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
 					{#each g.items as n (n.key)}
 						<a
 							class="relative flex min-h-[62px] items-center gap-2.5 rounded-xl border bg-card p-3 text-[15px] font-semibold shadow-sm aria-[current=page]:border-primary aria-[current=page]:bg-accent"
@@ -249,7 +260,7 @@
 							aria-current={active === n.key ? 'page' : undefined}
 							onclick={() => (moreOpen = false)}
 						>
-							<n.icon size={22} aria-hidden="true" /><span>{n.label}</span>
+							<span class="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"><n.icon size={22} aria-hidden="true" /></span><span>{n.label}</span>
 							{#if n.key === 'notifications' && shell && shell.counts.notifications > 0}
 								<Badge class="absolute end-2 top-2">{shell.counts.notifications}</Badge>
 							{/if}

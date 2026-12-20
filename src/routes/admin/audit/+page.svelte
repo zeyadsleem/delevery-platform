@@ -59,10 +59,6 @@
 		p.set('event', id);
 		return `/admin/audit?${p.toString()}`;
 	}
-	function exportHref(): '/admin/audit/export' | `/admin/audit/export?${string}` {
-		const s = baseParams();
-		return s ? `/admin/audit/export?${s}` : '/admin/audit/export';
-	}
 	function pretty(json: string | null): string {
 		if (!json) return '—';
 		try {
@@ -115,21 +111,6 @@
 					>
 						<path d="M2.4 3.4h11.2L9.4 8.6v4.4l-2.8-1.4V8.6z" />
 					</svg> الفلاتر
-				</Button>
-				<Button href={resolve(exportHref())} variant="outline">
-					<svg
-						width="14"
-						height="14"
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="M8 3v7M5 7.4L8 10.4l3-3M3 12.8h10" />
-					</svg> تصدير
 				</Button>
 			</div>
 		</div>

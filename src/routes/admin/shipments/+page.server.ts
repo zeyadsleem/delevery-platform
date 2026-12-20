@@ -10,6 +10,7 @@ export const load: PageServerLoad = async ({ url }) => {
 	const q = url.searchParams.get('q') ?? '';
 	const page = Number(url.searchParams.get('page') ?? '1');
 	const closed = url.searchParams.get('closed') === '1';
+	const view = url.searchParams.get('view') === 'kanban' ? 'kanban' : 'list';
 	const [list, views] = await Promise.all([
 		listShipments(db, {
 			branchId: branch || null,
@@ -24,7 +25,8 @@ export const load: PageServerLoad = async ({ url }) => {
 		views,
 		q,
 		branch: branch ?? '',
-		closed
+		closed,
+		view
 	};
 };
 

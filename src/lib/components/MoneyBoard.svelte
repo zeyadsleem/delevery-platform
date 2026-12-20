@@ -108,21 +108,6 @@
 					<button class={data.range === 'month' ? 'on' : ''}>{rangeLabels.month}</button>
 				</a>
 			</div>
-			<Button href={resolve(`${basePath}/export?range=${data.range}`)} download variant="outline">
-				<svg
-					width="14"
-					height="14"
-					viewBox="0 0 16 16"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.5"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path d="M8 3v7M5 7.4L8 10.4l3-3M3 12.8h10" />
-				</svg> تصدير CSV
-			</Button>
 			<Button href={resolve('/merchant?new=1')} variant="default">
 				<svg
 					width="14"
@@ -279,16 +264,6 @@
 					<span class="sub">
 						آخر ترحيل {data.lastPostedAt ? formatTime(data.lastPostedAt) : '—'}
 					</span>
-					<div class="r">
-						<Button
-							href={resolve(`${basePath}/export?range=${data.range}`)}
-							download
-							variant="ghost"
-							size="sm"
-						>
-							تصدير
-						</Button>
-					</div>
 				</Card.Header>
 				<Card.Content class="p-0">
 					<Table.Root>
