@@ -136,7 +136,7 @@
 		font-weight: 600;
 	}
 	.w-sub {
-		font-size:12.5px;
+		font-size: 13.5px;
 		color: var(--tx-3);
 	}
 	.w-code {
@@ -161,7 +161,7 @@
 		padding-inline-start: 18px;
 	}
 	h3 {
-		font-size:12px;
+		font-size: 13px;
 		font-weight: 400;
 		color: var(--tx-3);
 		margin: 0 0 4px;
@@ -208,7 +208,7 @@
 	}
 	.w-foot dt {
 		color: var(--tx-3);
-		font-size:12px;
+		font-size: 13px;
 	}
 	.w-foot dd {
 		margin: 0;
@@ -217,7 +217,7 @@
 		display: grid;
 		justify-items: center;
 		gap: 6px;
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.w-qr :global(svg) {

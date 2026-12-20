@@ -156,7 +156,7 @@
 					</div>
 					<div
 						class="code"
-						style="font-size:12px;color:var(--ink-500);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+						style="font-size: 13px;color:var(--ink-500);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
 						title={ep.url}
 					>
 						{ep.url}
@@ -167,7 +167,7 @@
 						{/each}
 					</div>
 					<div
-						style="display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-500)"
+						style="display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size: 13px;color:var(--ink-500)"
 					>
 						<span>
 							{#if ep.totalDeliveries > 0}
@@ -317,7 +317,7 @@
 						{#if selectedDelivery?.payload}
 							<div
 								class="mono"
-								style="direction:ltr;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:12px;line-height:1.7;color:var(--ink-700);white-space:pre-wrap;overflow:auto;"
+								style="direction:ltr;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size: 13px;line-height:1.7;color:var(--ink-700);white-space:pre-wrap;overflow:auto;"
 							>
 								{JSON.stringify(selectedDelivery.payload, null, 2)}
 							</div>
@@ -353,7 +353,7 @@
 	</div>
 	<div
 		class="foot-note"
-		style="padding:0 22px 18px;font-size:12.5px;color:var(--ink-400);text-align:center"
+		style="padding:0 22px 18px;font-size: 13.5px;color:var(--ink-400);text-align:center"
 	>
 		بتوقيت القاهرة
 	</div>

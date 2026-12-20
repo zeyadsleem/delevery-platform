@@ -265,12 +265,12 @@
 		font-weight: 600;
 	}
 	.ptk-who span {
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-2);
 	}
 	.ptk-link {
 		margin-inline-start: auto;
-		font-size:12.5px;
+		font-size: 13.5px;
 		color: var(--tx-2);
 		text-decoration: none;
 		border-bottom: 1px solid var(--line-2);
@@ -359,7 +359,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 7px;
-		font-size:12.5px;
+		font-size: 13.5px;
 		color: var(--tx-2);
 	}
 	.ptk-sep {
@@ -377,13 +377,13 @@
 		flex-wrap: wrap;
 		gap: 6px 10px;
 		margin-top: 10px;
-		font-size:12.5px;
+		font-size: 13.5px;
 		color: var(--tx-2);
 	}
 	.ptk-auto {
 		border: 1px solid var(--line-2);
 		padding: 2px 7px;
-		font-size:12px;
+		font-size: 13px;
 		white-space: nowrap;
 	}
 
@@ -410,7 +410,7 @@
 		margin: 0 0 10px;
 		padding-bottom: 7px;
 		border-bottom: 1px solid var(--line-2);
-		font-size:12.5px;
+		font-size: 13.5px;
 		font-weight: 600;
 		color: var(--tx-2);
 	}
@@ -480,7 +480,7 @@
 	.ptk-when {
 		margin-inline-start: 0;
 		font-family: var(--f-mono);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-2);
 		white-space: nowrap;
 		unicode-bidi: isolate;
@@ -507,7 +507,7 @@
 		border-bottom: 0;
 	}
 	.ptk-facts dt {
-		font-size:12.5px;
+		font-size: 13.5px;
 		color: var(--tx-2);
 	}
 	.ptk-facts dd {
@@ -518,7 +518,7 @@
 	}
 	.ptk-sub {
 		display: block;
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-2);
 		margin-top: 1px;
 	}
@@ -534,7 +534,7 @@
 	}
 	.ptk-privacy {
 		margin: 0;
-		font-size:12px;
+		font-size: 13px;
 		line-height: 1.7;
 		color: var(--tx-2);
 		padding-top: 10px;
@@ -580,7 +580,7 @@
 		gap: 6px;
 		padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
 		border-top: 1px solid var(--line-1);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-2);
 	}
 

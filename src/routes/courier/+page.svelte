@@ -384,7 +384,7 @@
 				{#if currentTask}
 					<div class="ph-card hero">
 						<div
-							style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:rgba(255,255,255,.7)"
+							style="display:flex;align-items:center;gap:6px;font-size: 13.5px;color:rgba(255,255,255,.7)"
 						>
 							<svg
 								width="13"
@@ -415,16 +415,16 @@
 							style="display:flex;align-items:center;gap:14px;margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.16)"
 						>
 							<div>
-								<div style="font-size:12px;color:rgba(255,255,255,.6)">
+								<div style="font-size: 13px;color:rgba(255,255,255,.6)">
 									مبلغ التحصيل نقدا من العميل
 								</div>
 								<div style="font-size:16px;font-weight:600;font-variant-numeric:tabular-nums">
 									{formatNumber(currentTask.codAmount)}
-									<span style="font-size:12.5px;font-weight:400">ج.م</span>
+									<span style="font-size: 13.5px;font-weight:400">ج.م</span>
 								</div>
 							</div>
 							<div>
-								<div style="font-size:12px;color:rgba(255,255,255,.6)">الهاتف</div>
+								<div style="font-size: 13px;color:rgba(255,255,255,.6)">الهاتف</div>
 								<div class="code" style="font-size:13px;color:#fff;margin-top:2px" dir="ltr">
 									{currentTask.recipientPhone}
 								</div>
@@ -585,7 +585,7 @@
 					</a>
 				{:else}
 					<div class="ph-card hero">
-						<div style="font-size:12.5px;color:rgba(255,255,255,.7)">المهام المسندة</div>
+						<div style="font-size: 13.5px;color:rgba(255,255,255,.7)">المهام المسندة</div>
 						<div style="font-size:17px;font-weight:600;margin-top:6px">
 							{failedTasks.length > 0
 								? 'لا مهام للتسليم الآن، وعندك تعذرات بانتظار قرار الفرع'
@@ -658,7 +658,7 @@
 								{:else}
 									<span class="muted">—</span>
 								{/if}
-								<div style="font-size:12.5px;margin-top:2px">
+								<div style="font-size: 13.5px;margin-top:2px">
 									<span class="pill {tonePill(t.tone)}">{t.statusLabel}</span>
 								</div>
 							</div>

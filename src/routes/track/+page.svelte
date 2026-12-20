@@ -118,12 +118,12 @@
 		font-weight: 600;
 	}
 	.ptk-who span {
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-2);
 	}
 	.ptk-link {
 		margin-inline-start: auto;
-		font-size:12.5px;
+		font-size: 13.5px;
 		color: var(--tx-2);
 		text-decoration: none;
 		border-bottom: 1px solid var(--line-2);
@@ -168,7 +168,7 @@
 		gap: 8px;
 	}
 	.ptk-form label {
-		font-size:12.5px;
+		font-size: 13.5px;
 		color: var(--tx-2);
 	}
 	.ptk-row {
@@ -260,7 +260,7 @@
 		gap: 6px;
 		padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
 		border-top: 1px solid var(--line-1);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-2);
 	}
 

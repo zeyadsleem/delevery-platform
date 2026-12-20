@@ -275,7 +275,7 @@
 					<div class="card-bd">
 						<div
 							class="mono"
-							style="direction:ltr;text-align:left;background:var(--bg-2);border:1px solid var(--line-1);padding:10px 11px;font-size:12px;line-height:1.7;color:var(--tx-2);white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;min-width:0;"
+							style="direction:ltr;text-align:left;background:var(--bg-2);border:1px solid var(--line-1);padding:10px 11px;font-size: 13px;line-height:1.7;color:var(--tx-2);white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;min-width:0;"
 						>
 							{curlExample}
 						</div>
@@ -329,7 +329,7 @@
 	</div>
 	<div
 		class="foot-note"
-		style="padding:0 22px 18px;font-size:12.5px;color:var(--ink-400);text-align:center"
+		style="padding:0 22px 18px;font-size: 13.5px;color:var(--ink-400);text-align:center"
 	>
 		بتوقيت القاهرة
 	</div>

@@ -334,7 +334,7 @@
 	}
 	.s-c {
 		font-family: var(--f-mono);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 		border-inline-start: 1px solid var(--line-2);
 		padding-inline-start: 6px;
@@ -378,7 +378,7 @@
 	}
 	.s-sm {
 		padding: 3px 8px;
-		font-size:12px;
+		font-size: 13px;
 	}
 	.s-tablewrap {
 		flex: 1;
@@ -491,7 +491,7 @@
 		gap: 14px;
 		padding: 7px 20px;
 		border-top: 1px solid var(--line-1);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 		flex: none;
 	}

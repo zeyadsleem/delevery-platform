@@ -642,7 +642,7 @@
 	}
 	.s-tl .t {
 		font-family: var(--f-mono);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 		unicode-bidi: isolate;
 	}
@@ -651,10 +651,10 @@
 	}
 	.s-tl .from {
 		color: var(--tx-3);
-		font-size:12.5px;
+		font-size: 13.5px;
 	}
 	.s-tl .p {
-		font-size:12.5px;
+		font-size: 13.5px;
 		color: var(--tx-2);
 		margin-top: 2px;
 	}
@@ -691,7 +691,7 @@
 	}
 	.s-kv dt {
 		color: var(--tx-3);
-		font-size:12px;
+		font-size: 13px;
 		padding-top: 1px;
 	}
 	.s-kv dd {
@@ -704,20 +704,20 @@
 		font-size:14px;
 	}
 	.s-cp {
-		font-size:12.5px;
+		font-size: 13.5px;
 		color: var(--tx-2);
 		margin-top: 3px;
 	}
 	.s-none,
 	.s-help {
-		font-size:12.5px;
+		font-size: 13.5px;
 		color: var(--tx-3);
 		margin: 0;
 	}
 	.s-note {
 		border: 1px solid var(--accent);
 		padding: 8px 10px;
-		font-size:12.5px;
+		font-size: 13.5px;
 		color: var(--accent);
 		margin: 0 0 10px;
 	}
@@ -748,7 +748,7 @@
 		border-color: var(--accent);
 	}
 	.s-tok {
-		font-size:12px;
+		font-size: 13px;
 		margin-top: 6px;
 		word-break: break-all;
 	}
@@ -872,7 +872,7 @@
 	}
 	.s-stages .sl {
 		display: block;
-		font-size:12px;
+		font-size: 13px;
 		line-height: 1.3;
 	}
 	.s-stages li.now .sl {
@@ -884,7 +884,7 @@
 	.s-stages .st {
 		display: block;
 		font-family: var(--f-mono);
-		font-size:11px;
+		font-size: 13.5px;
 		color: var(--tx-3);
 		margin-top: 2px;
 	}
@@ -902,7 +902,7 @@
 		color: var(--tx-1);
 	}
 	.s-led-tag {
-		font-size:12px;
+		font-size: 13px;
 		padding: 0 6px;
 		border: 1px solid var(--line-2);
 		color: var(--tx-2);
@@ -913,6 +913,6 @@
 	}
 	.s-led-at {
 		margin-inline-start: auto;
-		font-size:12.5px;
+		font-size: 13.5px;
 	}
 </style>

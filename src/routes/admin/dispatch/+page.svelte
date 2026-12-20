@@ -420,14 +420,14 @@
 				<div class="d-scroll">
 					<table class="d-table">
 						<colgroup>
-							<col style="width: 132px" />
-							<col style="width: 240px" />
-							<col style="width: 148px" />
-							<col style="width: 104px" />
+							<col style="width: 118px" />
+							<col style="width: 165px" />
+							<col style="width: 118px" />
+							<col style="width: 92px" />
 							<col />
-							<col style="width: 100px" />
-							<col style="width: 78px" />
-							<col style="width: 190px" />
+							<col style="width: 88px" />
+							<col style="width: 70px" />
+							<col style="width: 245px" />
 						</colgroup>
 						<thead>
 							{#each table.getHeaderGroups() as hg (hg.id)}
@@ -618,14 +618,14 @@
 	.d-head {
 		display: flex;
 		align-items: center;
-		gap: 14px;
-		padding: 14px 20px 12px;
-		border-bottom: 1px solid var(--line-1);
+		flex-wrap: wrap;
+		gap: 12px 16px;
+		padding: 22px 28px 14px;
 		flex: none;
 	}
 	.d-head h2 {
 		font-size: var(--fs-h1);
-		font-weight: 500;
+		font-weight: 700;
 		margin: 0;
 	}
 	.d-sub {
@@ -646,10 +646,13 @@
 		justify-content: center;
 		font: inherit;
 		font-size: var(--fs-meta);
-		padding: 6px 11px;
+		min-height: 40px;
+		padding: 7px 15px;
 		border: 1px solid var(--line-2);
-		background: none;
-		color: var(--tx-2);
+		border-radius: 11px;
+		background: var(--bg-2);
+		color: var(--tx-1);
+		font-weight: 600;
 		white-space: nowrap;
 		text-decoration: none;
 		cursor: pointer;
@@ -667,27 +670,33 @@
 		cursor: not-allowed;
 	}
 	:global(.d-btn.d-a) {
-		color: var(--accent);
-		border-color: var(--accent);
+		color: var(--on-primary-solid);
+		border-color: var(--primary-solid);
+		background: var(--primary-solid);
 	}
 	:global(.d-btn.d-f) {
 		color: var(--st-fail-tx);
 		border-color: var(--st-fail);
 	}
 	:global(.d-btn.d-sm) {
-		font-size:12px;
+		font-size: 13px;
 		padding: 5px 9px;
 	}
 
 	.d-kpis {
 		display: grid;
 		grid-template-columns: repeat(6, 1fr);
-		border-bottom: 1px solid var(--line-2);
+		gap: 12px;
+		padding: 4px 28px 16px;
 		flex: none;
 	}
 	.d-kpi {
-		padding: 12px 18px 11px;
-		border-inline-start: 1px solid var(--line-1);
+		padding: 14px 16px;
+		background: var(--bg-2);
+		border: 1px solid var(--line-1);
+		border-radius: 14px;
+		box-shadow: var(--shadow-card);
+		min-width: 0;
 	}
 	.d-kpi:first-child {
 		border-inline-start: 0;
@@ -704,7 +713,7 @@
 		display: block;
 		font-family: var(--f-mono);
 		font-weight: 500;
-		font-size: var(--fs-kpi);
+		font-size: clamp(20px, 1.9vw, 27px);
 		line-height: 1;
 		direction: ltr;
 		text-align: end;
@@ -718,22 +727,27 @@
 	.d-filters {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 0 20px;
-		height: 44px;
+		flex-wrap: wrap;
+		gap: 10px 12px;
+		padding: 12px 28px;
 		border-bottom: 1px solid var(--line-1);
 		flex: none;
 	}
 	:global(.d-chips) {
 		display: flex;
-		gap: 2px;
+		gap: 6px;
+		flex-wrap: wrap;
 	}
 	:global(.d-chip) {
 		font: inherit;
 		font-size: var(--fs-meta);
 		color: var(--tx-2);
-		padding: 5px 10px;
-		border: 1px solid transparent;
+		min-height: 38px;
+		padding: 6px 13px;
+		border: 1px solid var(--line-1);
+		border-radius: 999px;
+		background: var(--bg-2);
+		font-weight: 600;
 		background: none;
 		cursor: pointer;
 		transition:
@@ -755,7 +769,7 @@
 	}
 	:global(.d-chip .d-c) {
 		font-family: var(--f-mono);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 		margin-inline-start: 4px;
 	}
@@ -764,10 +778,11 @@
 		align-items: center;
 		gap: 8px;
 		font: inherit;
-		font-size:12px;
-		height: 26px;
-		padding: 0 8px;
-		background: var(--zebra);
+		font-size: 13px;
+		min-height: 40px;
+		padding: 0 12px;
+		border-radius: 11px;
+		background: var(--bg-2);
 		border: 1px solid var(--line-2);
 		color: var(--tx-2);
 		cursor: pointer;
@@ -804,24 +819,25 @@
 		cursor: not-allowed;
 	}
 	:global(.d-mh) {
-		font-size:11.5px;
+		font-size: 13.5px;
 		color: var(--tx-3);
 		padding: 6px 12px 3px;
 	}
 	:global(.d-mm) {
 		font-family: var(--f-mono);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.d-search {
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		height: 26px;
-		padding: 0 10px;
-		min-width: 230px;
+		min-height: 42px;
+		padding: 0 13px;
+		min-width: 165px;
+		border-radius: 11px;
 		border: 1px solid var(--line-2);
-		background: var(--zebra);
+		background: var(--bg-2);
 		color: var(--tx-3);
 	}
 	.d-search:focus-within {
@@ -857,6 +873,12 @@
 	}
 
 	.d-board {
+		margin: 16px 28px 20px;
+		background: var(--bg-2);
+		border: 1px solid var(--line-1);
+		border-radius: 16px;
+		box-shadow: var(--shadow-card);
+		overflow: hidden;
 		flex: 1;
 		min-height: 0;
 		display: flex;
@@ -869,6 +891,7 @@
 	}
 	.d-table {
 		width: 100%;
+		min-width: 940px;
 		border-collapse: collapse;
 		table-layout: fixed;
 	}
@@ -876,9 +899,9 @@
 		position: sticky;
 		top: 0;
 		z-index: 1;
-		height: 30px;
+		height: 46px;
 		padding: 0;
-		background: var(--bg-2);
+		background: var(--bg-3);
 		border-bottom: 1px solid var(--line-2);
 		font-weight: var(--label-weight);
 		font-size: var(--fs-label);
@@ -891,7 +914,7 @@
 		align-items: center;
 		gap: 5px;
 		width: 100%;
-		height: 30px;
+		height: 46px;
 		padding: 0 var(--pad);
 		font: inherit;
 		color: inherit;
@@ -926,7 +949,7 @@
 		background: var(--bg-sel);
 	}
 	td {
-		padding: 0 var(--pad);
+		padding: 9px 10px;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -994,7 +1017,7 @@
 		display: inline-block;
 		margin-inline-start: 6px;
 		padding: 0 5px;
-		font-size:12px;
+		font-size: 13px;
 		line-height: 1.6;
 		color: var(--tx-2);
 		border: 1px solid var(--line-2);
@@ -1013,7 +1036,7 @@
 		.d-head {
 			flex-wrap: wrap;
 			gap: 5px 10px;
-			padding: 11px 12px 10px;
+			padding: 16px 14px 10px;
 		}
 		.d-sub {
 			order: 3;
@@ -1026,7 +1049,11 @@
 		}
 		.d-kpis {
 			grid-template-columns: repeat(2, 1fr);
+			padding: 2px 14px 12px;
+			gap: 10px;
 		}
+		.d-board { margin: 12px 14px 16px; }
+		.d-table { min-width: 0; }
 		.d-kpi {
 			padding: 10px 12px;
 		}
@@ -1034,7 +1061,7 @@
 			border-inline-start: 0;
 		}
 		.d-v {
-			font-size: 17px;
+			font-size: 21px;
 		}
 		.d-k {
 			min-height: 0;
@@ -1083,7 +1110,7 @@
 			content: 'عند التسليم ';
 			color: var(--tx-3);
 			font-family: var(--f-ar);
-			font-size:12px;
+			font-size: 13px;
 		}
 		.d-act {
 			text-align: start;
@@ -1111,7 +1138,7 @@
 	}
 	.d-keys kbd {
 		font-family: var(--f-mono);
-		font-size:12px;
+		font-size: 13px;
 		padding: 1px 5px;
 		border: 1px solid var(--line-2);
 		color: var(--tx-2);

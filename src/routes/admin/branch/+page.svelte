@@ -866,7 +866,7 @@
 	}
 	.b-count {
 		margin-inline-start: auto;
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.b-count b {
@@ -910,7 +910,7 @@
 	}
 	:global(.b-chip .b-c) {
 		font-family: var(--f-mono);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 		margin-inline-start: 4px;
 	}
@@ -919,7 +919,7 @@
 		align-items: center;
 		gap: 8px;
 		font: inherit;
-		font-size:12px;
+		font-size: 13px;
 		height: 26px;
 		padding: 0 8px;
 		background: var(--zebra);
@@ -1027,7 +1027,7 @@
 		border-color: var(--accent);
 	}
 	:global(.b-btn.b-sm) {
-		font-size:12px;
+		font-size: 13px;
 		padding: 4px 8px;
 	}
 	:global(.b-btn.b-quiet) {
@@ -1227,7 +1227,7 @@
 	}
 	.b-n {
 		font-family: var(--f-mono);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.b-mono {
@@ -1258,11 +1258,11 @@
 		align-items: center;
 		gap: 8px;
 		margin-top: 4px;
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.b-cr-code {
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.b-cr-amt {
@@ -1276,7 +1276,7 @@
 	}
 	.b-cur {
 		font-family: var(--f-ar);
-		font-size:11.5px;
+		font-size: 13.5px;
 		color: var(--tx-3);
 		margin-inline-start: 3px;
 	}
@@ -1314,7 +1314,7 @@
 	.b-note {
 		margin: 0;
 		padding: 8px 14px;
-		font-size:12px;
+		font-size: 13px;
 		line-height: 1.55;
 		color: var(--tx-3);
 		border-top: 1px solid var(--line-1);
@@ -1335,7 +1335,7 @@
 	}
 	.b-pk-meta {
 		margin-top: 3px;
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.b-pk-acts {
@@ -1405,7 +1405,7 @@
 	:global(.b-lb) {
 		display: block;
 		margin: 10px 0 4px;
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	:global(.b-dlg-b > .b-lb:first-child) {
@@ -1533,7 +1533,7 @@
 			content: 'تحصيل ';
 			color: var(--tx-3);
 			font-family: var(--f-ar);
-			font-size:12px;
+			font-size: 13px;
 		}
 		.b-act {
 			text-align: start;

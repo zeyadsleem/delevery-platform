@@ -265,14 +265,14 @@
 								<div class="tiny muted">قبل</div>
 								<div
 									class="mono"
-									style="direction:ltr;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:12px;line-height:1.7;color:var(--ink-700);white-space:pre-wrap;overflow:auto;"
+									style="direction:ltr;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size: 13px;line-height:1.7;color:var(--ink-700);white-space:pre-wrap;overflow:auto;"
 								>
 									{pretty(selected.beforeJson)}
 								</div>
 								<div class="tiny muted">بعد</div>
 								<div
 									class="mono"
-									style="direction:ltr;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:12px;line-height:1.7;color:var(--ink-700);white-space:pre-wrap;overflow:auto;"
+									style="direction:ltr;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size: 13px;line-height:1.7;color:var(--ink-700);white-space:pre-wrap;overflow:auto;"
 								>
 									{pretty(selected.afterJson)}
 								</div>
@@ -287,7 +287,7 @@
 	</div>
 	<div
 		class="foot-note"
-		style="padding:0 22px 18px;font-size:12.5px;color:var(--ink-400);text-align:center"
+		style="padding:0 22px 18px;font-size: 13.5px;color:var(--ink-400);text-align:center"
 	>
 		بتوقيت القاهرة
 	</div>

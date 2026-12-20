@@ -345,7 +345,7 @@
 	}
 	.nb-count {
 		font-family: var(--f-mono);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.nb-tabs a.on .nb-count {
@@ -408,7 +408,7 @@
 		display: inline;
 		vertical-align: 2px;
 		font-style: normal;
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.nb-kpis em.up {
@@ -523,7 +523,7 @@
 		font-weight: 500;
 	}
 	.nb-rec span {
-		font-size:12px;
+		font-size: 13px;
 	}
 	.nb-tpl {
 		color: var(--tx-2);
@@ -534,7 +534,7 @@
 	}
 	.nb-err {
 		color: var(--tx-2);
-		font-size:12.5px;
+		font-size: 13.5px;
 		max-width: 190px;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -548,7 +548,7 @@
 		display: inline-block;
 		padding: 1px 6px;
 		border: 1px solid var(--line-2);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-2);
 		white-space: nowrap;
 	}
@@ -557,7 +557,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		font-size:12.5px;
+		font-size: 13.5px;
 		white-space: nowrap;
 	}
 	.nb-st i {
@@ -618,7 +618,7 @@
 	}
 	.nb-btn.sm {
 		padding: 3px 9px;
-		font-size:12.5px;
+		font-size: 13.5px;
 		text-decoration: none;
 		display: inline-block;
 	}
@@ -747,18 +747,18 @@
 		font-weight: 500;
 	}
 	.nb-row span {
-		font-size:12px;
+		font-size: 13px;
 		margin-inline-start: auto;
 	}
 	.nb-err-t {
 		margin: 2px 0 0;
-		font-size:12.5px;
+		font-size: 13.5px;
 		color: var(--st-fail-tx);
 	}
 	.nb-last {
 		margin-top: 10px;
 		padding: 7px 10px;
-		font-size:12.5px;
+		font-size: 13.5px;
 		color: var(--st-fail-tx);
 		border: 1px solid var(--st-fail);
 		border-inline-start-width: 3px;

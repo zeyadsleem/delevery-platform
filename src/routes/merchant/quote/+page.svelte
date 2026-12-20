@@ -181,7 +181,7 @@
 							<div class="b">إجمالي أجرة التوصيل</div>
 							<div class="b">
 								{formatNumber(success.quote.totalFee)}
-								<span style="font-size:12.5px;font-weight:400">ج.م</span>
+								<span style="font-size: 13.5px;font-weight:400">ج.م</span>
 							</div>
 						</div>
 						<div class="hint" style="margin-top:10px">

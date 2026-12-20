@@ -807,7 +807,7 @@
 	.m-lbl {
 		position: absolute;
 		transform: translate(-50%, -50%);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 		white-space: nowrap;
 		pointer-events: none;
@@ -820,7 +820,7 @@
 		gap: 5px;
 		text-decoration: none;
 		color: var(--tx-2);
-		font-size:12px;
+		font-size: 13px;
 		padding: 2px 4px;
 	}
 	.m-pin .m-dot {
@@ -869,7 +869,7 @@
 	}
 	.m-cluster .m-cap {
 		font-family: var(--f-mono);
-		font-size:12px;
+		font-size: 13px;
 	}
 	.m-pop {
 		position: absolute;
@@ -886,12 +886,12 @@
 		gap: 10px;
 		padding: 6px 9px;
 		border-bottom: 1px solid var(--line-1);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-2);
 	}
 	.m-pop-x {
 		font: inherit;
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 		background: none;
 		border: 0;
@@ -903,7 +903,7 @@
 		gap: 8px;
 		width: 100%;
 		font: inherit;
-		font-size:12px;
+		font-size: 13px;
 		padding: 5px 9px;
 		background: none;
 		border: 0;
@@ -923,7 +923,7 @@
 	.m-pop-z {
 		width: 100%;
 		font: inherit;
-		font-size:12px;
+		font-size: 13px;
 		padding: 6px 9px;
 		background: none;
 		border: 0;
@@ -971,7 +971,7 @@
 		display: flex;
 		align-items: center;
 		gap: 7px;
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.m-scale-bar {
@@ -985,7 +985,7 @@
 		align-items: center;
 		gap: 12px;
 		flex-wrap: wrap;
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.m-legend b {
@@ -1032,7 +1032,7 @@
 	}
 	.m-n {
 		font-family: var(--f-mono);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.m-cust {
@@ -1064,7 +1064,7 @@
 		color: var(--tx-1);
 	}
 	.m-cr-region {
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 		border: 1px solid var(--line-2);
 		padding: 1px 5px;
@@ -1075,7 +1075,7 @@
 		align-items: center;
 		gap: 10px;
 		margin-top: 3px;
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.m-cr-load {
@@ -1095,7 +1095,7 @@
 	.m-note {
 		padding: 8px 14px;
 		border-bottom: 1px solid var(--line-1);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.m-old {
@@ -1104,7 +1104,7 @@
 		gap: 8px;
 		padding: 7px 14px;
 		border-bottom: 1px solid var(--line-1);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-2);
 		text-decoration: none;
 	}
@@ -1195,7 +1195,7 @@
 	}
 	:global(.m-chip .m-c) {
 		font-family: var(--f-mono);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 		margin-inline-start: 4px;
 	}

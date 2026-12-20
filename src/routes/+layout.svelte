@@ -28,7 +28,7 @@
 	onMount(() => {
 		try {
 			const saved = localStorage.getItem('theme');
-			if (saved) document.documentElement.dataset.theme = saved;
+			document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
 		} catch {
 			/* private mode */
 		}
@@ -46,8 +46,8 @@
 		// before first paint, so a dark-theme visit never flashes light
 		try {
 			const saved = localStorage.getItem('theme');
-			const wantsDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-			document.documentElement.dataset.theme = saved ?? (wantsDark ? 'dark' : 'light');
+			// light-first: dark only when the person chose it here
+			document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
 		} catch {
 			document.documentElement.dataset.theme = 'light';
 		}

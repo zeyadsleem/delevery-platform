@@ -193,7 +193,7 @@
 						<div
 							dir="ltr"
 							class="r-xlabels"
-							style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink-400);margin-top:6px"
+							style="display:flex;justify-content:space-between;font-size: 13px;color:var(--ink-400);margin-top:6px"
 						>
 							{#each r.daily as d, i (d.key)}
 								<span>{days <= 14 || i % 3 === 0 || i === r.daily.length - 1 ? d.label : ''}</span>
@@ -322,7 +322,7 @@
 	</div>
 	<div
 		class="foot-note"
-		style="padding:0 22px 18px;font-size:12.5px;color:var(--ink-400);text-align:center"
+		style="padding:0 22px 18px;font-size: 13.5px;color:var(--ink-400);text-align:center"
 	>
 		بتوقيت القاهرة
 	</div>

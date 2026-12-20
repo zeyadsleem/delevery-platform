@@ -27,9 +27,9 @@
 		{ key: 'quote', label: 'حاسبة السعر', href: resolve('/merchant/quote') }
 	];
 
-	let theme = $state<'light' | 'dark'>('dark');
+	let theme = $state<'light' | 'dark'>('light');
 	onMount(() => {
-		theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+		theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 	});
 	function toggleTheme() {
 		const next = theme === 'dark' ? 'light' : 'dark';
@@ -104,7 +104,7 @@
 		display: flex;
 		align-items: center;
 		gap: 24px;
-		height: var(--bar-h);
+		min-height: var(--bar-h);
 		padding: 0 18px;
 		border-bottom: 1px solid var(--line-1);
 		background: var(--bg-2);
@@ -135,7 +135,7 @@
 	}
 	.m-tabs {
 		display: flex;
-		height: var(--bar-h);
+		min-height: var(--bar-h);
 		align-items: stretch;
 		min-width: 0;
 		overflow-x: auto;
@@ -144,7 +144,7 @@
 		display: flex;
 		align-items: center;
 		padding: 0 11px;
-		font-size:13px;
+		font-size:14.5px; font-weight:600;
 		color: var(--tx-2);
 		text-decoration: none;
 		border-bottom: 1px solid transparent;
@@ -186,7 +186,7 @@
 		display: flex;
 		align-items: center;
 		gap: 6px;
-		height: 28px;
+		min-height: 40px; border-radius: 11px;
 		padding: 0 9px;
 		border: 1px solid var(--line-2);
 		background: none;

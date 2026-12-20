@@ -1,104 +1,92 @@
-/* ==========================================================================
-   Tokens for the dispatch console (direction 1, غرفة العمليات).
-   Source of truth: the approved prototype's two themes, ported name for name.
-   One semantic set, two designed values. Light is drawn, not inverted.
-   A screen reads these names; it never carries a raw value.
-   The legacy names at the bottom of each theme are aliases so screens that
-   have not been rebuilt yet follow the same palette while they wait.
-   ========================================================================== */
-
+/* وصل — calm, light-first, high-contrast theme. Dark is a designed option. */
 :root,
-[data-theme='dark'] {
-	color-scheme: dark;
-	/* surfaces */
-	--bg: #0b0c0d;
-	--bg-2: #101214;
-	--bg-3: #15181a;
-	--bg-sel: #1a1e20;
-	--zebra: #0d0f10;
-	/* hairlines, three weights */
-	--line-1: #1e2225;
-	--line-2: #2c3134;
-	--line-3: #3d4347;
-	/* text */
-	--tx-1: #e8e6e1;
-	--tx-2: #8b9095;
-	--tx-3: #5c6266;
-	/* the one accent */
-	--accent: #df9a2e;
-	--accent-ink: #12100c;
-	--accent-bg: #2a2114;
-	/* status: always glyph plus word, colour is the third signal */
-	--st-move: #5b9bd5;
-	--st-move-tx: #b9d3e8;
-	--st-late: #df9a2e;
-	--st-late-tx: #e8c48a;
-	--st-fail: #c678a8;
-	--st-fail-tx: #d9a6c4;
-	--st-done: #9aa0a4;
-	--st-done-tx: #8b9095;
-	--st-ok: #74c095;
-	/* overlays */
-	--scrim: rgba(4, 5, 6, 0.72);
-	--shadow-pop: 0 30px 60px rgba(0, 0, 0, 0.5);
-	/* mono numerals */
-	--mono-weight: 400;
-	--label-weight: 400;
-}
-
 [data-theme='light'] {
 	color-scheme: light;
-	--bg: #f7f5f0;
-	--bg-2: #fffdf8;
-	--bg-3: #efece4;
-	--bg-sel: #e9e5da;
-	--zebra: #faf8f3;
-	--line-1: #ded8cb;
-	--line-2: #c9c2b2;
-	--line-3: #a29a8b;
-	--tx-1: #15171b;
-	--tx-2: #5d6165;
-	--tx-3: #83868a;
-	--accent: #a35c07;
-	--accent-ink: #fffdf8;
-	--accent-bg: #f6e8d2;
-	--st-move: #1d5c96;
-	--st-move-tx: #1d5c96;
-	--st-late: #8a4a06;
-	--st-late-tx: #8a4a06;
-	--st-fail: #9c2f66;
-	--st-fail-tx: #9c2f66;
-	--st-done: #4f565b;
-	--st-done-tx: #5d6165;
-	--st-ok: #2c6a48;
-	--scrim: rgba(20, 17, 12, 0.45);
-	--shadow-pop: 0 24px 48px rgba(40, 35, 25, 0.18);
+	--bg: #f3f6fa;
+	--bg-2: #ffffff;
+	--bg-3: #e9eff6;
+	--bg-sel: #dce8f4;
+	--zebra: #f7f9fc;
+	--line-1: #dbe3ec;
+	--line-2: #c3d0de;
+	--line-3: #93a7bc;
+	--tx-1: #122033;
+	--tx-2: #3d4f66;
+	--tx-3: #5a6d84;
+	--accent: #8a5a05;
+	--accent-ink: #ffffff;
+	--accent-bg: #fdf0d3;
+	--primary-solid: #174a7c;
+	--primary-solid-hover: #123d68;
+	--on-primary-solid: #ffffff;
+	--st-move: #175d9e;
+	--st-move-tx: #175d9e;
+	--st-late: #8a4d05;
+	--st-late-tx: #7c4504;
+	--st-fail: #a4234e;
+	--st-fail-tx: #94203f;
+	--st-done: #52657a;
+	--st-done-tx: #43566c;
+	--st-ok: #1d6b43;
+	--scrim: rgba(15, 28, 43, 0.48);
+	--shadow-pop: 0 24px 56px rgba(18, 38, 60, 0.2);
+	--shadow-card: 0 1px 2px rgba(18, 38, 60, 0.05), 0 8px 24px rgba(18, 38, 60, 0.05);
 	--mono-weight: 500;
-	--label-weight: 500;
+	--label-weight: 600;
 }
-
+[data-theme='dark'] {
+	color-scheme: dark;
+	--bg: #0e1621;
+	--bg-2: #162231;
+	--bg-3: #1e2e42;
+	--bg-sel: #27405c;
+	--zebra: #131f2e;
+	--line-1: #27394f;
+	--line-2: #37506e;
+	--line-3: #547493;
+	--tx-1: #f2f6fb;
+	--tx-2: #c2d0df;
+	--tx-3: #9db0c4;
+	--accent: #f0b64a;
+	--accent-ink: #231803;
+	--accent-bg: #3a2d10;
+	--primary-solid: #2f6fab;
+	--primary-solid-hover: #3a7dbd;
+	--on-primary-solid: #ffffff;
+	--st-move: #7db8e8;
+	--st-move-tx: #a9d2f2;
+	--st-late: #f0b64a;
+	--st-late-tx: #f5cd83;
+	--st-fail: #ef8fb2;
+	--st-fail-tx: #f4b3ca;
+	--st-done: #a9bccd;
+	--st-done-tx: #bccddd;
+	--st-ok: #7fd3a5;
+	--scrim: rgba(3, 8, 14, 0.68);
+	--shadow-pop: 0 28px 60px rgba(0, 0, 0, 0.5);
+	--shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.22);
+	--mono-weight: 500;
+	--label-weight: 600;
+}
 :root {
-	/* type: IBM Plex Sans Arabic and Plex Mono, dense console scale */
 	--f-ar: 'IBM Plex Sans Arabic', 'Plex Arabic Fallback', 'Segoe UI', Tahoma, sans-serif;
 	--f-mono: 'IBM Plex Mono', 'Plex Mono Fallback', ui-monospace, monospace;
-	--fs-label: 11.5px;
-	--fs-meta: 12.5px;
-	--fs-body: 14px;
-	--fs-title: 14.5px;
-	--fs-h1: 17px;
-	--fs-kpi: 24px;
-	--lh-tight: 1.25;
-	--lh-body: 1.55;
-	/* geometry: no radius, no elevation beyond the palette overlay */
-	--rh: 36px;
-	--pad: 10px;
+	--fs-label: 13px;
+	--fs-meta: 13.5px;
+	--fs-body: 15px;
+	--fs-title: 16px;
+	--fs-h1: 23px;
+	--fs-kpi: 28px;
+	--lh-tight: 1.35;
+	--lh-body: 1.65;
+	--rh: 44px;
+	--pad: 16px;
 	--hair: 1px;
-	--bar-h: 46px;
-	--rail-w: 60px;
-	--status-h: 26px;
+	--bar-h: 60px;
+	--rail-w: 252px;
+	--status-h: 28px;
 	--r-0: 0;
 	--r-dot: 50%;
-	/* space */
 	--s1: 4px;
 	--s2: 8px;
 	--s3: 12px;
@@ -107,21 +95,18 @@
 	--s6: 24px;
 	--s7: 32px;
 	--s8: 40px;
-	/* motion: short, and zero when the person asks for less */
 	--dur-1: 100ms;
 	--dur-2: 160ms;
 	--dur-3: 240ms;
 	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 	--ease-in: cubic-bezier(0.4, 0, 1, 1);
-	/* states, derived from the palette so they follow the theme */
 	--state-hover: var(--bg-3);
 	--state-selected: var(--bg-sel);
 	--state-active: color-mix(in oklab, var(--tx-1) 10%, transparent);
 	--state-disabled: var(--tx-3);
-	--focus-ring: var(--accent);
+	--focus-ring: var(--primary-solid);
 	--state-invalid: var(--st-fail);
-
-	/* ---- legacy aliases (screens not yet rebuilt) ---- */
+	/* legacy aliases */
 	--canvas: var(--bg);
 	--surface: var(--bg-2);
 	--surface-2: var(--bg-3);
@@ -137,40 +122,39 @@
 	--brand: var(--accent);
 	--brand-2: var(--accent);
 	--brand-soft: var(--accent-bg);
-	--primary: var(--tx-1);
-	--primary-2: var(--tx-2);
-	--primary-soft: var(--bg-3);
-	--on-primary: var(--bg);
+	--primary: var(--primary-solid);
+	--primary-2: var(--primary-solid-hover);
+	--primary-soft: var(--bg-sel);
+	--on-primary: var(--on-primary-solid);
 	--ok: var(--st-ok);
-	--ok-soft: var(--bg-3);
+	--ok-soft: color-mix(in oklab, var(--st-ok) 13%, var(--bg-2));
 	--info: var(--st-move);
-	--info-soft: var(--bg-3);
+	--info-soft: color-mix(in oklab, var(--st-move) 12%, var(--bg-2));
 	--warn: var(--st-late);
 	--warn-soft: var(--accent-bg);
 	--danger: var(--st-fail);
-	--danger-soft: var(--bg-3);
+	--danger-soft: color-mix(in oklab, var(--st-fail) 11%, var(--bg-2));
 	--neutral: var(--st-done);
 	--neutral-soft: var(--bg-3);
-	--r-xs: 0;
-	--r-sm: 0;
-	--r-md: 0;
-	--r-lg: 0;
-	--r-xl: 0;
-	--r-full: 0;
-	--sh-1: none;
-	--sh-2: none;
+	--r-xs: 8px;
+	--r-sm: 10px;
+	--r-md: 12px;
+	--r-lg: 16px;
+	--r-xl: 20px;
+	--r-full: 999px;
+	--sh-1: var(--shadow-card);
+	--sh-2: var(--shadow-pop);
 	--sh-pop: var(--shadow-pop);
-	--t-display: 30px;
-	--t-h1: 20px;
-	--t-h2: 16.5px;
-	--t-h3: 14.5px;
-	--t-body: 14px;
-	--t-sm: 13px;
-	--t-cap: 12.5px;
-	--t-micro: 11.5px;
-	--lh-num: 1.1;
+	--t-display: 32px;
+	--t-h1: 23px;
+	--t-h2: 18px;
+	--t-h3: 16px;
+	--t-body: 15px;
+	--t-sm: 14px;
+	--t-cap: 13px;
+	--t-micro: 12.5px;
+	--lh-num: 1.15;
 }
-
 @media (prefers-reduced-motion: reduce) {
 	:root {
 		--dur-1: 0ms;
@@ -178,23 +162,23 @@
 		--dur-3: 0ms;
 	}
 }
-
-/* toasts (svelte-sonner, unstyled): hairline box, no radius, no shadow */
 .k-toast {
 	display: flex;
 	align-items: center;
 	gap: 10px;
 	min-width: 280px;
-	padding: 9px 14px;
-	background: var(--bg-3);
-	border: 1px solid var(--line-3);
+	padding: 12px 16px;
+	background: var(--bg-2);
+	border: 1px solid var(--line-2);
+	border-radius: 12px;
+	box-shadow: var(--shadow-pop);
 	color: var(--tx-1);
 	font-family: var(--f-ar);
-	font-size: 13px;
+	font-size: 14px;
 }
 .k-toast-err {
 	border-color: var(--st-fail);
 }
 .k-toast-ok {
-	border-inline-start: 2px solid var(--accent);
+	border-inline-start: 3px solid var(--st-ok);
 }

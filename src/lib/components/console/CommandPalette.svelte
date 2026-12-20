@@ -143,7 +143,7 @@
 		padding: 4px 0;
 	}
 	:global(.k-pgrp) {
-		font-size:11.5px;
+		font-size: 13.5px;
 		color: var(--tx-3);
 		padding: 9px 14px 4px;
 	}
@@ -162,7 +162,7 @@
 	:global(.k-pit .k-m) {
 		margin-inline-start: auto;
 		font-family: var(--f-mono);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	:global(.k-pit[data-selected]) {
@@ -174,12 +174,12 @@
 		gap: 16px;
 		padding: 8px 14px;
 		border-top: 1px solid var(--line-2);
-		font-size:12px;
+		font-size: 13px;
 		color: var(--tx-3);
 	}
 	.k-kbd {
 		font-family: var(--f-mono);
-		font-size:11.5px;
+		font-size: 13.5px;
 		border: 1px solid var(--line-2);
 		padding: 1px 4px;
 		color: var(--tx-2);

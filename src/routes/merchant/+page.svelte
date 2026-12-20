@@ -687,7 +687,7 @@
 			</div>
 		{/if}
 	</div>
-	<div style="padding:0 22px 18px;font-size:12.5px;color:var(--ink-400)">
+	<div style="padding:0 22px 18px;font-size: 13.5px;color:var(--ink-400)">
 		كل الأوقات بتوقيت القاهرة · للاستفسار 0100 000 0000
 	</div>
 </MerchantShell>
