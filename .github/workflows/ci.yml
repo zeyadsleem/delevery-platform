@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ORIGIN: http://localhost:5173
+  BETTER_AUTH_SECRET: ci-only-throwaway-secret-not-for-production
+  SEED_DEMO_DATA: 'true'
+  WEBHOOK_DISPATCH_TOKEN: ci-only-throwaway-token
+
+jobs:
+  gates:
+    name: lint + check + unit + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.23.1
+        with:
+          node-version: '24'
+          cache: true
+      - name: Toolchain versions
+        run: vp toolchain
+      - name: Lint (oxlint via vp, prettier, eslint incl. eslint-plugin-svelte)
+        run: pnpm lint
+      - name: Svelte check
+        run: pnpm check
+      - name: TypeScript
+        run: pnpm typecheck
+      - name: Unit tests (vitest via vp)
+        run: pnpm test:unit -- --run
+      - name: Build + bundle analysis + budget
+        run: pnpm analyze
+      - name: Upload bundle stats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundle-stats
+          path: stats.html
+          if-no-files-found: ignore
+          retention-days: 14
+
+  e2e:
+    name: playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.23.1
+        with:
+          node-version: '24'
+          cache: true
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: playwright-${{ runner.os }}-
+      - name: 'Install Chrome (playwright.config uses channel chrome)'
+        run: pnpm exec playwright install --with-deps chrome
+      - name: Playwright suite
+        run: pnpm exec playwright test
+      - name: Upload traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
