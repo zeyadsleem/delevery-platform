@@ -78,7 +78,6 @@
 		<div class="phead">
 			<div>
 				<h2>سجل العمليات</h2>
-				<div class="sub">كل تغيير على شحنة أو قيد أو إعداد يسجل هنا باسم صاحبه ووقته</div>
 			</div>
 			<div class="act">
 				<form method="GET" class="search" style="min-width:220px">
@@ -290,6 +289,6 @@
 		class="foot-note"
 		style="padding:0 22px 18px;font-size:11px;color:var(--ink-400);text-align:center"
 	>
-		كل الأوقات بتوقيت القاهرة · البيانات المعروضة من قاعدة بيانات التشغيل
+		بتوقيت القاهرة
 	</div>
 </AppShell>

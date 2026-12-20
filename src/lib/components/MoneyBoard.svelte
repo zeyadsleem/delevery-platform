@@ -88,7 +88,7 @@
 				{formatNumber(data.todayShipments)} شحنة مسجلة اليوم · {formatNumber(data.branchesCount)} فروع
 				· مندوبون نشطون: {formatNumber(data.couriersOnShift)}
 			</div>
-			<div class="tiny muted" style="margin-top:4px">{subtitle}</div>
+			{#if subtitle}<div class="tiny muted" style="margin-top:4px">{subtitle}</div>{/if}
 		</div>
 		<div class="act">
 			<div class="seg">
@@ -550,5 +550,5 @@
 	class="foot-note"
 	style="padding:0 22px 18px;font-size:11px;color:var(--ink-400);text-align:center"
 >
-	كل الأوقات بتوقيت القاهرة · البيانات المعروضة من قاعدة بيانات التشغيل
+	بتوقيت القاهرة
 </div>

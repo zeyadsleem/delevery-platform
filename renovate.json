@@ -1,0 +1,71 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"customManagers": [
+		{
+			"customType": "regex",
+			"datasourceTemplate": "npm",
+			"depNameTemplate": "{{#if depName}}{{depName}}{{else}}vitest{{/if}}",
+			"description": "vite/vitest override pins in pnpm-workspace.yaml (Vite+ bundled copies)",
+			"managerFilePatterns": ["/^pnpm-workspace\\.yaml$/"],
+			"matchStrings": [
+				"vite@\\*:\\s*npm:(?<depName>@voidzero-dev/vite-plus-core)@(?<currentValue>[0-9.]+)",
+				"vitest@\\*:\\s*(?<depName>vitest)@(?<currentValue>[0-9.]+)",
+				"vitest@\\*:\\s*(?<currentValue>[0-9.]+)"
+			]
+		}
+	],
+	"extends": ["config:recommended", ":semanticCommits"],
+	"labels": ["dependencies"],
+	"lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] },
+	"packageRules": [
+		{
+			"automerge": false,
+			"description": "Vite+ toolchain pins move together: vite-plus, the vite core alias and the vitest pin in pnpm-workspace.yaml must stay in lockstep",
+			"groupName": "vite-plus toolchain",
+			"matchPackageNames": ["vite-plus", "@voidzero-dev/vite-plus-core", "vitest"]
+		},
+		{
+			"automerge": false,
+			"description": "Alchemy is exact-pinned beta and deploy-critical: never automerge, review alone",
+			"groupName": "alchemy",
+			"matchPackageNames": [
+				"alchemy",
+				"@alchemy.run/cloudflare",
+				"@alchemy.run/frontend-frameworks"
+			]
+		},
+		{
+			"automerge": false,
+			"description": "SvelteKit stack grouped so Kit/adapter/plugin/Svelte land in one PR",
+			"groupName": "sveltekit stack",
+			"matchPackageNames": [
+				"@sveltejs/kit",
+				"@sveltejs/adapter-cloudflare",
+				"@sveltejs/vite-plugin-svelte",
+				"svelte",
+				"svelte-check",
+				"eslint-plugin-svelte"
+			]
+		},
+		{
+			"automerge": true,
+			"automergeType": "pr",
+			"description": "Patch devDependency updates automerge once CI is green",
+			"matchDepTypes": ["devDependencies"],
+			"matchUpdateTypes": ["patch"],
+			"platformAutomerge": true
+		},
+		{
+			"automerge": false,
+			"description": "Minor/patch runtime deps grouped weekly, merged manually (money paths ride on these)",
+			"groupName": "runtime dependencies",
+			"matchDepTypes": ["dependencies"],
+			"matchUpdateTypes": ["minor", "patch"]
+		}
+	],
+	"prConcurrentLimit": 5,
+	"rangeStrategy": "bump",
+	"schedule": ["before 6am on monday"],
+	"timezone": "Africa/Cairo",
+	"vulnerabilityAlerts": { "labels": ["security"], "schedule": ["at any time"] }
+}

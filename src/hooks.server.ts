@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit/hooks';
+import { sequence, type Handle } from '@sveltejs/kit/hooks';
 import { redirect } from '@sveltejs/kit';
 import { building } from '$app/env';
 import { env } from 'cloudflare:workers';
@@ -116,4 +116,48 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	return svelteKitHandler({ event, resolve, auth, building });
 };
 
-export const handle: Handle = handleBetterAuth;
+// Security headers on every response (pages, API, redirects via setHeaders).
+// CSP starts report-only: violations show in the browser console / reports
+// without breaking the PWA, MapLibre tiles or SvelteKit inline hydration.
+// Tighten to an enforcing Content-Security-Policy once a release cycle of
+// reports is clean. frame-ancestors 'none' is report-only too for now, but
+// X-Frame-Options below already enforces the same clickjacking rule.
+const CONTENT_SECURITY_POLICY_REPORT_ONLY = [
+	"default-src 'self'",
+	"script-src 'self' 'unsafe-inline'",
+	"style-src 'self' 'unsafe-inline'",
+	"img-src 'self' data: blob: https:",
+	"font-src 'self' data:",
+	"connect-src 'self' https: wss:",
+	"worker-src 'self' blob:",
+	"manifest-src 'self'",
+	"frame-ancestors 'none'",
+	"base-uri 'self'",
+	"form-action 'self'",
+	"object-src 'none'"
+].join('; ');
+
+const SECURITY_HEADERS: Record<string, string> = {
+	'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+	'X-Content-Type-Options': 'nosniff',
+	'X-Frame-Options': 'DENY',
+	'Referrer-Policy': 'strict-origin-when-cross-origin',
+	// Courier screens use geolocation (and camera for QR handover); everything
+	// else stays off.
+	'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=(), payment=()',
+	'Cross-Origin-Opener-Policy': 'same-origin',
+	'Content-Security-Policy-Report-Only': CONTENT_SECURITY_POLICY_REPORT_ONLY
+};
+
+const handleSecurityHeaders: Handle = async ({ event, resolve }) => {
+	// setHeaders also covers responses the auth handle short-circuits with a
+	// thrown redirect; the post-resolve pass covers API/PWA responses.
+	event.setHeaders(SECURITY_HEADERS);
+	const response = await resolve(event);
+	for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+		if (!response.headers.has(name)) response.headers.set(name, value);
+	}
+	return response;
+};
+
+export const handle: Handle = sequence(handleSecurityHeaders, handleBetterAuth);

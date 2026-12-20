@@ -24,7 +24,7 @@
 	<MoneyBoard
 		data={data.money}
 		title="الفلوس والقيود"
-		subtitle="كل حركة قيد مزدوج. مجموع المدين يساوي مجموع الدائن، والرصيد لا يتغير بالمرور."
+		subtitle=""
 		basePath="/admin/money"
 		rangeLabels={{ today: 'اليوم', week: 'هذا الأسبوع', month: 'هذا الشهر' }}
 		canReverse

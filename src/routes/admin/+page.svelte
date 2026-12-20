@@ -14,7 +14,7 @@
 	<MoneyBoard
 		data={data.money}
 		title="اليوم في الشبكة"
-		subtitle="نظرة عامة على حركة الشبكة والقيود المحاسبية"
+		subtitle=""
 		basePath="/admin"
 		rangeLabels={{ today: 'اليوم', week: 'هذا الأسبوع', month: 'هذا الشهر' }}
 	/>

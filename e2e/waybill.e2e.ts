@@ -30,10 +30,15 @@ test('the printed QR decodes to the configured public origin and opens tracking 
 }) => {
 	const { default: jsQR } = await import('jsqr');
 	const { PNG } = await import('pngjs');
-	const { readFileSync } = await import('node:fs');
-	const origin = /^ORIGIN="?([^"\n]+)"?/m
-		.exec(readFileSync('.env', 'utf8'))![1]
-		.replace(/\/+$/, '');
+	const { existsSync, readFileSync } = await import('node:fs');
+	// CI has no .env (ORIGIN comes from the workflow env); locally .env holds it.
+	const origin = (
+		process.env.ORIGIN ??
+		(existsSync('.env')
+			? /^ORIGIN="?([^"\n]+)"?/m.exec(readFileSync('.env', 'utf8'))?.[1]
+			: undefined) ??
+		'http://localhost:5173'
+	).replace(/\/+$/, '');
 
 	await page.goto('/admin/dispatch');
 	await page.waitForLoadState('networkidle');

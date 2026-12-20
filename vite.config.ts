@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite-plus';
+import { visualizer } from 'rollup-plugin-visualizer';
 import adapter from '@sveltejs/adapter-cloudflare';
 import { withPwa } from '@vite-pwa/sveltekit';
 
@@ -88,13 +89,64 @@ export default defineConfig({
 					includeVersionFile: true
 				}
 			}
-		)
+		),
+		// Bundle analysis is opt-in (pnpm analyze): writes stats.html, which
+		// scripts/bundle-budget.mjs pairs with a gzip budget gate.
+		...(process.env.ANALYZE
+			? [
+					visualizer({
+						filename: 'stats.html',
+						template: 'treemap',
+						gzipSize: true,
+						brotliSize: true
+					})
+				]
+			: [])
 	],
+	// Vite+ tooling blocks. Oxlint runs alongside eslint-plugin-svelte (see
+	// eslint.config.js) until oxlint reaches Svelte-rule parity; prettier
+	// stays the formatter of record, fmt mirrors its options for staged fixes.
+	lint: {
+		ignorePatterns: [
+			'dist/**',
+			'.svelte-kit/**',
+			'.cloudflare/**',
+			'.alchemy/**',
+			'screens/**',
+			'designs/**',
+			'graphify-out/**',
+			'test-results/**',
+			'coverage/**',
+			'static/**'
+		],
+		options: { typeAware: true }
+	},
+	fmt: {
+		useTabs: true,
+		singleQuote: true,
+		trailingComma: 'none',
+		printWidth: 100,
+		sortPackageJson: false,
+		ignorePatterns: [
+			'pnpm-lock.yaml',
+			'static/**',
+			'drizzle/**',
+			'DESIGN.md',
+			'PLAN.md',
+			'designs/**',
+			'screens/**',
+			'graphify-out/**',
+			'dist/**',
+			'.svelte-kit/**',
+			'stats.html'
+		]
+	},
+	staged: {
+		'*.{js,ts,mjs,svelte}': 'vp check --fix'
+	},
 	// workerd provides `cloudflare:workers` at runtime; externalize it for
 	// Alchemy deploys (adapter-cloudflare stubs it for dev/manual builds).
-	build: ALCHEMY
-		? { rolldownOptions: { external: ['cloudflare:workers'] } }
-		: undefined,
+	build: ALCHEMY ? { rolldownOptions: { external: ['cloudflare:workers'] } } : undefined,
 	ssr: ALCHEMY ? { external: ['cloudflare:workers'] } : undefined,
 	test: {
 		expect: { requireAssertions: true },

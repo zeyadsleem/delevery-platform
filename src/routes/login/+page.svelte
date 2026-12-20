@@ -180,10 +180,7 @@
 	<div class="login-form">
 		<div style="max-width:330px;width:100%;margin:0 auto">
 			<div style="font-size:12px;color:var(--ink-500);margin-bottom:6px">شركة النور للتوصيل</div>
-			<h1 style="font-size:24px;font-weight:600">تسجيل الدخول</h1>
-			<p style="font-size:12.5px;color:var(--ink-500);margin-top:5px;margin-bottom:22px">
-				استخدم حساب العمل. الدخول مسجل في سجل العمليات.
-			</p>
+			<h1 style="font-size:24px;font-weight:600;margin-bottom:22px">تسجيل الدخول</h1>
 
 			{#if error}
 				<div class="banner danger" role="alert" style="margin-bottom:14px">
@@ -268,7 +265,7 @@
 							style="accent-color:var(--primary)"
 						/>
 						<label for="remember" style="font-size:12px;color:var(--ink-600)">
-							أبقني مسجلا على هذا الجهاز
+							تذكّرني
 						</label>
 					</div>
 					<button class="btn pri lg block" type="submit" disabled={submitting}>
@@ -328,11 +325,11 @@
 							<span style="color:var(--danger, #b42318)">انتهت صلاحية الرمز.</span>
 							اطلب رمزا جديدا.
 						{:else}
-							الرمز يصل على تطبيق المصادقة. صالح {remaining} ثانية.
+							صالح {remaining} ثانية.
 						{/if}
 						{#if devCode}
 							<div style="margin-top:6px">
-								رمز تجريبي محلي (بدل تطبيق المصادقة):
+								رمز تجريبي:
 								<b class="mono ltr" style="letter-spacing:2px">{devCode}</b>
 							</div>
 						{/if}
@@ -350,12 +347,6 @@
 				</form>
 			{/if}
 
-			<div
-				style="margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:10.5px;color:var(--ink-400);line-height:1.7"
-			>
-				الدخول من جهاز غير معروف يحتاج تأكيد من مسؤول التشغيل. ثلاث محاولات فاشلة تقفل الحساب 15
-				دقيقة.
-			</div>
 		</div>
 	</div>
 	<div class="login-art">
@@ -380,23 +371,7 @@
 			<div class="mark" style="background:#fff;color:var(--primary)">ن</div>
 			<div>
 				<div style="font-size:15px;font-weight:600">شركة النور للتوصيل</div>
-				<div style="font-size:11.5px;color:rgba(255,255,255,.6)">
-					شبكة توصيل · القاهرة والجيزة والدلتا والإسكندرية
-				</div>
 			</div>
-		</div>
-		<div style="position:relative">
-			<div style="font-size:30px;font-weight:600;line-height:1.4;max-width:19ch">
-				كل شحنة على الخريطة، وكل جنيه في قيد.
-			</div>
-			<div
-				style="font-size:13px;color:rgba(255,255,255,.66);margin-top:10px;max-width:34ch;line-height:1.7"
-			>
-				لوحة واحدة للتوزيع والتحصيل والتسويات. الأرقام تأتي من الدفتر مباشرة.
-			</div>
-		</div>
-		<div style="position:relative;font-size:11px;color:rgba(255,255,255,.42)">
-			بيئة التشغيل · القاهرة
 		</div>
 	</div>
 </div>

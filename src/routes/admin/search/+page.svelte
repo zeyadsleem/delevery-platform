@@ -25,7 +25,7 @@
 		<div class="phead">
 			<div>
 				<h2>البحث السريع</h2>
-				<div class="sub">ابحث بكود الشحنة، رمز المتابعة، رقم هاتف المستلم، أو اسمه</div>
+				<div class="sub">كود، رمز متابعة، هاتف، أو اسم</div>
 			</div>
 		</div>
 
@@ -46,9 +46,6 @@
 					</label>
 					<button type="submit" class="btn pri" style="align-self:flex-end">بحث</button>
 				</form>
-				<div class="tiny muted" style="margin-top:8px">
-					الكود الكامل أو رقم الهاتف المطابق لشحنة واحدة ينقلك مباشرة إلى ملف الشحنة.
-				</div>
 			</div>
 		</section>
 

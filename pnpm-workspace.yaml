@@ -8,3 +8,13 @@ minimumReleaseAgeExclude:
 
 overrides:
   runed: ^0.38.0
+  # Vite+ 1.11.1: every package that peers on vite/vitest gets the exact
+  # copies vp bundles (core 8.4.4001 encodes Vite 8.4.4). Keep these three
+  # pins in lockstep when bumping vite-plus (Renovate groups them).
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vitest@*: 5.1.2
+
+peerDependencyRules:
+  allowAny:
+    - vite
+    - vitest

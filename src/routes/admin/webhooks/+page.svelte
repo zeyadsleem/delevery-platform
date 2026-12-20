@@ -67,7 +67,6 @@
 		<div class="phead">
 			<div>
 				<h2>Webhooks</h2>
-				<div class="sub">إشعارات فورية لأنظمة التجار عند تغير حالة الشحنة</div>
 			</div>
 			<div class="act">
 				<button class="btn" type="button" onclick={() => (logOpen = !logOpen)}>
@@ -225,9 +224,7 @@
 		<div
 			style="margin:14px 20px 0;padding:10px 12px;border:1px solid var(--line-2);font-size:12px;line-height:1.7;color:var(--ink-700)"
 		>
-			<b>الطلبات تخرج من هذا النظام فعلًا.</b> كل صف أدناه طلب أُرسل إلى عنوان نقطة النهاية وموقّع بـ X-Nour-Signature،
-			والرمز والمدة هما ما ردّ به الخادم. نقاط الاختبار المهيّأة في البيانات التجريبية تشير إلى صدى محلي
-			على هذا الجهاز، فنجاحها يعني أن الطلب خرج ووصل إلى ذلك الصدى، لا أن خادم تاجر استلمه.
+			كل صف طلب مُرسل فعليًا وموقّع بـ X-Nour-Signature؛ نقاط الاختبار صدى محلي.
 		</div>
 
 		<div class="split">
@@ -358,7 +355,7 @@
 		class="foot-note"
 		style="padding:0 22px 18px;font-size:11px;color:var(--ink-400);text-align:center"
 	>
-		كل الأوقات بتوقيت القاهرة · البيانات المعروضة من قاعدة بيانات التشغيل
+		بتوقيت القاهرة
 	</div>
 </AppShell>
 
