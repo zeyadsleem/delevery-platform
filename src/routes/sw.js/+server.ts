@@ -3,10 +3,10 @@
 // production and registration failed. Serve the worker from a route
 // instead: same scope (/), correct MIME, never cached by the browser.
 const SW = `
-const CACHE = 'wasl-v2';
+const CACHE = 'wasl-v3';
 self.addEventListener('install', (event) => {
 	event.waitUntil(
-		caches.open(CACHE).then((cache) => cache.add('/offline.html')).catch(() => {})
+		caches.open(CACHE).then((cache) => cache.add('/offline')).catch(() => {})
 	);
 	self.skipWaiting();
 });
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (event) => {
 		event.respondWith(
 			fetch(request).catch(async () => {
 				const cache = await caches.open(CACHE);
-				return (await cache.match('/offline.html')) || Response.error();
+				return (await cache.match('/offline')) || Response.error();
 			})
 		);
 		return;

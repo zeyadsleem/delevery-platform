@@ -21,11 +21,31 @@
 	import './layout.css';
 	import { onMount } from 'svelte';
 	import { Toaster } from 'svelte-sonner';
+	import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
+	import { onNavigate } from '$app/navigation';
 	import type { LayoutProps } from './$types';
 
 	// the head script avoids the flash; this makes the stored choice authoritative after
 	// hydration too, including on a client-side navigation
+	const queryClient = new QueryClient({
+		defaultOptions: { queries: { staleTime: 10_000, refetchOnWindowFocus: true } }
+	});
+
+	// SPA feel: client-side routing with a view transition, no full reloads.
+	onNavigate((navigation) => {
+		if (!document.startViewTransition) return;
+		return new Promise((resolve) => {
+			document.startViewTransition(async () => {
+				resolve();
+				await navigation.complete;
+			});
+		});
+	});
+
 	onMount(() => {
+		if ('serviceWorker' in navigator) {
+			navigator.serviceWorker.register('/sw.js').catch(() => {});
+		}
 		try {
 			const saved = localStorage.getItem('theme');
 			document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
@@ -54,7 +74,7 @@
 	</script>
 </svelte:head>
 
-{@render children()}
+<QueryClientProvider client={queryClient}>{@render children()}</QueryClientProvider>
 <Toaster
 	position="bottom-center"
 	dir="rtl"

@@ -28,6 +28,9 @@ importers:
       '@lucide/svelte':
         specifier: ^1.94.0
         version: 1.94.0(svelte@5.61.1(@typescript-eslint/types@8.76.0))
+      '@tanstack/svelte-query':
+        specifier: ^6.4.12
+        version: 6.4.12(svelte@5.61.1(@typescript-eslint/types@8.76.0))
       '@tanstack/svelte-table':
         specifier: 9.3.2
         version: 9.3.2(svelte@5.61.1(@typescript-eslint/types@8.76.0))
@@ -107,6 +110,9 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
+      '@internationalized/date':
+        specifier: ^3.12.0
+        version: 3.12.4
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
@@ -2033,8 +2039,16 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
+  '@tanstack/query-core@5.108.9':
+    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
+
   '@tanstack/store@0.11.3':
     resolution: {integrity: sha512-/Mt3h2Qe67HmRMc5SJ+8jM2Fp7O4fBbwOlS0ujUvx34KgAvkvdLSHrJatv0PJG5fbvlDsACTawMMY4ptCpVI8w==}
+
+  '@tanstack/svelte-query@6.4.12':
+    resolution: {integrity: sha512-xG2wKBPNo1SFkEQvr4r6DOZVPGI+M5yOf4rd3xxvUCL2KAXBj9x01yzTvPD6ru1N21cDgerURtdcmhJkirUG/A==}
+    peerDependencies:
+      svelte: ^5.25.0
 
   '@tanstack/svelte-store@0.12.4':
     resolution: {integrity: sha512-WVEI3u8452msPICA6FNzs2hhcTG0XTZDdh9HvxCoIecR1aNMiYNIVKnb4SiGJWhRSK6Fv2kSn08/x1tBCuHa2w==}
@@ -5811,7 +5825,14 @@ snapshots:
       tailwindcss: 4.3.5
       vite: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)'
 
+  '@tanstack/query-core@5.108.9': {}
+
   '@tanstack/store@0.11.3': {}
+
+  '@tanstack/svelte-query@6.4.12(svelte@5.61.1(@typescript-eslint/types@8.76.0))':
+    dependencies:
+      '@tanstack/query-core': 5.108.9
+      svelte: 5.61.1(@typescript-eslint/types@8.76.0)
 
   '@tanstack/svelte-store@0.12.4(svelte@5.61.1(@typescript-eslint/types@8.76.0))':
     dependencies:
@@ -6177,7 +6198,7 @@ snapshots:
       sirv: 3.0.2
       tinyrainbow: 3.2.1
       vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1))
-      ws: 8.23.1
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - msw

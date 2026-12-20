@@ -3657,3 +3657,39 @@ select.input {
 .kpi.hero .val { color: #ffffff !important; }
 .kpi.hero .delta, .kpi.hero .delta.up, .kpi.hero .delta.down { color: #ffd88a !important; font-weight: 700; }
 .muted, .tiny.muted { color: var(--tx-2); }
+
+/* clean-architecture pass: every button shares shadcn shape + AA contrast */
+.btn, .s-btn, .d-btn, .nb-btn, .iconbtn {
+	border-radius: 11px;
+	background: var(--bg-2);
+	color: var(--tx-1);
+	border: 1px solid var(--line-2);
+	font-weight: 600;
+}
+.btn.pri, .btn.brand, .s-btn.s-a, .d-btn.d-a, .nb-btn.pri {
+	background: var(--primary-solid);
+	border-color: var(--primary-solid);
+	color: var(--on-primary-solid);
+}
+.btn.ghost, .s-btn.ghost, .d-btn.ghost {
+	background: transparent;
+	border-color: transparent;
+	color: var(--tx-2);
+}
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 160ms; }
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+
+/* unlayered legacy `a{color:inherit}` must not beat button variants */
+[data-slot='button'][data-variant='default'] { color: var(--primary-foreground); }
+[data-slot='button'][data-variant='outline'],
+[data-slot='button'][data-variant='secondary'],
+[data-slot='button'][data-variant='ghost'] { color: var(--foreground); }
+[data-slot='button'][data-variant='destructive'] { color: var(--destructive); }
+[data-slot='button'][data-variant='link'] { color: var(--primary); }
+
+@media (max-width: 767px) {
+	.kpi .val { font-size: clamp(19px, 6vw, 24px); white-space: nowrap; }
+	.kpi { min-width: 0; overflow: hidden; }
+}
