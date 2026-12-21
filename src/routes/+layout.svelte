@@ -23,6 +23,7 @@
 	import { Toaster } from 'svelte-sonner';
 	import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
 	import { onNavigate } from '$app/navigation';
+	import { registerWebMcpTools } from '#lib/webmcp.ts';
 	import type { LayoutProps } from './$types';
 
 	// the head script avoids the flash; this makes the stored choice authoritative after
@@ -43,6 +44,8 @@
 	});
 
 	onMount(() => {
+		// WebMCP: safe read-only tools for AI agents (no-op without support).
+		const unregisterWebMcp = registerWebMcpTools();
 		if ('serviceWorker' in navigator) {
 			navigator.serviceWorker.register('/sw.js').catch(() => {});
 		}
@@ -52,6 +55,7 @@
 		} catch {
 			/* private mode */
 		}
+		return unregisterWebMcp;
 	});
 
 	let { children }: LayoutProps = $props();

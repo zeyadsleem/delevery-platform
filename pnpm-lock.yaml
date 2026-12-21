@@ -209,6 +209,9 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1))
+      webmcp-types:
+        specifier: 0.2.1
+        version: 0.2.1
       ws:
         specifier: ^8.23.4
         version: 8.23.4
@@ -4436,6 +4439,9 @@ packages:
     engines: {node: '>=22.19.0'}
     hasBin: true
 
+  webmcp-types@0.2.1:
+    resolution: {integrity: sha512-KhOslVjfP4Oy8QvRPrsSppxiBTs3NyLU2qFPR/IWdwtsxol/o5eOj5TZQf+DXLwmz1bTQ7AliRBAVxZS0MrJWg==}
+
   wrap-ansi@9.0.2:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
@@ -8116,6 +8122,8 @@ snapshots:
       - kerberos
       - utf-8-validate
       - vitest
+
+  webmcp-types@0.2.1: {}
 
   wrap-ansi@9.0.2:
     dependencies:

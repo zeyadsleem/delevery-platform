@@ -17,7 +17,7 @@
 </script>
 
 <AppShell title="التطبيقات" active="apps">
-	<div class="mx-auto w-full max-w-5xl px-4 py-6 md:px-6">
+	<div class="mx-auto w-full max-w-6xl px-4 py-5 md:px-6">
 		<div class="relative max-w-md">
 			<SearchIcon
 				size={18}
@@ -33,20 +33,20 @@
 		</div>
 
 		{#each groups as g (g.label)}
-			<h2 class="mt-8 mb-3 text-[15px] font-bold text-muted-foreground">{g.label}</h2>
-			<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+			<h2 class="mt-7 mb-2.5 text-[15px] font-bold text-muted-foreground">{g.label}</h2>
+			<div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
 				{#each g.items as a (a.key)}
 					<a
 						href={resolve(a.href)}
-						class="group flex flex-col gap-1.5 rounded-2xl border bg-card p-4 shadow-sm transition hover:border-primary hover:shadow"
+						class="group flex flex-col items-center gap-1 rounded-2xl border bg-card p-3.5 text-center shadow-sm transition hover:border-primary hover:shadow"
 					>
 						<span
-							class="mb-1 grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground"
+							class="mb-1 grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground"
 						>
-							<a.icon size={24} aria-hidden="true" />
+							<a.icon size={20} aria-hidden="true" />
 						</span>
-						<b class="text-[16px] leading-snug">{a.label}</b>
-						<small class="text-[14px] leading-snug text-muted-foreground">{a.desc}</small>
+						<b class="text-[15px] leading-relaxed">{a.label}</b>
+						<small class="text-[13.5px] leading-relaxed text-muted-foreground">{a.desc}</small>
 					</a>
 				{/each}
 			</div>

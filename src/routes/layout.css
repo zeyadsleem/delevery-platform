@@ -3693,3 +3693,29 @@ select.input {
 	.kpi .val { font-size: clamp(19px, 6vw, 24px); white-space: nowrap; }
 	.kpi { min-width: 0; overflow: hidden; }
 }
+
+/* spacing/card polish: balanced rhythm, smaller cards, centered KPI/app content */
+body { line-height: 1.6; }
+h1,h2,h3,h4 { line-height: 1.45; }
+p, li, td, .sub, .tiny, small { line-height: 1.6; }
+.page { padding-bottom: 24px; }
+.phead { padding: 14px 20px 10px; }
+.grid { gap: 10px; }
+.split, .split-l { gap: 14px; }
+[data-slot='card'] { --card-spacing: 16px; gap: 12px; }
+[data-slot='card-header'] { padding-inline: 16px; }
+[data-slot='card-content'] { padding-inline: 16px; }
+[data-slot='card-header'] h3 { font-size: 16px; line-height: 1.45; }
+.kpi { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:14px 12px; min-height:0; gap:2px; }
+.kpi .lab { justify-content:center; line-height:1.5; }
+.kpi .val { font-size:25px; line-height:1.25; margin-top:4px; }
+.kpi .foot { justify-content:center; margin-top:4px; padding-inline-end:0; line-height:1.55; }
+.card-bd { padding: 12px 14px; }
+.card-hd { padding: 10px 14px; min-height: 42px; }
+.empty { padding: 20px 12px; text-align:center; }
+@media (max-width:767px){
+  .phead { padding:12px 14px 10px; }
+  .grid { gap:8px; }
+  .kpi { padding:12px 8px; }
+  [data-slot='card'] { --card-spacing:14px; }
+}
