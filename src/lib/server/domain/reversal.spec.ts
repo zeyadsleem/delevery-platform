@@ -26,15 +26,15 @@ function makeD1() {
 		prepare: (sql: string) => ({
 			// The shim copies D1's promise-returning shape; node:sqlite is synchronous underneath.
 			bind: (...params: unknown[]) => ({
-				// eslint-disable-next-line @typescript-eslint/require-await
+				// oxlint-disable-next-line typescript/require-await
 				run: async () => db.prepare(sql).run(...(params as never[])),
-				// eslint-disable-next-line @typescript-eslint/require-await
+				// oxlint-disable-next-line typescript/require-await
 				first: async () => db.prepare(sql).get(...(params as never[])),
-				// eslint-disable-next-line @typescript-eslint/require-await
+				// oxlint-disable-next-line typescript/require-await
 				all: async () => ({ results: db.prepare(sql).all(...(params as never[])) })
 			})
 		}),
-		// eslint-disable-next-line @typescript-eslint/require-await
+		// oxlint-disable-next-line typescript/require-await
 		batch: async (statements: { sql: string; params: unknown[] }[]) => {
 			db.exec('BEGIN');
 			try {

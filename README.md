@@ -10,7 +10,7 @@ still carries the earlier build.
 **Status: deployed.** Live via Alchemy on Cloudflare:
 https://delivery.zeyadsleem1.workers.dev
 Demo accounts are in [HANDOVER.md](HANDOVER.md). Gates at deploy: vitest 75/75,
-Playwright 59/59, svelte-check 0/0, tsc and eslint clean. See HANDOVER.md §٦ for
+Playwright 59/59, svelte-check 0/0, tsc clean; lint/format are oxlint/oxfmt via Vite+ (`pnpm lint` = `vp check`, `pnpm format` = `vp fmt`; see docs/tooling-vite-plus.md). See HANDOVER.md §٦ for
 what was completed and the verdict; remaining known gaps are listed there.
 
 ## Stack
@@ -86,10 +86,10 @@ telling the truth about how old each signal is.
 
 ### A note on the local gate
 
-`pnpm exec eslint .` over the whole repository aborts with a V8 out-of-memory on a 2 GB machine
-(node is killed before it reports). Lint runs per changed file in this environment, and that is what
-the commit messages record. It is the sandbox, not the code: the same command fails the same way on
-earlier heads.
+Lint/format run through Vite+ (`vp check` = oxfmt check + oxlint, type-aware). The old
+eslint/prettier setup was removed on 2026-12-21; oxlint has no eslint-plugin-svelte equivalent
+yet, so Svelte-specific rules are covered only by svelte-check — gaps are documented in
+docs/tooling-vite-plus.md.
 
 Note that `drizzle.local.config.ts` points at `./.cloudflare/local-dev.sqlite`, which is **not**
 the file the dev server uses. `pnpm db:push` therefore does not modify the database your dev server
@@ -99,15 +99,15 @@ is reading. Treat the dev server's own bootstrap as the source of the local sche
 
 Verified on `rebuild/console-ui` at commit `d759877`, Node 22.24.0, pnpm 12.30.1:
 
-| Command                          | Result                                                                                                                                              |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install --frozen-lockfile` | passes                                                                                                                                              |
-| `pnpm run check`                 | passes, 0 errors, 0 warnings                                                                                                                        |
-| `pnpm run test:unit -- --run`    | passes, 19 tests in 4 files                                                                                                                         |
-| `pnpm run build`                 | passes with `ORIGIN` and `BETTER_AUTH_SECRET` set; fails `env_invalid` without them                                                                 |
-| `npx prettier --check .`         | passes                                                                                                                                              |
-| `pnpm run lint`                  | prettier passes; `eslint src e2e` passes with `NODE_OPTIONS=--max-old-space-size=1400`. At the default heap it runs out of memory on a 2 GB machine |
-| `pnpm test:e2e`                  | not verified here; needs Google Chrome (Playwright is configured with `channel: 'chrome'`) and a running dev server                                 |
+| Command                          | Result                                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile` | passes                                                                                                              |
+| `pnpm run check`                 | passes, 0 errors, 0 warnings                                                                                        |
+| `pnpm run test:unit -- --run`    | passes, 19 tests in 4 files                                                                                         |
+| `pnpm run build`                 | passes with `ORIGIN` and `BETTER_AUTH_SECRET` set; fails `env_invalid` without them                                 |
+| `pnpm format` (`vp fmt`)         | oxfmt, tabs/singleQuote/printWidth 100, Svelte + Tailwind class sort                                                |
+| `pnpm run lint`                  | `vp check`: oxfmt check + oxlint (type-aware), 0 warnings/errors                                                    |
+| `pnpm test:e2e`                  | not verified here; needs Google Chrome (Playwright is configured with `channel: 'chrome'`) and a running dev server |
 
 `pnpm run build` writes a Worker to `.svelte-kit/cloudflare/`.
 
@@ -121,8 +121,7 @@ build-time validator passes.
 
 CI does not run the Playwright suite. Those tests drive a real Chrome channel against a dev server
 and the auth flow depends on the seeded database; wiring them into CI needs a stable local database
-and Chrome provisioning first. It does not run `pnpm lint` either, because the eslint half of that
-command is unverified (see the table above). Both are candidates for a follow-up.
+and Chrome provisioning first.
 
 ## Deployment prerequisites (not done)
 

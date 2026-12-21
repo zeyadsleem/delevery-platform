@@ -29,7 +29,7 @@
 	function go(href: string) {
 		open = false;
 		q = '';
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		// plain href on purpose: full navigation, no resolve() needed here
 		void goto(href);
 	}
 	function search() {

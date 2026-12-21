@@ -103,9 +103,12 @@ export default defineConfig({
 				]
 			: [])
 	],
-	// Vite+ tooling blocks. Oxlint runs alongside eslint-plugin-svelte (see
-	// eslint.config.js) until oxlint reaches Svelte-rule parity; prettier
-	// stays the formatter of record, fmt mirrors its options for staged fixes.
+	// Vite+ tooling blocks: oxlint + oxfmt are the only linter/formatter
+	// (eslint/prettier removed 2026-12-21; see docs/tooling-vite-plus.md for
+	// the coverage gaps vs eslint-plugin-svelte). Style mirrors the old
+	// prettier.config.js exactly: tabs, single quotes, no trailing commas,
+	// printWidth 100, Svelte files, Tailwind class sorting against the
+	// app stylesheet (oxfmt uses the prettier-plugin-tailwindcss algorithm).
 	lint: {
 		ignorePatterns: [
 			'dist/**',
@@ -119,7 +122,66 @@ export default defineConfig({
 			'coverage/**',
 			'static/**'
 		],
-		options: { typeAware: true }
+		categories: { correctness: 'error' },
+		// typeAware only: typeCheck (tsrs) cannot resolve .svelte module
+		// exports and flags e2e files outside the app tsconfig, so
+		// svelte-check stays the type gate (pnpm check).
+		options: { typeAware: true },
+		rules: {
+			// typescript-eslint recommended + recommendedTypeChecked rules that
+			// oxlint ships but does not enable by default. The rest of those
+			// presets (no-floating-promises, await-thenable, unbound-method,
+			// restrict-template-expressions, ...) are already in oxlint's
+			// correctness category, raised to error above.
+			'typescript/ban-ts-comment': 'error',
+			'typescript/no-empty-object-type': 'error',
+			'typescript/no-explicit-any': 'error',
+			'typescript/no-misused-promises': 'error',
+			'typescript/no-namespace': 'error',
+			'typescript/no-unnecessary-type-assertion': 'error',
+			'typescript/no-unsafe-argument': 'error',
+			'typescript/no-unsafe-assignment': 'error',
+			'typescript/no-unsafe-call': 'error',
+			'typescript/no-unsafe-function-type': 'error',
+			'typescript/no-unsafe-member-access': 'error',
+			'typescript/no-unsafe-return': 'error',
+			'typescript/only-throw-error': 'error',
+			'typescript/prefer-promise-reject-errors': 'error',
+			'typescript/require-await': 'error',
+			'typescript/restrict-plus-operands': 'error'
+		},
+		overrides: [
+			{
+				// shadcn-svelte components are vendored generated code with
+				// intentionally loose props (same carve-out eslint had).
+				files: ['src/lib/components/ui/**/*.svelte'],
+				rules: {
+					'typescript/no-unsafe-argument': 'off',
+					'typescript/no-unsafe-assignment': 'off',
+					'typescript/no-unsafe-call': 'off',
+					'typescript/no-unsafe-member-access': 'off',
+					'typescript/no-unsafe-return': 'off'
+				}
+			},
+			{
+				// e2e specs, the Alchemy entry and node scripts sit outside the
+				// app tsconfig project; eslint linted them without type info.
+				files: ['e2e/**/*.ts', 'alchemy.run.ts', 'scripts/**/*.mjs'],
+				rules: {
+					'typescript/no-misused-promises': 'off',
+					'typescript/no-unnecessary-type-assertion': 'off',
+					'typescript/no-unsafe-argument': 'off',
+					'typescript/no-unsafe-assignment': 'off',
+					'typescript/no-unsafe-call': 'off',
+					'typescript/no-unsafe-member-access': 'off',
+					'typescript/no-unsafe-return': 'off',
+					'typescript/only-throw-error': 'off',
+					'typescript/prefer-promise-reject-errors': 'off',
+					'typescript/require-await': 'off',
+					'typescript/restrict-plus-operands': 'off'
+				}
+			}
+		]
 	},
 	fmt: {
 		useTabs: true,
@@ -127,8 +189,17 @@ export default defineConfig({
 		trailingComma: 'none',
 		printWidth: 100,
 		sortPackageJson: false,
+		svelte: true,
+		sortTailwindcss: {
+			stylesheet: './src/routes/layout.css',
+			functions: ['cn', 'clsx', 'cva', 'tv', 'twMerge']
+		},
 		ignorePatterns: [
 			'pnpm-lock.yaml',
+			'package-lock.json',
+			'yarn.lock',
+			'bun.lock',
+			'bun.lockb',
 			'static/**',
 			'drizzle/**',
 			'DESIGN.md',
@@ -138,7 +209,33 @@ export default defineConfig({
 			'graphify-out/**',
 			'dist/**',
 			'.svelte-kit/**',
-			'stats.html'
+			'stats.html',
+			// Folded in from the old .prettierignore: pre-existing unformatted
+			// files, several on money paths that must not be reformatted in a
+			// tooling change. Format them in a dedicated commit and drop them.
+			'docs/BASELINE-9535d03.md',
+			'e2e/helpers.ts',
+			'e2e/saved-views.e2e.ts',
+			'e2e/transition-pair.e2e.ts',
+			'src/lib/domain/clock.ts',
+			'src/lib/server/cf-env.ts',
+			'src/lib/server/db/seed.ts',
+			'src/lib/server/domain/guarded-posts.ts',
+			'src/lib/server/domain/reversal.spec.ts',
+			'src/lib/server/domain/transition-guard.spec.ts',
+			'src/lib/server/services/audit-number.spec.ts',
+			'src/lib/server/services/reports-truth.spec.ts',
+			'src/lib/server/services/reports.ts',
+			'src/lib/server/services/saved-views.ts',
+			'src/lib/server/services/settlement-generate.spec.ts',
+			'src/lib/server/services/webhook-dispatcher.ts',
+			'src/lib/server/services/webhook-send.ts',
+			'src/lib/server/services/webhooks.ts',
+			'src/routes/admin/settlements/+page.svelte',
+			'src/routes/api/webhooks/dispatch/+server.ts',
+			'src/routes/login/+page.server.ts',
+			'src/routes/merchant/+page.svelte',
+			'src/routes/shipment/[[]code[]]/+page.svelte'
 		]
 	},
 	staged: {

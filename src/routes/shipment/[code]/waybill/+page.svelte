@@ -75,7 +75,7 @@
 				<dd class="w-mono"><bdi>{s.trackingToken}</bdi></dd>
 			</dl>
 			<div class="w-qr">
-				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+				<!-- {@html} is intentional here: trusted, server-generated markup -->
 				{@html data.qr}
 				<span>امسح لتتبع الشحنة</span>
 			</div>

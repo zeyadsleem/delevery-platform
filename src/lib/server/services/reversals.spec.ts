@@ -41,7 +41,7 @@ function makeDb(): { sqlite: DatabaseSync; db: Db } {
 					)
 			})
 		}),
-		// eslint-disable-next-line @typescript-eslint/require-await
+		// oxlint-disable-next-line typescript/require-await
 		batch: async (statements: { __sql: string; __params: unknown[] }[]) => {
 			sqlite.exec('BEGIN');
 			try {

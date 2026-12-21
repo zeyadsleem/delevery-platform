@@ -304,7 +304,7 @@
 	}
 
 	function pickBranch(v: string) {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		// plain href on purpose: full navigation, no resolve() needed here
 		void goto(v ? `${resolve('/admin/dispatch')}?branch=${v}` : resolve('/admin/dispatch'));
 	}
 </script>

@@ -435,11 +435,7 @@ async function assertAllLoaded(db: Db, linehaulId: string): Promise<void> {
 		.from(linehaulShipments)
 		.where(and(eq(linehaulShipments.linehaulId, linehaulId), eq(linehaulShipments.loaded, false)));
 	if (Number(row?.n ?? 0) > 0) {
-		throw new ServiceError(
-			'لا يمكن المغادرة قبل تحميل كل الشحنات في البيان',
-			'unloaded_items',
-			422
-		);
+		throw new ServiceError('لا يمكن المغادرة قبل تحميل كل الشحنات في البيان', 'unloaded_items', 422);
 	}
 	const [count] = await db
 		.select({ n: sql<number>`count(*)` })

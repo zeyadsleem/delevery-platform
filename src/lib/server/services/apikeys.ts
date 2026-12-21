@@ -37,8 +37,7 @@ export async function createApiKey(
 	const scopes = [...new Set(input.scopes)].filter((s) =>
 		(API_SCOPES as readonly string[]).includes(s)
 	);
-	if (!scopes.length)
-		throw new ServiceError('اختر صلاحية واحدة على الأقل', 'validation_error', 422);
+	if (!scopes.length) throw new ServiceError('اختر صلاحية واحدة على الأقل', 'validation_error', 422);
 	const { key, prefix } = generateApiKey();
 	const row: ApiKeyRow = {
 		id: randomId('key', 8),
@@ -80,7 +79,8 @@ export async function revokeApiKey(db: Db, id: string, actor: Actor): Promise<Ap
 }
 
 export type VerifiedKey =
-	{ key: ApiKeyRow; missingScope?: undefined } | { key: null; missingScope?: undefined };
+	| { key: ApiKeyRow; missingScope?: undefined }
+	| { key: null; missingScope?: undefined };
 
 /** Verifies a Bearer token and returns the key row when active. */
 export async function verifyApiKey(db: Db, token: string): Promise<ApiKeyRow | null> {

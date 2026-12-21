@@ -39,9 +39,7 @@ export function calculateQuote({ rate, codAmount, weightGrams }: QuoteInput): Qu
 	const weightFee = extraKg * rate.extraKgFee;
 	const codFee = Math.round((cod * rate.codFeeBps) / 10000);
 	const totalFee = rate.baseFee + weightFee + codFee;
-	const lines: QuoteLine[] = [
-		{ key: 'base', label: 'أجرة التوصيل الأساسية', amount: rate.baseFee }
-	];
+	const lines: QuoteLine[] = [{ key: 'base', label: 'أجرة التوصيل الأساسية', amount: rate.baseFee }];
 	if (extraKg > 0) {
 		lines.push({
 			key: 'weight',

@@ -232,7 +232,7 @@ export function registerWebMcpTools(): () => void {
 					};
 				}
 				// href comes from the fixed section allowlist, not user input
-				// eslint-disable-next-line svelte/no-navigation-without-resolve
+				// plain href on purpose: full navigation, no resolve() needed here
 				await goto(target.href);
 				return { ok: true, section: target.key, label: target.label, path: target.href };
 			}

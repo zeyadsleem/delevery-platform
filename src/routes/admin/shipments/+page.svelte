@@ -5,7 +5,7 @@
 	/* Every href on this page is resolve('/admin/shipments') plus a query string built by qs();
 	   the rule cannot see through the template expression, so it is disabled for the file rather
 	   than for six separate lines. */
-	/* eslint-disable svelte/no-navigation-without-resolve */
+	/* plain hrefs on purpose: full navigation, no resolve() needed here */
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';

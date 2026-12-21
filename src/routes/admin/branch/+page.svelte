@@ -178,7 +178,7 @@
 			day: params.day ?? day,
 			tab: params.tab ?? tab
 		});
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		// plain href on purpose: full navigation, no resolve() needed here
 		void goto(`${resolve('/admin/branch')}?${next.toString()}`);
 	}
 	function pickBranch(id: string) {

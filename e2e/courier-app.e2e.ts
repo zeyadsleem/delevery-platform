@@ -37,7 +37,8 @@ async function assignedToAhmed(_page: Page, tag: string, codAmount: number): Pro
 function statusOf(code: string): string {
 	const db = openLocalDb();
 	const row = db.prepare('SELECT status FROM shipments WHERE code = ?').get(code) as
-		{ status: string } | undefined;
+		| { status: string }
+		| undefined;
 	db.close();
 	return row?.status ?? 'missing';
 }
