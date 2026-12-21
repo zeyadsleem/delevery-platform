@@ -58,6 +58,24 @@ export function settleOutbox(
 	};
 }
 
+/**
+ * A claimed row's stored payload. Rows are claimed (state `sending`) before this runs, so a
+ * malformed payload must not throw here: that would abort the whole pass and strand every
+ * claimed row in `sending`, where no later run picks it up again. A payload that does not
+ * parse — or parses to something other than an object — sends as the bare event envelope.
+ */
+export function parseOutboxPayload(raw: string | null): Record<string, unknown> {
+	if (!raw) return {};
+	try {
+		const parsed: unknown = JSON.parse(raw);
+		return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+			? (parsed as Record<string, unknown>)
+			: {};
+	} catch {
+		return {};
+	}
+}
+
 function rawClient(db: Db): D1Database {
 	const client = (db as unknown as { $client?: D1Database }).$client;
 	if (!client) throw new Error('outbox dispatch needs the raw D1 client');
@@ -103,7 +121,7 @@ export async function claimDueRows(
 		id: row.id,
 		eventType: row.event_type,
 		shipmentCode: row.shipment_code,
-		payload: row.payload ? (JSON.parse(row.payload) as Record<string, unknown>) : {},
+		payload: parseOutboxPayload(row.payload),
 		attempts: Number(row.attempts ?? 0)
 	}));
 }

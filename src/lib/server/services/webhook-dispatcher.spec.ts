@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backoffFor, settleOutbox, MAX_ATTEMPTS } from './webhook-dispatcher';
+import { backoffFor, parseOutboxPayload, settleOutbox, MAX_ATTEMPTS } from './webhook-dispatcher';
 import type { WebhookSendResult } from './webhook-send';
 
 /**
@@ -56,5 +56,26 @@ describe('outbox retry rule', () => {
 		expect(outcome.state).toBe('pending');
 		expect(outcome.lastResponseCode).toBeNull();
 		expect(outcome.lastError).toContain('تعذر الوصول');
+	});
+});
+
+describe('claimed payload parsing', () => {
+	it('parses a stored object payload as-is', () => {
+		expect(parseOutboxPayload('{"codAmount":1500,"status":"delivered"}')).toEqual({
+			codAmount: 1500,
+			status: 'delivered'
+		});
+	});
+
+	it('a malformed payload sends as the bare envelope instead of stranding claimed rows', () => {
+		expect(parseOutboxPayload('{not json')).toEqual({});
+		expect(parseOutboxPayload(null)).toEqual({});
+		expect(parseOutboxPayload('')).toEqual({});
+	});
+
+	it('a payload that parses to a non-object sends as the bare envelope', () => {
+		expect(parseOutboxPayload('[1,2]')).toEqual({});
+		expect(parseOutboxPayload('"text"')).toEqual({});
+		expect(parseOutboxPayload('42')).toEqual({});
 	});
 });

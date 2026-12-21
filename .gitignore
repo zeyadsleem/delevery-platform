@@ -49,3 +49,7 @@ e2e/.auth/
 
 # Bundle analysis output (pnpm analyze)
 stats.html
+
+# Desloppify scan state + scorecard (local/CI artifacts, never committed)
+.desloppify/
+scorecard.png
