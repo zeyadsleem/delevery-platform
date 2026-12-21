@@ -36,7 +36,7 @@
 	import { formatNumber } from '#lib/format.ts';
 	import ShipmentDetail from '#lib/components/console/ShipmentDetail.svelte';
 	import type { ShipmentDetailData } from '#lib/components/console/shipment-detail-payload.ts';
-	import { countTo, enter, press } from '#lib/motion.ts';
+	import { countTo } from '#lib/motion.ts';
 
 	let { data }: PageProps = $props();
 
@@ -469,7 +469,7 @@
 							{/each}
 						</Table.Header>
 						<Table.Body>
-							{#each table.getRowModel().rows as row, i (row.id)}
+							{#each table.getRowModel().rows as row (row.id)}
 								{@const r = row.original}
 								<Table.Row>
 									<Table.Cell class="d-id">

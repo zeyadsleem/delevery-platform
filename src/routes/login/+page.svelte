@@ -325,8 +325,8 @@
 									autocomplete={i === 0 ? 'one-time-code' : 'off'}
 									aria-label={`الرقم ${i + 1} من رمز التحقق`}
 									value={digit}
-									oninput={(e) => onDigitInput(i, e)}
-									onkeydown={(e) => onDigitKeydown(i, e)}
+									oninput={(e: Event) => onDigitInput(i, e)}
+									onkeydown={(e: KeyboardEvent) => onDigitKeydown(i, e)}
 								/>
 							{/each}
 						</div>

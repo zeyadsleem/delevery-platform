@@ -6,7 +6,6 @@
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import { formatNumber } from '#lib/format.ts';
-	import { press } from '#lib/motion.ts';
 
 	type MerchantTab = 'shipments' | 'requests' | 'wallet' | 'reports' | 'rates' | 'quote';
 

@@ -28,7 +28,7 @@
 		"deploy": "alchemy deploy",
 		"destroy": "alchemy destroy",
 		"lint:ox": "vp lint",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"analyze": "ANALYZE=1 vp build && node scripts/bundle-budget.mjs",
 		"bundle:budget": "node scripts/bundle-budget.mjs"
 	},

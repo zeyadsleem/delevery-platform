@@ -31,11 +31,7 @@ for (const theme of ['light', 'dark'] as const) {
 			await page.goto(`/shipment/${code}`);
 			await page.waitForLoadState('networkidle');
 			const before = (await page.locator('.s-st').innerText()).trim();
-			await page
-				.locator('main main [data-slot="button"]')
-				.filter({ hasNotText: /طباعة|صفحة|اللوحة|رحلة/ })
-				.first()
-				.click();
+			await page.getByRole('button', { name: 'تأكيد الاستلام من التاجر' }).click();
 			await expect(page.getByText('تم تحديث حالة الشحنة')).toBeVisible();
 			await expect
 				.poll(async () => (await page.locator('.s-st').innerText()).trim())

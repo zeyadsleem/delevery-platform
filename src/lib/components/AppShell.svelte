@@ -27,10 +27,10 @@
 	// no full-page server reloads. Falls back to the server-rendered counts.
 	const pulse = createQuery(() => ({
 		queryKey: ['pulse'],
-		queryFn: async () => {
+		queryFn: async (): Promise<{ dispatch: number; notifications: number; at: number }> => {
 			const res = await fetch('/api/pulse');
 			if (!res.ok) throw new Error('pulse');
-			return (await res.json()) as { dispatch: number; notifications: number; at: number };
+			return await res.json();
 		},
 		refetchInterval: 15_000,
 		staleTime: 10_000

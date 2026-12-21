@@ -6,7 +6,6 @@
 	import { ToggleGroup } from 'bits-ui';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { formatMoney, formatNumber, relativeAge } from '#lib/format.ts';
-	import { enter, press } from '#lib/motion.ts';
 
 	let { data }: PageProps = $props();
 
@@ -615,7 +614,7 @@
 					<span>عهدة المناديب</span>
 					<span class="m-mono">{formatMoney(regionCustody)} ج.م</span>
 				</div>
-				{#each inRegion as c, i (c.id)}
+				{#each inRegion as c (c.id)}
 					<div class="m-cr" class:on={focused === c.id} data-courier={c.code}>
 						<div class="m-cr-t">
 							<span class="m-cr-n">{c.name}</span>

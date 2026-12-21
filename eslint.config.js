@@ -46,6 +46,18 @@ export default defineConfig(
 		}
 	},
 	{
+		// shadcn-svelte components are vendored generated code: their props are
+		// intentionally loosely typed and Button renders a plain href. Lint the
+		// app code we own strictly; do not fight the generator's output.
+		files: ['src/lib/components/ui/**/*.svelte'],
+		rules: {
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'svelte/no-navigation-without-resolve': 'off'
+		}
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}

@@ -27,7 +27,7 @@ for (const r of routes) {
 		const res = await page.goto(r);
 		expect(res?.status()).toBeLessThan(400);
 		await page.waitForLoadState('networkidle');
-		await expect(page.locator('.k-app')).toBeVisible();
+		await expect(page.locator('.k-main')).toBeVisible();
 		const over = await page.evaluate(
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 		);

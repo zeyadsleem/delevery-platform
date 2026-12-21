@@ -47,7 +47,7 @@
 		// WebMCP: safe read-only tools for AI agents (no-op without support).
 		const unregisterWebMcp = registerWebMcpTools();
 		if ('serviceWorker' in navigator) {
-			navigator.serviceWorker.register('/sw.js').catch(() => {});
+			navigator.serviceWorker.register('/sw').catch(() => {});
 		}
 		try {
 			const saved = localStorage.getItem('theme');

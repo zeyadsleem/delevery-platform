@@ -10,7 +10,6 @@
 	import { STATUS_META, statusLabel } from '#lib/status.ts';
 	import { SHIPMENT_STATUSES, type ShipmentStatus } from '#lib/domain/state-machine.ts';
 	import { formatDateTime, formatNumber, formatTime } from '#lib/format.ts';
-	import { enter, press } from '#lib/motion.ts';
 
 	import type { ShipmentDetailData } from './shipment-detail-payload.ts';
 

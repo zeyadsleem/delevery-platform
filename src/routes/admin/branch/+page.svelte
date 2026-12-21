@@ -27,7 +27,7 @@
 	import AppShell from '#lib/components/AppShell.svelte';
 	import type { ShipmentStatus } from '#lib/status.ts';
 	import { formatNumber, formatTime, formatWindow } from '#lib/format.ts';
-	import { countTo, enter, press } from '#lib/motion.ts';
+	import { countTo } from '#lib/motion.ts';
 
 	type FormState = { error?: string; ok?: boolean; message?: string } | null;
 	let { data, form }: Omit<PageProps, 'form'> & { form: FormState } = $props();
@@ -456,7 +456,7 @@
 							{/each}
 						</Table.Header>
 						<Table.Body>
-							{#each table.getRowModel().rows as row, i (row.id)}
+							{#each table.getRowModel().rows as row (row.id)}
 								{@const r = row.original}
 								<Table.Row>
 									<Table.Cell class="b-id">

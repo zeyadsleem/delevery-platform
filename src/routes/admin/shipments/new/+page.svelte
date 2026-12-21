@@ -6,7 +6,6 @@
 	import type { PageProps } from './$types';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { formatMoney } from '#lib/format.ts';
-	import { press } from '#lib/motion.ts';
 
 	type Verdict = {
 		kind: 'match' | 'other_area' | 'unknown' | 'unlisted';

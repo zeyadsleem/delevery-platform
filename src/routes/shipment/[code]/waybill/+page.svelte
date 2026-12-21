@@ -5,7 +5,6 @@
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 	import { formatDateTime, formatNumber } from '#lib/format.ts';
-	import { press } from '#lib/motion.ts';
 
 	let { data }: PageProps = $props();
 	const s = $derived(data.detail.shipment);

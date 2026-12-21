@@ -11,7 +11,7 @@
 	import type { PageProps } from './$types';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import { formatMoney, formatNumber } from '#lib/format.ts';
-	import { enter, press } from '#lib/motion.ts';
+	import { SvelteMap } from 'svelte/reactivity';
 
 	let { data }: PageProps = $props();
 
@@ -27,7 +27,7 @@
 	const lastIndex = $derived(Math.min(list.page * list.perPage, list.total));
 	const pages = $derived(Math.max(1, Math.ceil(list.total / list.perPage)));
 	const kanban = $derived.by(() => {
-		const map = new Map<string, typeof list.rows>();
+		const map = new SvelteMap<string, typeof list.rows>();
 		for (const r of list.rows) {
 			const arr = map.get(r.statusLabel) ?? [];
 			arr.push(r);
@@ -36,7 +36,13 @@
 		return [...map.entries()];
 	});
 
-	function qs(next: { branch?: string; q?: string; page?: number; closed?: boolean; view?: string }) {
+	function qs(next: {
+		branch?: string;
+		q?: string;
+		page?: number;
+		closed?: boolean;
+		view?: string;
+	}) {
 		const parts: string[] = [];
 		const branch = next.branch ?? data.branch;
 		const q = next.q ?? data.q;
@@ -58,8 +64,18 @@
 				بالعمر
 			</span>
 			<div class="s-acts">
-				<Button href={`${resolve('/admin/shipments')}${qs({ view: 'list', page: 1 })}`} variant={data.view === 'list' ? 'default' : 'outline'}>قائمة</Button>
-				<Button href={`${resolve('/admin/shipments')}${qs({ view: 'kanban', page: 1 })}`} variant={data.view === 'kanban' ? 'default' : 'outline'}>كانبان</Button>
+				<Button
+					href={`${resolve('/admin/shipments')}${qs({ view: 'list', page: 1 })}`}
+					variant={data.view === 'list' ? 'default' : 'outline'}
+				>
+					قائمة
+				</Button>
+				<Button
+					href={`${resolve('/admin/shipments')}${qs({ view: 'kanban', page: 1 })}`}
+					variant={data.view === 'kanban' ? 'default' : 'outline'}
+				>
+					كانبان
+				</Button>
 				<Button href={resolve('/admin/shipments/new')}>شحنة جديدة</Button>
 			</div>
 		</div>
@@ -150,66 +166,69 @@
 				{/each}
 			</div>
 		{:else}
-		<div class="s-tablewrap">
-			<Table.Root>
-				<Table.Header>
-					<Table.Row>
-						<Table.Head class="s-id">رقم الشحنة</Table.Head>
-						<Table.Head>الحالة</Table.Head>
-						<Table.Head>المندوب</Table.Head>
-						<Table.Head class="s-area">المنطقة</Table.Head>
-						<Table.Head class="s-merchant">التاجر</Table.Head>
-						<Table.Head class="s-num s-amt">عند التسليم</Table.Head>
-						<Table.Head class="s-num">العمر</Table.Head>
-						<Table.Head class="s-open">فتح</Table.Head>
-					</Table.Row>
-				</Table.Header>
-				<Table.Body>
-					{#each list.rows as r, i (r.id)}
+			<div class="s-tablewrap">
+				<Table.Root>
+					<Table.Header>
 						<Table.Row>
-							<Table.Cell class="s-id">
-								<a href={resolve('/shipment/[code]', { code: r.code })}>{r.code}</a>
-							</Table.Cell>
-							<Table.Cell>
-								<span class="s-stage s-t-{r.tone}"><i aria-hidden="true"></i>{r.statusLabel}</span>
-							</Table.Cell>
-							<Table.Cell class={['s-who', !r.courierName && 'none']}>
-								{r.courierName || '— غير مسند'}
-							</Table.Cell>
-							<Table.Cell class="s-area">{r.areaName || '—'}</Table.Cell>
-							<Table.Cell class="s-merchant">{r.merchantName || '—'}</Table.Cell>
-							<Table.Cell class="s-amt"><bdi>{formatMoney(r.codAmount)}</bdi></Table.Cell>
-							<Table.Cell class="s-age"><bdi>{age(Math.floor(r.ageMs / 60_000))}</bdi></Table.Cell>
-							<Table.Cell class="s-open">
-								<Button
-									href={resolve('/shipment/[code]', { code: r.code })}
-									variant="outline"
-									size="sm"
-								>
-									فتح
-								</Button>
-							</Table.Cell>
+							<Table.Head class="s-id">رقم الشحنة</Table.Head>
+							<Table.Head>الحالة</Table.Head>
+							<Table.Head>المندوب</Table.Head>
+							<Table.Head class="s-area">المنطقة</Table.Head>
+							<Table.Head class="s-merchant">التاجر</Table.Head>
+							<Table.Head class="s-num s-amt">عند التسليم</Table.Head>
+							<Table.Head class="s-num">العمر</Table.Head>
+							<Table.Head class="s-open">فتح</Table.Head>
 						</Table.Row>
-					{:else}
-						<Table.Row>
-							<Table.Cell colspan={8} class="s-empty">
-								لا توجد شحنات مطابقة بين المفتوحة.
-								{#if !data.closed}
+					</Table.Header>
+					<Table.Body>
+						{#each list.rows as r (r.id)}
+							<Table.Row>
+								<Table.Cell class="s-id">
+									<a href={resolve('/shipment/[code]', { code: r.code })}>{r.code}</a>
+								</Table.Cell>
+								<Table.Cell>
+									<span class="s-stage s-t-{r.tone}">
+										<i aria-hidden="true"></i>{r.statusLabel}
+									</span>
+								</Table.Cell>
+								<Table.Cell class={['s-who', !r.courierName && 'none']}>
+									{r.courierName || '— غير مسند'}
+								</Table.Cell>
+								<Table.Cell class="s-area">{r.areaName || '—'}</Table.Cell>
+								<Table.Cell class="s-merchant">{r.merchantName || '—'}</Table.Cell>
+								<Table.Cell class="s-amt"><bdi>{formatMoney(r.codAmount)}</bdi></Table.Cell>
+								<Table.Cell class="s-age">
+									<bdi>{age(Math.floor(r.ageMs / 60_000))}</bdi>
+								</Table.Cell>
+								<Table.Cell class="s-open">
 									<Button
-										href={`${resolve('/admin/shipments')}${qs({ closed: true, page: 1 })}`}
+										href={resolve('/shipment/[code]', { code: r.code })}
 										variant="outline"
 										size="sm"
 									>
-										ابحث في المغلقة أيضا
+										فتح
 									</Button>
-								{/if}
-							</Table.Cell>
-						</Table.Row>
-					{/each}
-				</Table.Body>
-			</Table.Root>
-		</div>
-
+								</Table.Cell>
+							</Table.Row>
+						{:else}
+							<Table.Row>
+								<Table.Cell colspan={8} class="s-empty">
+									لا توجد شحنات مطابقة بين المفتوحة.
+									{#if !data.closed}
+										<Button
+											href={`${resolve('/admin/shipments')}${qs({ closed: true, page: 1 })}`}
+											variant="outline"
+											size="sm"
+										>
+											ابحث في المغلقة أيضا
+										</Button>
+									{/if}
+								</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				</Table.Root>
+			</div>
 		{/if}
 		<div class="s-foot">
 			<span class="s-count">
@@ -422,11 +441,48 @@
 		padding: 3px 8px;
 		font-size: 13px;
 	}
-.s-kanban{display:flex;gap:14px;overflow-x:auto;padding:16px 20px;align-items:flex-start;flex:1;min-height:0}
-.s-col{min-width:260px;max-width:300px;flex:1;background:var(--bg-3);border:1px solid var(--line-2);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
-.s-col h3{margin:0;font-size:16px;display:flex;justify-content:space-between}
-.s-card{display:flex;flex-direction:column;gap:4px;background:var(--bg-2);border:1px solid var(--line-2);border-radius:12px;padding:12px;color:var(--tx-1);text-decoration:none;font-size:14.5px}
-.s-card span{color:var(--tx-2)}
+	.s-kanban {
+		display: flex;
+		gap: 14px;
+		overflow-x: auto;
+		padding: 16px 20px;
+		align-items: flex-start;
+		flex: 1;
+		min-height: 0;
+	}
+	.s-col {
+		min-width: 260px;
+		max-width: 300px;
+		flex: 1;
+		background: var(--bg-3);
+		border: 1px solid var(--line-2);
+		border-radius: 14px;
+		padding: 12px;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	.s-col h3 {
+		margin: 0;
+		font-size: 16px;
+		display: flex;
+		justify-content: space-between;
+	}
+	.s-card {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		background: var(--bg-2);
+		border: 1px solid var(--line-2);
+		border-radius: 12px;
+		padding: 12px;
+		color: var(--tx-1);
+		text-decoration: none;
+		font-size: 14.5px;
+	}
+	.s-card span {
+		color: var(--tx-2);
+	}
 	.s-tablewrap {
 		flex: 1;
 		min-height: 0;
