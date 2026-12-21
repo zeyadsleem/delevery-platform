@@ -183,7 +183,7 @@
 	<div class="login-form">
 		<div class="login-card">
 			<div class="login-logo" aria-label="وصل Wasl">
-				<img class="login-logo-mark" src="/icons/icon-192.png" alt="" width="44" height="44" />
+				<img class="login-logo-mark" src="/icons/icon.svg" alt="" width="44" height="44" />
 				<span class="login-logo-text"><b>وصل</b><small>Wasl</small></span>
 			</div>
 			<h1>تسجيل الدخول</h1>

@@ -100,7 +100,7 @@
 		</Button>
 		<a class="flex items-center gap-2" href={resolve('/admin')} aria-label="وصل — الرئيسية">
 			<img
-				src="/icons/icon-192.png"
+				src="/icons/icon.svg"
 				alt=""
 				width="36"
 				height="36"

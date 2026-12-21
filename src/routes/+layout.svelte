@@ -62,7 +62,7 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+	<link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
 	<link rel="preload" href={plexArabic400} as="font" type="font/woff2" crossorigin="anonymous" />
 	<link rel="preload" href={plexArabic600} as="font" type="font/woff2" crossorigin="anonymous" />
 	<link rel="preload" href={plexMono400} as="font" type="font/woff2" crossorigin="anonymous" />
