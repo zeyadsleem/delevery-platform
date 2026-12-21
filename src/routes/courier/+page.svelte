@@ -95,7 +95,7 @@
 		replaying = true;
 		let sent = 0;
 		try {
-			for (const item of [...queued]) {
+			for (const item of queued) {
 				const body = new FormData();
 				for (const [k, v] of Object.entries(item.fields)) body.set(k, v);
 				let res: Response;

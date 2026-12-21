@@ -47,7 +47,7 @@
 <div class="m-app">
 	<header class="m-top">
 		<div class="m-brand">
-			<img class="m-mark" src="/icons/logo.png" alt="" width="36" height="36" />
+			<img class="m-mark" src="/icons/icon-192.png" alt="" width="36" height="36" />
 			<span>
 				<b>{merchantName}</b>
 				<small>بوابة التجار · وصل</small>

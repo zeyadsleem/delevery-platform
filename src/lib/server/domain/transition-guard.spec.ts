@@ -144,7 +144,7 @@ describe('the transition guard', () => {
 			postShipmentTransition(handle, assignment('first')),
 			postShipmentTransition(handle, assignment('second'))
 		]);
-		expect([a.moved, b.moved].sort()).toEqual([false, true]);
+		expect([a.moved, b.moved].sort((x, y) => Number(x) - Number(y))).toEqual([false, true]);
 		expect({
 			events: count(db, `SELECT count(*) AS n FROM shipment_events`),
 			outbox: count(db, `SELECT count(*) AS n FROM webhook_outbox`),
@@ -161,7 +161,8 @@ describe('the transition guard', () => {
 			postShipmentTransition(handle, delivery('second'))
 		]);
 
-		expect([a.moved, b.moved].sort(), 'exactly one may claim the move').toEqual([false, true]);
+		const moved = [a.moved, b.moved].sort((x, y) => Number(x) - Number(y));
+		expect(moved, 'exactly one may claim the move').toEqual([false, true]);
 		expect(a.entryNo || b.entryNo, 'the winner gets a number and the loser none').toMatch(/^JE-/);
 		expect({
 			status: db.prepare(`SELECT status FROM shipments WHERE id = 'sh_guard'`).get(),

@@ -72,7 +72,7 @@ test('two concurrent deliveries move the shipment once and the loser writes noth
 			headers: { 'x-sveltekit-action': 'true' }
 		});
 	const [a, b] = await Promise.all([deliver(request), deliver(other)]);
-	const statuses = [a.status(), b.status()].sort();
+	const statuses = [a.status(), b.status()].sort((x, y) => x - y);
 
 	expect(statuses, 'one delivery has to win and the other has to be refused').toEqual([200, 409]);
 	// The refusal can come from the pre-read (the two requests serialised and the loser saw

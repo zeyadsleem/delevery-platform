@@ -51,11 +51,7 @@ async function insertRows<T extends Parameters<Db['insert']>[0]>(
 	}
 }
 
-export async function seedDatabase(
-	db: Db,
-	d1: D1Database,
-	options: { origin?: string } = {}
-): Promise<void> {
+export async function seedDatabase(db: Db, options: { origin?: string } = {}): Promise<void> {
 	const origin = (options.origin || 'http://localhost:5173').replace(/\/$/, '');
 	const now = Date.now();
 	const todayStart = startOfBaghdadDay(now);
@@ -2005,5 +2001,4 @@ export async function seedDatabase(
 
 	/* Quick sanity: database is readable */
 	await db.select({ n: sql<number>`count(*)` }).from(t.shipments);
-	void d1;
 }

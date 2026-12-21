@@ -16,7 +16,7 @@
 
 <div class="ptk">
 	<header class="ptk-bar">
-		<img class="ptk-mark" src="/icons/logo.png" alt="" width="36" height="36" />
+		<img class="ptk-mark" src="/icons/icon-192.png" alt="" width="36" height="36" />
 		<div class="ptk-who">
 			<b>وصل</b>
 			<span>متابعة الشحنة</span>

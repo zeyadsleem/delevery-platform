@@ -122,7 +122,7 @@ export async function bootstrapDatabase(
 	await ensureAreaStreets(db);
 	const [row] = await db.select({ n: sql<number>`count(*)` }).from(shipments);
 	if (Number(row?.n ?? 0) > 0) return;
-	await seedDatabase(db, d1, { origin: options.origin });
+	await seedDatabase(db, { origin: options.origin });
 }
 
 /** Called from hooks; failures reset the cached promise so the next request retries. */
