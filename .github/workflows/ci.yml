@@ -1,5 +1,9 @@
 name: CI
 
+# Enforcement layer for the Vite+ hooks: snapshot pushes and web edits bypass
+# .vite-hooks, so CI repeats every gate (vp check = oxfmt + oxlint,
+# svelte-check, vitest, build + bundle budget, Playwright).
+
 on:
   push:
     branches: [main]
@@ -13,6 +17,9 @@ permissions:
   contents: read
 
 env:
+  # Demo-seeded dev server for Playwright; these are CI-only throwaway values,
+  # never production secrets. SEED_DEMO_DATA seeds the demo accounts the e2e
+  # suite signs in with, against a fresh local D1 in the runner.
   ORIGIN: http://localhost:5173
   BETTER_AUTH_SECRET: ci-only-throwaway-secret-not-for-production
   SEED_DEMO_DATA: 'true'
@@ -31,7 +38,7 @@ jobs:
           cache: true
       - name: Toolchain versions
         run: vp toolchain
-      - name: Lint (oxlint via vp, prettier, eslint incl. eslint-plugin-svelte)
+      - name: Lint + format check (vp check = oxfmt + oxlint, type-aware)
         run: pnpm lint
       - name: Svelte check
         run: pnpm check
@@ -78,3 +85,17 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 14
+
+  desloppify:
+    name: desloppify scan (typescript, ci profile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install desloppify (pinned)
+        run: pip install "git+https://github.com/peteromallet/desloppify@3a7735d531a96b6a226bfbdc9fd662b14195f857"
+      - name: Desloppify scan
+        run: python -m desloppify --lang typescript scan --profile ci --no-badge
