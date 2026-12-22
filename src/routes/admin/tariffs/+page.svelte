@@ -8,7 +8,7 @@
 	import { resolve } from '$app/paths';
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { PageProps } from './$types';
-	import AppShell from '#lib/components/AppShell.svelte';
+	import AppShell from '#lib/features/shell/AppShell.svelte';
 	import { formatDateTime, formatNumber } from '#lib/format.ts';
 	import type { RateCardView } from '#lib/server/services/tariffs.ts';
 

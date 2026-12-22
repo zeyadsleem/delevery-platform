@@ -53,3 +53,7 @@ stats.html
 # Desloppify scan state + scorecard (local/CI artifacts, never committed)
 .desloppify/
 scorecard.png
+
+# Local verification screenshots
+screens/
+screenshots/

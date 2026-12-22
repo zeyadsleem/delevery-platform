@@ -178,7 +178,7 @@ These are read from the code at `d759877`, not guesses:
   below).
 - **Money paths are not transactional.** Journal entries are numbered from `count(*) + 1` and the
   header and lines are inserted separately, so concurrent writes can collide or leave an unbalanced
-  header. See `postJournal` in `src/lib/server/domain/ledger.ts`.
+  header. See `postJournal` in `src/lib/server/services/ledger.ts`.
 
 ## State of the rebuild
 

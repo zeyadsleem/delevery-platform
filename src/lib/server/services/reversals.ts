@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db/index';
 import { journalEntries } from '../db/schema';
-import { postReversal } from '../domain/guarded-posts';
+import { postReversal } from './guarded-posts';
 import { auditStatement } from './audit';
 import { ServiceError, type Actor } from './types';
 

@@ -37,7 +37,7 @@ import {
 	summarizeTrial,
 	type AccountBalance,
 	type TrialTotals
-} from '../domain/ledger';
+} from './ledger';
 import { openEscalations } from './escalations';
 import {
 	DISPATCH_COLUMNS,

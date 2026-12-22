@@ -1,6 +1,6 @@
 <script lang="ts">
-	import AppShell from '#lib/components/AppShell.svelte';
-	import MoneyBoard from '#lib/components/MoneyBoard.svelte';
+	import AppShell from '#lib/features/shell/AppShell.svelte';
+	import MoneyBoard from '#lib/features/money/MoneyBoard.svelte';
 	import type { PageProps } from './$types';
 
 	type FormState = {

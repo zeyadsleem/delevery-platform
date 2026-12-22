@@ -4,7 +4,7 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
-	import AppShell from '#lib/components/AppShell.svelte';
+	import AppShell from '#lib/features/shell/AppShell.svelte';
 	import { formatNumber } from '#lib/format.ts';
 
 	let { data }: PageProps = $props();

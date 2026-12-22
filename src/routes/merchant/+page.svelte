@@ -7,7 +7,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
-	import MerchantShell from '#lib/components/MerchantShell.svelte';
+	import MerchantShell from '#lib/features/shell/MerchantShell.svelte';
 	import { tonePill } from '#lib/status.ts';
 	import { formatDayMonth, formatNumber, formatWindow } from '#lib/format.ts';
 

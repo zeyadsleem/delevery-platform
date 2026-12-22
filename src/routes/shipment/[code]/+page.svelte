@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import AppShell from '#lib/components/AppShell.svelte';
-	import ShipmentDetail from '#lib/components/console/ShipmentDetail.svelte';
+	import AppShell from '#lib/features/shell/AppShell.svelte';
+	import ShipmentDetail from '#lib/features/console/ShipmentDetail.svelte';
 
 	let { data }: PageProps = $props();
 </script>

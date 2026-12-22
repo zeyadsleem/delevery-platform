@@ -11,7 +11,7 @@ import {
 } from '../db/schema';
 import { DAY_MS, startOfBaghdadDay } from '#lib/domain/clock.ts';
 import { randomId } from '../domain/ids';
-import { buildSettlementLines, isDuplicateDocument, validateJournalLines } from '../domain/ledger';
+import { buildSettlementLines, isDuplicateDocument, validateJournalLines } from './ledger';
 import { auditStatement } from './audit';
 import { ServiceError, type Actor } from './types';
 

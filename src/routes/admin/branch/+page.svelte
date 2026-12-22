@@ -24,7 +24,7 @@
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import AppShell from '#lib/components/AppShell.svelte';
+	import AppShell from '#lib/features/shell/AppShell.svelte';
 	import type { ShipmentStatus } from '#lib/status.ts';
 	import { formatNumber, formatTime, formatWindow } from '#lib/format.ts';
 	import { countTo } from '#lib/motion.ts';

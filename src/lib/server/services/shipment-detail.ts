@@ -6,8 +6,8 @@ import { calculateQuote } from '../domain/pricing';
 import { allowedTransitions, isShipmentStatus } from '#lib/domain/state-machine.ts';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { accounts, journalEntries, journalLines } from '../db/schema';
-import type { ShipmentLedgerEntry } from '#lib/components/console/shipment-detail-payload.ts';
-import type { ShipmentDetailData } from '#lib/components/console/shipment-detail-payload.ts';
+import type { ShipmentLedgerEntry } from '#lib/features/console/shipment-detail-payload.ts';
+import type { ShipmentDetailData } from '#lib/features/console/shipment-detail-payload.ts';
 import { openEscalations } from './escalations';
 
 /**

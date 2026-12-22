@@ -13,7 +13,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
-	import AppShell from '#lib/components/AppShell.svelte';
+	import AppShell from '#lib/features/shell/AppShell.svelte';
 	import { countLabelAr, formatNumber } from '#lib/format.ts';
 	import { tonePill } from '#lib/status.ts';
 	import { SvelteMap } from 'svelte/reactivity';

@@ -5,7 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { PageProps } from './$types';
-	import MerchantShell from '#lib/components/MerchantShell.svelte';
+	import MerchantShell from '#lib/features/shell/MerchantShell.svelte';
 	import { formatDateTime, formatNumber } from '#lib/format.ts';
 	import type { RateCardView } from '#lib/server/services/tariffs.ts';
 

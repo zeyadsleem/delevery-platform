@@ -6,7 +6,7 @@ import {
 	getSettlementDetail,
 	paySettlement
 } from '#lib/server/services/settlements.ts';
-import { ACCOUNT_BY_CODE } from '#lib/server/domain/ledger.ts';
+import { ACCOUNT_BY_CODE } from '#lib/server/services/ledger.ts';
 import { formatNumber } from '#lib/domain/clock.ts';
 
 const STAFF_ROLES = new Set(['admin', 'dispatcher', 'branch']);

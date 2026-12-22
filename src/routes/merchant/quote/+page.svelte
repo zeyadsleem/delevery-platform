@@ -7,7 +7,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
-	import MerchantShell from '#lib/components/MerchantShell.svelte';
+	import MerchantShell from '#lib/features/shell/MerchantShell.svelte';
 	import { formatNumber } from '#lib/format.ts';
 	import type { Quote, RateCardInput } from '#lib/server/domain/pricing.ts';
 

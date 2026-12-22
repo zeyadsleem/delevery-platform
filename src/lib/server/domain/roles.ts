@@ -1,6 +1,5 @@
-import type { profiles } from '../db/schema.ts';
-
-export type Role = typeof profiles.$inferSelect.role;
+// Pure domain: literal union mirrors the db enum (schema.ts) without importing db.
+export type Role = 'admin' | 'dispatcher' | 'branch' | 'courier' | 'merchant';
 
 export const ROLE_LABELS: Record<Role, string> = {
 	admin: 'مدير النظام',

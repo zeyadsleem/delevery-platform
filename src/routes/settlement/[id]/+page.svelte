@@ -6,8 +6,8 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
-	import AppShell from '#lib/components/AppShell.svelte';
-	import MerchantShell from '#lib/components/MerchantShell.svelte';
+	import AppShell from '#lib/features/shell/AppShell.svelte';
+	import MerchantShell from '#lib/features/shell/MerchantShell.svelte';
 	import { formatDateTime, formatLongDateAr, formatNumber } from '#lib/format.ts';
 
 	type FormState = { error?: string; ok?: boolean; message?: string; code?: string } | null;

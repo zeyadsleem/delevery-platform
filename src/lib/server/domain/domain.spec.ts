@@ -15,7 +15,7 @@ import {
 	postJournal,
 	validateJournalLines,
 	type DraftLine
-} from './ledger';
+} from '../services/ledger';
 
 const rate: RateCardInput = {
 	baseFee: 5000,

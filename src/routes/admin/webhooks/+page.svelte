@@ -7,7 +7,7 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
-	import AppShell from '#lib/components/AppShell.svelte';
+	import AppShell from '#lib/features/shell/AppShell.svelte';
 	import { formatNumber, formatTime, relativeAge } from '#lib/format.ts';
 
 	type FormState = {

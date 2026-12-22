@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { getEnv } from '#lib/server/cf-env.ts';
 import { getDb, type Db } from '#lib/server/db/index.ts';
 import type { profiles } from '#lib/server/db/schema.ts';
-import { LedgerError } from '#lib/server/domain/ledger.ts';
+import { LedgerError } from '#lib/server/services/ledger.ts';
 import { TransitionError } from '#lib/domain/state-machine.ts';
 import { ServiceError, type Actor } from '#lib/server/services/types.ts';
 

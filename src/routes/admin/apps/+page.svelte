@@ -1,5 +1,5 @@
 <script lang="ts">
-	import AppShell from '#lib/components/AppShell.svelte';
+	import AppShell from '#lib/features/shell/AppShell.svelte';
 	import { APP_GROUPS } from '#lib/apps.ts';
 	import { resolve } from '$app/paths';
 	import { Input } from '#lib/components/ui/input/index.js';

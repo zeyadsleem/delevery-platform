@@ -11,8 +11,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
-	import AppShell from '#lib/components/AppShell.svelte';
-	import StatusPill from '#lib/components/StatusPill.svelte';
+	import AppShell from '#lib/features/shell/AppShell.svelte';
+	import StatusPill from '#lib/features/console/StatusPill.svelte';
 	import { formatDateTime, formatMoney } from '#lib/format.ts';
 
 	let { data }: PageProps = $props();

@@ -27,15 +27,15 @@
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import AppShell from '#lib/components/AppShell.svelte';
+	import AppShell from '#lib/features/shell/AppShell.svelte';
 	import {
 		allowedTransitions,
 		statusLabel,
 		type ShipmentStatus
 	} from '#lib/domain/state-machine.ts';
 	import { formatNumber } from '#lib/format.ts';
-	import ShipmentDetail from '#lib/components/console/ShipmentDetail.svelte';
-	import type { ShipmentDetailData } from '#lib/components/console/shipment-detail-payload.ts';
+	import ShipmentDetail from '#lib/features/console/ShipmentDetail.svelte';
+	import type { ShipmentDetailData } from '#lib/features/console/shipment-detail-payload.ts';
 	import { countTo } from '#lib/motion.ts';
 
 	let { data }: PageProps = $props();

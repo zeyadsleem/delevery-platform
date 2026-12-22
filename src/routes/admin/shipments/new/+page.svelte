@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
-	import AppShell from '#lib/components/AppShell.svelte';
+	import AppShell from '#lib/features/shell/AppShell.svelte';
 	import { formatMoney } from '#lib/format.ts';
 
 	type Verdict = {
