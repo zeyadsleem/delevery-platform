@@ -79,10 +79,11 @@
 			// Same device queue the courier screen writes: actions saved offline are
 			// replayed here too, so reopening the installed app while back online
 			// does not strand them. They are only recorded once the server accepts.
-			var KEY = 'alnour-courier-queue-v1';
+			var KEY = 'wasl-courier-queue-v1';
+			var LEGACY_KEY = 'alnour-courier-queue-v1';
 			function read() {
 				try {
-					return JSON.parse(localStorage.getItem(KEY) || '[]');
+					return JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY) || '[]');
 				} catch (e) {
 					return [];
 				}

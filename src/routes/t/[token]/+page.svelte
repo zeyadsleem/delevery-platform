@@ -453,7 +453,7 @@
 		width: 9px;
 		height: 9px;
 		margin-top: 4px;
-		background: var(--accent);
+		background: var(--brand-accent);
 	}
 	.ptk-tl .ptk-end .ptk-tl-dot {
 		background: var(--st-ok);

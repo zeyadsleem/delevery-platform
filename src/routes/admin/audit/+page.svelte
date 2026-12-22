@@ -80,10 +80,11 @@
 				<h2>سجل العمليات</h2>
 			</div>
 			<div class="act">
-				<form method="GET" class="search" style="min-width:220px">
+				<form method="GET" class="relative" style="min-width:220px">
 					<svg
-						width="14"
-						height="14"
+						class="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+						width="16"
+						height="16"
 						viewBox="0 0 16 16"
 						fill="none"
 						stroke="currentColor"
@@ -95,7 +96,13 @@
 						<path d="M7.2 2.6a4.6 4.6 0 100 9.2 4.6 4.6 0 000-9.2zM10.7 10.7l2.8 2.8" />
 					</svg>
 					{#if category !== 'all'}<input type="hidden" name="category" value={category} />{/if}
-					<Input name="q" bind:value={q} placeholder="ابحث باسم أو كود" aria-label="بحث" />
+					<Input
+						name="q"
+						bind:value={q}
+						placeholder="صفِّ باسم أو كود"
+						aria-label="تصفية السجل"
+						class="ps-10"
+					/>
 				</form>
 				<Button type="button" onclick={() => (filtersOpen = !filtersOpen)} variant="outline">
 					<svg

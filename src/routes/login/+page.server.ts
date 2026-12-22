@@ -159,7 +159,7 @@ async function signInWithBetterAuth(
 	if (!result || !('user' in result) || !result.user) throw new Error('sign-in failed');
 }
 
-export const load: PageServerLoad = async ({ cookies }) => {
+export const load: PageServerLoad = async ({ cookies, url }) => {
 	const db = getDb(getEnv().DB);
 	// The code step lives in the database behind the challenge cookie, not in client state,
 	// so it survives a plain POST, a reload and a navigation back to this page.
@@ -185,14 +185,14 @@ export const load: PageServerLoad = async ({ cookies }) => {
 			};
 		}
 	}
-	return { challenge };
+	return { challenge, next: safeNext(url.searchParams.get('next')) ?? '' };
 };
 
 export const actions: Actions = {
 	// One-click demo: only in the seeded demo deployment, never a real one.
 	demo: async ({ request, cookies }) => {
 		if (!devOtpVisible()) return fail(403, { step: 'credentials' as const, error: 'الدخول التجريبي غير متاح.' });
-		const email = 'dispatcher@alnour.iq';
+		const email = 'dispatcher@wasl.delivery';
 		const db = getDb(getEnv().DB);
 		const [found] = await db.select().from(user).where(eq(user.email, email)).limit(1);
 		if (!found) return fail(503, { step: 'credentials' as const, error: 'بيانات التجربة غير جاهزة بعد.' });
@@ -206,7 +206,7 @@ export const actions: Actions = {
 		redirect(303, '/admin');
 	},
 
-	credentials: async ({ request, cookies, getClientAddress }) => {
+	credentials: async ({ request, cookies, getClientAddress, url }) => {
 		const form = await request.formData();
 		const email = cleanEmail(form.get('email'));
 		const password = formString(form.get('password'));
@@ -298,6 +298,9 @@ export const actions: Actions = {
 			path: '/login',
 			httpOnly: true,
 			sameSite: 'lax',
+			// explicit, not SvelteKit's default: Secure on https deployments,
+			// still settable on plain-http local dev
+			secure: url.protocol === 'https:',
 			maxAge: 600
 		});
 

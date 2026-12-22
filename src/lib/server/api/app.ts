@@ -17,6 +17,7 @@ import { createShipment, getShipmentDetail, transitionShipment } from '../servic
 import { getPublicTracking } from '../services/tracking';
 import { ServiceError, type Actor } from '../services/types';
 import { listWebhookDeliveries } from '../services/webhooks';
+import { clientIp, createFixedWindowLimiter } from './rate-limit';
 
 type ApiVariables = {
 	key: ApiKeyRow;
@@ -147,6 +148,9 @@ function shipmentResponse(detail: NonNullable<Awaited<ReturnType<typeof getShipm
 	};
 }
 
+const publicLimiter = createFixedWindowLimiter({ limit: 60, windowMs: 60_000 });
+const apiLimiter = createFixedWindowLimiter({ limit: 240, windowMs: 60_000 });
+
 export function createApiApp(db: Db): Hono<ApiEnv> {
 	const app = new Hono<ApiEnv>();
 
@@ -177,6 +181,22 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 	app.notFound((c) =>
 		c.json(errorBody('not_found', 'المسار المطلوب غير موجود في الواجهة البرمجية'), 404)
 	);
+
+	// Rate limiting (per isolate, see rate-limit.ts): public tracking is the
+	// enumeration surface, so it gets the tight bucket; everything else under
+	// /v1 — including failed API-key attempts, counted before auth — shares a
+	// generous per-IP bucket.
+	app.use('/v1/*', async (c, next) => {
+		const isPublic = c.req.path.startsWith('/v1/public/');
+		const result = (isPublic ? publicLimiter : apiLimiter).hit(clientIp(c.req.raw.headers));
+		c.header('RateLimit-Limit', String(result.limit));
+		c.header('RateLimit-Remaining', String(result.remaining));
+		if (!result.allowed) {
+			c.header('Retry-After', String(result.retryAfterSec));
+			return c.json(errorBody('rate_limited', 'طلبات كثيرة جدا، حاول مرة أخرى بعد قليل'), 429);
+		}
+		await next();
+	});
 
 	app.get('/v1/health', (c) =>
 		c.json({ ok: true, service: 'wasl-delivery', time: new Date().toISOString() })

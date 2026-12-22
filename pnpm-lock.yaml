@@ -37,6 +37,12 @@ importers:
       '@tanstack/svelte-virtual':
         specifier: 3.14.4
         version: 3.14.4(svelte@5.61.1(@typescript-eslint/types@8.76.0))
+      '@ui-sdk/core':
+        specifier: 0.1.0-beta.26
+        version: 0.1.0-beta.26
+      '@ui-sdk/svelte':
+        specifier: 0.1.0-beta.26
+        version: 0.1.0-beta.26(@ui-sdk/core@0.1.0-beta.26)(svelte@5.61.1(@typescript-eslint/types@8.76.0))
       better-auth:
         specifier: ^1.7.31
         version: 1.7.31(@sveltejs/kit@3.5.3(@sveltejs/vite-plugin-svelte@7.3.3(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.61.1(@typescript-eslint/types@8.76.0)))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1))(svelte@5.61.1(@typescript-eslint/types@8.76.0))(typescript@6.0.3))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261208.1)(kysely@0.29.9))(svelte@5.61.1(@typescript-eslint/types@8.76.0))(vitest@5.1.2(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2(vitest@5.1.2))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)))
@@ -2101,6 +2107,15 @@ packages:
   '@typescript-eslint/types@8.76.0':
     resolution: {integrity: sha512-24hyaXm6fNuSu0vsfyRuhVRqh0EVlKEu0cSswcC2+j/1TwZgEkiP7ubE+u9D4NRO0HyUpdC/I6K+BrFfG4VU+g==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@ui-sdk/core@0.1.0-beta.26':
+    resolution: {integrity: sha512-VP0AQxU2PBtFuVSXFUew4p80KVy0HuQY9rDKTgqO6C3ipRDeVSEsG7gX/nT3pJmm0Lb0ecXF6aJnURHsvcUuqw==}
+
+  '@ui-sdk/svelte@0.1.0-beta.26':
+    resolution: {integrity: sha512-a216c1X1iTCNA6OM+AZVXrlhFBUTsJ8yqxzN4YfnWYABPhBMcbuJ5JS0bIBjcKvJOD4/wUV114lUD+U3K0mc2A==}
+    peerDependencies:
+      '@ui-sdk/core': ^0.1.0-beta.26
+      svelte: '>=5.33'
 
   '@unplugin-pwa/core@0.0.10':
     resolution: {integrity: sha512-+bqxosog5ipFHoOV6MDlFxRaBEGruOHsNWkd5d+q9GK136drkftn/N5/Xey1SVey+YfLn/EU3ejjBf30nb0yjA==}
@@ -5343,6 +5358,13 @@ snapshots:
 
   '@typescript-eslint/types@8.76.0':
     optional: true
+
+  '@ui-sdk/core@0.1.0-beta.26': {}
+
+  '@ui-sdk/svelte@0.1.0-beta.26(@ui-sdk/core@0.1.0-beta.26)(svelte@5.61.1(@typescript-eslint/types@8.76.0))':
+    dependencies:
+      '@ui-sdk/core': 0.1.0-beta.26
+      svelte: 5.61.1(@typescript-eslint/types@8.76.0)
 
   '@unplugin-pwa/core@0.0.10(@vite-pwa/assets-generator@2.0.0(@types/node@26.6.12))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1))(magicast@0.5.5)(rolldown@1.2.16)(typescript@6.0.3)':
     dependencies:

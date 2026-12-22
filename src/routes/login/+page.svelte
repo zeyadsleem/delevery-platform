@@ -5,7 +5,6 @@
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { applyAction, type ActionResult, type SubmitFunction } from '$app/forms';
-	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -16,7 +15,7 @@
 	let email = $state(challenge?.email ?? '');
 	let password = $state('');
 	let showPassword = $state(false);
-	let next = $state(untrack(() => page.url.searchParams.get('next') ?? ''));
+	let next = $state(untrack(() => data.next ?? ''));
 	let digits = $state(['', '', '', '', '', '']);
 	let devCode = $state(challenge?.code ?? '');
 	let expiresAt = $state(challenge?.expiresAt ?? 0);
@@ -207,7 +206,7 @@
 					<input type="hidden" name="next" value={next} />
 					<div class="field">
 						<Label for="login-email" class="mb-1.5">البريد الإلكتروني</Label>
-						<div class="input focus">
+						<div class="relative">
 							<Input
 								id="login-email"
 								name="email"
@@ -216,11 +215,13 @@
 								autocomplete="username"
 								required
 								placeholder="name@wasl.delivery"
+								class="pl-10"
 								bind:value={email}
 							/>
 							<svg
-								width="14"
-								height="14"
+								class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground"
+								width="16"
+								height="16"
 								viewBox="0 0 16 16"
 								fill="none"
 								stroke="currentColor"
@@ -235,26 +236,27 @@
 					</div>
 					<div class="field">
 						<Label for="login-password" class="mb-1.5">كلمة المرور</Label>
-						<div class="input">
+						<div class="relative">
 							<Input
 								id="login-password"
 								name="password"
 								type={showPassword ? 'text' : 'password'}
-								dir="ltr"
 								autocomplete="current-password"
 								required
 								placeholder="••••••••••"
+								class="pe-11"
 								bind:value={password}
 							/>
 							<button
 								type="button"
-								class="linkbtn trail"
-								aria-label="إظهار كلمة المرور"
+								class="absolute end-0 top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
+								aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+								aria-pressed={showPassword}
 								onclick={() => (showPassword = !showPassword)}
 							>
 								<svg
-									width="14"
-									height="14"
+									width="16"
+									height="16"
 									viewBox="0 0 16 16"
 									fill="none"
 									stroke="currentColor"

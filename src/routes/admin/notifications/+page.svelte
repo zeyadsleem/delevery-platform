@@ -358,7 +358,7 @@
 		color: var(--tx-3);
 	}
 	.nb-tabs a.on .nb-count {
-		color: var(--accent);
+		color: var(--brand-accent);
 	}
 
 	.nb-note {
@@ -376,7 +376,7 @@
 		padding: 8px 12px;
 		font-size: var(--fs-body);
 		border: 1px solid var(--line-2);
-		border-inline-start: 3px solid var(--accent);
+		border-inline-start: 3px solid var(--brand-accent);
 		background: var(--bg-2);
 	}
 	.nb-bad {
@@ -483,7 +483,7 @@
 		display: inline-block;
 		width: 5px;
 		height: 5px;
-		background: var(--accent);
+		background: var(--brand-accent);
 	}
 	.nb-tbl tr.unread td {
 		color: var(--tx-1);
@@ -634,8 +634,8 @@
 	.nb-btn.pri {
 		width: 100%;
 		padding: 8px 11px;
-		color: var(--accent);
-		border-color: var(--accent);
+		color: var(--brand-accent);
+		border-color: var(--brand-accent);
 	}
 	.nb-btn.pri:hover {
 		background: var(--accent-bg);

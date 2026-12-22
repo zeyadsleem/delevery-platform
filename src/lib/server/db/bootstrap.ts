@@ -51,6 +51,36 @@ function idempotent(sqlText: string): string {
 }
 
 export async function ensureSchema(d1: D1Database): Promise<void> {
+	// Fast path (2026-12-22, navigation latency): a cold isolate used to replay
+	// the whole DDL batch + 5 sequential pragmas before answering anything,
+	// adding ~0.5-1.5s to the first navigation. One probe query now proves the
+	// schema is already whole — version row present, every DDL table exists,
+	// and every guarded-ALTER column is there — and only then skips the replay.
+	// Anything missing falls through to the full idempotent block below, so a
+	// database whose version matches while its tables do not is still repaired.
+	try {
+		const expectedTables = DDL_STATEMENTS.filter((st) => st.startsWith('CREATE TABLE')).length;
+		const probe = await d1
+			.prepare(
+				`SELECT
+					(SELECT value FROM __meta WHERE key = 'schema_version') AS version,
+					(SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%') AS tables,
+					(SELECT count(*) FROM pragma_table_info('webhook_outbox') WHERE name = 'claim_token')
+					+ (SELECT count(*) FROM pragma_table_info('notifications') WHERE name = 'read_at')
+					+ (SELECT count(*) FROM pragma_table_info('journal_entries') WHERE name = 'reverses_entry_id')
+					+ (SELECT count(*) FROM pragma_table_info('shipments') WHERE name IN ('address_override', 'address_override_by')) AS alter_cols`
+			)
+			.first<{ version: string | null; tables: number; alter_cols: number }>();
+		if (
+			probe?.version === SCHEMA_VERSION &&
+			Number(probe.tables) >= expectedTables &&
+			Number(probe.alter_cols) >= ALTER_STATEMENTS.length
+		) {
+			return;
+		}
+	} catch {
+		/* __meta missing on a fresh database: fall through to full bootstrap */
+	}
 	await d1
 		.prepare('CREATE TABLE IF NOT EXISTS __meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
 		.run();
@@ -74,8 +104,13 @@ export async function ensureSchema(d1: D1Database): Promise<void> {
 	// pragma for its own column, then run. Safe on every boot, cannot be skipped by a database whose
 	// stored version happens to match, and cannot run twice. Nothing here swallows an error: after a
 	// pragma check a duplicate column is a real fault and should be loud.
-	for (const alter of ALTER_STATEMENTS) {
-		const cols = await d1.prepare(`PRAGMA table_info('${alter.table}')`).all<{ name: string }>();
+	const pragmaResults = await Promise.all(
+		ALTER_STATEMENTS.map((alter) =>
+			d1.prepare(`PRAGMA table_info('${alter.table}')`).all<{ name: string }>()
+		)
+	);
+	for (const [i, alter] of ALTER_STATEMENTS.entries()) {
+		const cols = pragmaResults[i];
 		if ((cols.results ?? []).some((c) => c.name === alter.column)) continue;
 		await d1.prepare(alter.sql).run();
 	}
@@ -115,6 +150,42 @@ export async function bootstrapDatabase(
 ): Promise<void> {
 	await ensureSchema(d1);
 	if (!options.seedDemoData) return;
+	// Fast path: one probe instead of rebrand batch + area-streets + count on
+	// every cold isolate. Only when something is actually missing do we run
+	// the writes below.
+	try {
+		const probe = await d1
+			.prepare(
+				`SELECT (SELECT count(*) FROM shipments) AS shipments,
+					(SELECT count(*) FROM area_streets) AS streets,
+					(SELECT count(*) FROM \`user\` WHERE email LIKE '%@alnour.iq') AS old_emails`
+			)
+			.first<{ shipments: number; streets: number; old_emails: number }>();
+		if (
+			probe &&
+			Number(probe.shipments) > 0 &&
+			Number(probe.streets) > 0 &&
+			Number(probe.old_emails) === 0
+		) {
+			return;
+		}
+	} catch {
+		/* fall through to the full path */
+	}
+	// Wasl rebrand: demo accounts seeded under the old النور domain move to
+	// wasl.delivery. Idempotent — after the first boot nothing matches.
+	await d1.batch([
+		d1.prepare(
+			"UPDATE `user` SET email = replace(email, '@alnour.iq', '@wasl.delivery') WHERE email LIKE '%@alnour.iq'"
+		),
+		d1.prepare(
+			"UPDATE audit_events SET actor_name = replace(actor_name, '@alnour.iq', '@wasl.delivery') WHERE actor_name LIKE '%@alnour.iq'"
+		),
+		d1.prepare(
+			"UPDATE shipment_events SET actor_name = replace(actor_name, '@alnour.iq', '@wasl.delivery') WHERE actor_name LIKE '%@alnour.iq'"
+		),
+		d1.prepare("DELETE FROM login_guards WHERE email LIKE '%@alnour.iq'")
+	]);
 	const db = getDb(d1);
 	// A database seeded before area_streets existed has shipments, so the demo seed below
 	// never runs again; backfill the street lists here or the address↔area check would

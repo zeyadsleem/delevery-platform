@@ -22,8 +22,8 @@
 	} from '@tanstack/svelte-table';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
-	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import type { ShipmentStatus } from '#lib/status.ts';
 	import { formatNumber, formatTime, formatWindow } from '#lib/format.ts';
@@ -323,7 +323,7 @@
 				>
 					<Select.Trigger class="b-select" aria-label="الفرع">
 						<span>{branchLabel}</span>
-						<ChevronDownIcon size={12} aria-hidden="true" />
+						<ChevronDownIcon size={16} aria-hidden="true" />
 					</Select.Trigger>
 					<Select.Portal>
 						<Select.Content class="b-menu" sideOffset={2}>
@@ -400,9 +400,18 @@
 					</ToggleGroup.Root>
 
 					<label class="b-search">
-						<SearchIcon size={12} aria-hidden="true" />
-						<span class="b-sr">بحث في شحنات الفرع</span>
-						<Input bind:value={q} placeholder="رقم، تاجر، منطقة، خطوة…" autocomplete="off" />
+						<SearchIcon
+							size={16}
+							aria-hidden="true"
+							class="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2"
+						/>
+						<span class="b-sr">تصفية شحنات الفرع</span>
+						<Input
+							bind:value={q}
+							placeholder="رقم، تاجر، منطقة، خطوة…"
+							autocomplete="off"
+							class="ps-10"
+						/>
 					</label>
 					<div class="b-count">عرض <b>{shown.length}</b> من {rows.length}</div>
 				</div>
@@ -642,7 +651,7 @@
 							<span>
 								{handoverItems.find((c) => c.value === handoverCourierId)?.label ?? 'اختر'}
 							</span>
-							<ChevronDownIcon size={12} aria-hidden="true" />
+							<ChevronDownIcon size={16} aria-hidden="true" />
 						</Select.Trigger>
 						<Select.Portal>
 							<Select.Content class="b-menu" sideOffset={2}>
@@ -705,7 +714,7 @@
 							<span>
 								{merchantItems.find((m) => m.value === pickupMerchantId)?.label ?? 'اختر'}
 							</span>
-							<ChevronDownIcon size={12} aria-hidden="true" />
+							<ChevronDownIcon size={16} aria-hidden="true" />
 						</Select.Trigger>
 						<Select.Portal>
 							<Select.Content class="b-menu" sideOffset={2}>
@@ -847,7 +856,7 @@
 		text-align: end;
 	}
 	.b-kpi.alert .b-v {
-		color: var(--accent);
+		color: var(--brand-accent);
 	}
 
 	.b-cols {
@@ -915,7 +924,7 @@
 		background: var(--bg-3);
 	}
 	:global(.b-chip.b-warn) {
-		color: var(--accent);
+		color: var(--brand-accent);
 	}
 	:global(.b-chip .b-c) {
 		font-family: var(--f-mono);
@@ -928,23 +937,26 @@
 		align-items: center;
 		gap: 8px;
 		font: inherit;
-		font-size: 13px;
-		height: 26px;
-		padding: 0 8px;
-		background: var(--zebra);
-		border: 1px solid var(--line-2);
-		color: var(--tx-2);
+		font-size: 15px;
+		height: var(--field-h);
+		padding-inline: var(--field-pad);
+		border-radius: var(--field-radius);
+		background: var(--card);
+		border: 1px solid var(--input);
+		color: var(--tx-1);
 		cursor: pointer;
 	}
 	:global(.b-select:hover) {
 		border-color: var(--line-3);
 	}
+	:global(.b-select:focus-visible) {
+		border-color: var(--ring);
+		box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+		outline: none;
+	}
 	:global(.b-select-full) {
 		width: 100%;
 		justify-content: space-between;
-		height: 30px;
-		font-size: 13px;
-		background: var(--bg);
 	}
 	:global(.b-menu) {
 		z-index: 90;
@@ -973,29 +985,12 @@
 		color: var(--state-disabled);
 		cursor: not-allowed;
 	}
+	/* layout only: the Input owns the border/radius/ring, icon sits inside */
 	:global(.b-search) {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		height: 26px;
-		padding: 0 8px;
-		border: 1px solid var(--line-2);
-		background: var(--bg);
+		position: relative;
+		display: block;
 		color: var(--tx-3);
 		min-width: 240px;
-	}
-	:global(.b-search:focus-within) {
-		border-color: var(--line-3);
-	}
-	:global(.b-search input) {
-		flex: 1;
-		min-width: 0;
-		background: none;
-		border: 0;
-		outline: none;
-		font: inherit;
-		font-size: 13px;
-		color: var(--tx-1);
 	}
 	:global(.b-sr) {
 		position: absolute;
@@ -1032,8 +1027,8 @@
 		cursor: not-allowed;
 	}
 	:global(.b-btn.b-a) {
-		color: var(--accent);
-		border-color: var(--accent);
+		color: var(--brand-accent);
+		border-color: var(--brand-accent);
 	}
 	:global(.b-btn.b-sm) {
 		font-size: 13px;
@@ -1146,7 +1141,7 @@
 		color: var(--tx-2);
 	}
 	.b-age.hot {
-		color: var(--accent);
+		color: var(--brand-accent);
 	}
 	.b-act {
 		text-align: end;
@@ -1318,7 +1313,7 @@
 		color: var(--tx-1);
 	}
 	.b-kv-sum dd {
-		color: var(--accent);
+		color: var(--brand-accent);
 	}
 	.b-note {
 		margin: 0;
@@ -1432,7 +1427,7 @@
 		outline: none;
 	}
 	:global(.b-in:focus) {
-		border-color: var(--accent);
+		border-color: var(--brand-accent);
 	}
 
 	@media (max-width: 1180px) {

@@ -116,8 +116,8 @@
 		border-color: var(--line-3);
 	}
 	.w-a {
-		color: var(--accent);
-		border-color: var(--accent);
+		color: var(--brand-accent);
+		border-color: var(--brand-accent);
 	}
 	.w-sheet {
 		max-width: 720px;

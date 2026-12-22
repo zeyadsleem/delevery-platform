@@ -159,7 +159,7 @@
 	}
 	.m-tabs a[aria-current='page'] {
 		color: var(--tx-1);
-		border-bottom-color: var(--accent);
+		border-bottom-color: var(--brand-accent);
 		background: var(--bg-3);
 	}
 	.m-right {

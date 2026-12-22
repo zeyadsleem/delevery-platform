@@ -167,7 +167,7 @@
 	}
 	:global(.k-pit[data-selected]) {
 		background: var(--bg-3);
-		box-shadow: inset -2px 0 0 var(--accent);
+		box-shadow: inset -2px 0 0 var(--brand-accent);
 	}
 	.k-pfoot {
 		display: flex;

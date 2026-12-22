@@ -48,7 +48,7 @@ pnpm dev --port 5173 --bypass-lock
 
 `.env.example` يحمل بالفعل `SEED_DEMO_DATA="true"` و`WEBHOOK_DISPATCH_TOKEN="dev-dispatch-token"`. في التطوير، غياب الرمز يسقط إلى القيمة نفسها كي يعمل العرض من أول تشغيل؛ وفي بناء منشور لا يوجد سقوط، والمسار يرفض بـ503 بدل أن يرسل بلا مصادقة.
 
-**الحسابات التجريبية:** `dispatcher@alnour.iq`، `ahmed@alnour.iq` (مندوب)، `rahma@alnour.iq` (تاجر) — كلمة المرور `Alnour2026!`، ورمز الدخول يظهر على الشاشة في التطوير.
+**الحسابات التجريبية:** `dispatcher@wasl.delivery`، `ahmed@wasl.delivery` (مندوب)، `rahma@wasl.delivery` (تاجر) — كلمة المرور `Alnour2026!`، ورمز الدخول يظهر على الشاشة في التطوير.
 
 **نقاط الويبهوك:** البذرة تضع نقطتي اختبار محليتين، نجاح وفشل، على `ORIGIN` نفسه (`/api/webhooks/echo/ok` و`/echo/fail`)، وتتحقق من التوقيع قبل أن تجيب. تشغيل المرسل:
 

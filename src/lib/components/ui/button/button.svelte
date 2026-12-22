@@ -3,8 +3,9 @@
 	import { cn, type WithElementRef } from '#lib/utils.js';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
+	// وصل tokens: every control is 44px tall, 12px radius, 15px text, 18px icons.
 	export const buttonVariants = tv({
-		base: "group/button inline-flex shrink-0 items-center justify-center rounded-xl border border-transparent bg-clip-padding text-[15px] font-semibold whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]",
+		base: "group/button inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-transparent bg-clip-padding text-[15px] font-semibold whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]",
 		variants: {
 			variant: {
 				default: 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90',
@@ -19,16 +20,13 @@
 				link: 'text-primary underline-offset-4 hover:underline'
 			},
 			size: {
-				default:
-					'h-10 gap-2 px-4 text-[15px] has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3',
-				xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-				sm: "h-9 gap-1.5 rounded-[min(var(--radius-md),12px)] px-3 text-sm in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-				lg: 'h-11 gap-2 px-5 text-base has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3',
-				icon: 'size-10',
-				'icon-xs':
-					"size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-				'icon-sm':
-					'size-9 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg',
+				default: 'h-11 px-4 has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3',
+				xs: 'h-11 px-2.5 has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2',
+				sm: 'h-11 px-3 has-data-[icon=inline-end]:pe-2.5 has-data-[icon=inline-start]:ps-2.5',
+				lg: 'h-11 px-5 has-data-[icon=inline-end]:pe-4 has-data-[icon=inline-start]:ps-4',
+				icon: 'size-11',
+				'icon-xs': 'size-11',
+				'icon-sm': 'size-11',
 				'icon-lg': 'size-11'
 			}
 		},
@@ -45,10 +43,13 @@
 		WithElementRef<HTMLAnchorAttributes> & {
 			variant?: ButtonVariant;
 			size?: ButtonSize;
+			pendingAnnouncement?: string;
 		};
 </script>
 
 <script lang="ts">
+	import { Button as UiButton } from '@ui-sdk/svelte/button';
+
 	let {
 		class: className,
 		variant = 'default',
@@ -57,35 +58,62 @@
 		href = undefined,
 		type = 'button',
 		disabled,
+		onclick,
+		pendingAnnouncement = 'جارٍ التنفيذ…',
+		'data-slot': dataSlot = 'button',
 		children,
 		...restProps
 	}: ButtonProps = $props();
+
+	const classes = $derived(cn(buttonVariants({ variant, size }), className));
+	const handleClick = $derived(
+		onclick
+			? (event: MouseEvent) =>
+					onclick(
+						event as MouseEvent & {
+							currentTarget: EventTarget & HTMLButtonElement & HTMLAnchorElement;
+						}
+					)
+			: undefined
+	);
 </script>
 
 {#if href}
-	<a
-		bind:this={ref}
-		data-slot="button"
-		data-variant={variant}
-		class={cn(buttonVariants({ variant, size }), className)}
-		href={disabled ? undefined : href}
-		aria-disabled={disabled}
-		role={disabled ? 'link' : undefined}
-		tabindex={disabled ? -1 : undefined}
+	<UiButton
+		class={classes}
+		disabled={disabled ?? undefined}
+		{pendingAnnouncement}
+		onclick={handleClick}
 		{...restProps}
 	>
-		{@render children?.()}
-	</a>
+		{#snippet render({ props: { type: _type, ...props } })}
+			<a
+				{...props}
+				bind:this={ref}
+				data-slot={dataSlot}
+				data-variant={variant}
+				href={disabled ? undefined : href}
+				aria-disabled={disabled || undefined}
+				role={disabled ? 'link' : undefined}
+				tabindex={disabled ? -1 : undefined}
+			>
+				{@render children?.()}
+			</a>
+		{/snippet}
+	</UiButton>
 {:else}
-	<button
-		bind:this={ref}
-		data-slot="button"
-		data-variant={variant}
-		class={cn(buttonVariants({ variant, size }), className)}
-		{type}
-		{disabled}
+	<UiButton
+		type={type ?? 'button'}
+		class={classes}
+		disabled={disabled ?? undefined}
+		{pendingAnnouncement}
+		onclick={handleClick}
 		{...restProps}
 	>
-		{@render children?.()}
-	</button>
+		{#snippet render({ props })}
+			<button {...props} bind:this={ref} data-slot={dataSlot} data-variant={variant}>
+				{@render children?.()}
+			</button>
+		{/snippet}
+	</UiButton>
 {/if}

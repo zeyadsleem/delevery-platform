@@ -1,7 +1,7 @@
 import { expect, request, test, type Page } from '@playwright/test';
 import { createShipmentForTest, login, openLocalDb } from './helpers.ts';
 
-const AHMED = { email: 'ahmed@alnour.iq', password: 'Alnour2026!' };
+const AHMED = { email: 'ahmed@wasl.delivery', password: 'Alnour2026!' };
 
 // the courier signs in as himself, not with the suite's dispatcher session
 test.use({ storageState: { cookies: [], origins: [] } });

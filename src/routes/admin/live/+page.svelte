@@ -838,7 +838,7 @@
 		background: var(--st-move);
 	}
 	.m-pin.sel {
-		outline: 1px solid var(--accent);
+		outline: 1px solid var(--brand-accent);
 	}
 	.m-cluster {
 		font: inherit;
@@ -856,8 +856,8 @@
 		border: 1px dashed var(--tx-3);
 	}
 	.m-cluster.sel {
-		border-color: var(--accent);
-		color: var(--accent);
+		border-color: var(--brand-accent);
+		color: var(--brand-accent);
 	}
 	.m-cluster .m-cap {
 		font-family: var(--f-mono);
@@ -919,7 +919,7 @@
 		padding: 6px 9px;
 		background: none;
 		border: 0;
-		color: var(--accent);
+		color: var(--brand-accent);
 		cursor: pointer;
 		text-align: start;
 	}
@@ -954,7 +954,7 @@
 		cursor: not-allowed;
 	}
 	.m-late {
-		color: var(--accent);
+		color: var(--brand-accent);
 	}
 	.m-cap {
 		color: inherit;
@@ -1043,7 +1043,7 @@
 	}
 	.m-cr.on {
 		background: var(--bg-3);
-		box-shadow: inset -2px 0 0 var(--accent); /* inline-start edge in RTL */
+		box-shadow: inset -2px 0 0 var(--brand-accent); /* inline-start edge in RTL */
 	}
 	.m-cr-t {
 		display: flex;
@@ -1183,7 +1183,7 @@
 		background: var(--bg-3);
 	}
 	:global(.m-chip.m-warn) {
-		color: var(--accent);
+		color: var(--brand-accent);
 	}
 	:global(.m-chip .m-c) {
 		font-family: var(--f-mono);

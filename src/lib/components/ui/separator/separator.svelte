@@ -1,21 +1,35 @@
 <script lang="ts">
-	import { Separator as SeparatorPrimitive } from 'bits-ui';
-	import { cn } from '#lib/utils.js';
+	import { Separator as UiSeparator } from '@ui-sdk/svelte/separator';
+	import { cn, type WithElementRef } from '#lib/utils.js';
+	import type { HTMLAttributes } from 'svelte/elements';
+
+	type Props = WithElementRef<
+		HTMLAttributes<HTMLDivElement> & {
+			orientation?: 'horizontal' | 'vertical';
+			decorative?: boolean;
+		}
+	>;
 
 	let {
 		ref = $bindable(null),
 		class: className,
+		orientation = 'horizontal',
+		decorative,
 		'data-slot': dataSlot = 'separator',
 		...restProps
-	}: SeparatorPrimitive.RootProps = $props();
+	}: Props = $props();
 </script>
 
-<SeparatorPrimitive.Root
-	bind:ref
-	data-slot={dataSlot}
+<UiSeparator
+	{orientation}
+	{decorative}
 	class={cn(
-		'shrink-0 bg-border data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch',
+		'shrink-0 bg-border data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:w-px data-[orientation=vertical]:self-stretch',
 		className
 	)}
 	{...restProps}
-/>
+>
+	{#snippet render({ props })}
+		<div {...props} bind:this={ref} data-slot={dataSlot}></div>
+	{/snippet}
+</UiSeparator>

@@ -25,6 +25,19 @@ const STAFF_ROLES = new Set(['admin', 'dispatcher', 'branch']);
 const handleBetterAuth: Handle = async ({ event, resolve }) => {
 	if (building) return resolve(event);
 
+	// The better-auth HTTP API is not a public surface: nothing in the client
+	// calls /api/auth/* (sign-in happens server-side in the login action,
+	// sign-out in /logout). Left open, POST /api/auth/sign-in/email would mint
+	// a session from the password alone and skip the OTP challenge entirely,
+	// and /api/auth/sign-up/email would let anyone create accounts. 404 the
+	// whole subtree; auth.ts also disables those paths as a second lock.
+	if (event.url.pathname.startsWith('/api/auth')) {
+		return new Response(JSON.stringify({ error: 'not_found' }), {
+			status: 404,
+			headers: { 'content-type': 'application/json' }
+		});
+	}
+
 	// Demo seeding is opt-in: an empty database must not publish the demo accounts.
 	// Read via getEnv(): $app/env/private consts capture `undefined` in a
 	// deployed worker (the entry imports hooks before set_env(env) runs).
@@ -117,20 +130,23 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 };
 
 // Security headers on every response (pages, API, redirects via setHeaders).
-// CSP starts report-only: violations show in the browser console / reports
-// without breaking the PWA, MapLibre tiles or SvelteKit inline hydration.
-// Tighten to an enforcing Content-Security-Policy once a release cycle of
-// reports is clean. frame-ancestors 'none' is report-only too for now, but
-// X-Frame-Options below already enforces the same clickjacking rule.
-const CONTENT_SECURITY_POLICY_REPORT_ONLY = [
+// CSP is enforcing (2026-12-22): an audit found no cross-origin subresources
+// at all — fonts are local Fontsource, every fetch is same-origin (/api/pulse,
+// /v1/...), there are no map tiles/iframes/websockets in src — so connect-src
+// and img-src no longer need https:/wss:. 'unsafe-inline' stays for scripts
+// (SvelteKit hydration + the pre-paint theme script) and styles (inline style
+// attributes); dropping it needs SvelteKit nonce mode, a separate change.
+const CONTENT_SECURITY_POLICY = [
 	"default-src 'self'",
 	"script-src 'self' 'unsafe-inline'",
 	"style-src 'self' 'unsafe-inline'",
-	"img-src 'self' data: blob: https:",
+	"img-src 'self' data: blob:",
 	"font-src 'self' data:",
-	"connect-src 'self' https: wss:",
+	"connect-src 'self'",
 	"worker-src 'self' blob:",
 	"manifest-src 'self'",
+	"media-src 'self' blob:",
+	"frame-src 'none'",
 	"frame-ancestors 'none'",
 	"base-uri 'self'",
 	"form-action 'self'",
@@ -146,7 +162,12 @@ const SECURITY_HEADERS: Record<string, string> = {
 	// else stays off.
 	'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=(), payment=()',
 	'Cross-Origin-Opener-Policy': 'same-origin',
-	'Content-Security-Policy-Report-Only': CONTENT_SECURITY_POLICY_REPORT_ONLY
+	// credentialless (not require-corp): no cross-origin subresources exist to
+	// break, and any future no-cors embed still loads without credentials.
+	'Cross-Origin-Embedder-Policy': 'credentialless',
+	'Cross-Origin-Resource-Policy': 'same-origin',
+	'X-Permitted-Cross-Domain-Policies': 'none',
+	'Content-Security-Policy': CONTENT_SECURITY_POLICY
 };
 
 const handleSecurityHeaders: Handle = async ({ event, resolve }) => {

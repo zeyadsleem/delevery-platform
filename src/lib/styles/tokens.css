@@ -13,7 +13,7 @@
 	--tx-1: #122033;
 	--tx-2: #2c3e55;
 	--tx-3: #42566d;
-	--accent: #8a5a05;
+	--brand-accent: #8a5a05;
 	--accent-ink: #ffffff;
 	--accent-bg: #fdf0d3;
 	--primary-solid: #174a7c;
@@ -47,7 +47,7 @@
 	--tx-1: #f2f6fb;
 	--tx-2: #d3dfec;
 	--tx-3: #b3c4d8;
-	--accent: #f0b64a;
+	--brand-accent: #f0b64a;
 	--accent-ink: #231803;
 	--accent-bg: #3a2d10;
 	--primary-solid: #2f6fab;
@@ -119,8 +119,8 @@
 	--ink-500: var(--tx-2);
 	--ink-400: var(--tx-3);
 	--ink-300: var(--tx-3);
-	--brand: var(--accent);
-	--brand-2: var(--accent);
+	--brand: var(--brand-accent);
+	--brand-2: var(--brand-accent);
 	--brand-soft: var(--accent-bg);
 	--primary: var(--primary-solid);
 	--primary-2: var(--primary-solid-hover);
@@ -183,6 +183,9 @@
 	border-inline-start: 3px solid var(--st-ok);
 }
 
+/* WARNING: --accent here is shadcn's hover background (bg-sel), NOT the
+   brand colour. Brand text/borders must use --brand-accent; using
+   var(--accent) for text renders dark-blue on dark-blue in dark theme. */
 /* shadcn-svelte semantic tokens, mapped onto the Wasl theme above.
    Logical scale: body 15px, label 14px, control 40px, icon 18px,
    card padding 20px, table row 48px. */

@@ -23,10 +23,10 @@
 		type ColumnDef,
 		type SortingState
 	} from '@tanstack/svelte-table';
-	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import {
 		allowedTransitions,
@@ -327,7 +327,6 @@
 					<form method="POST" action="?/auto" use:enhance={onResult}>
 						<Button type="submit" disabled={busy} variant="default">وزع آليا</Button>
 					</form>
-					<Button href={resolve('/admin/search')} variant="outline">كل الشحنات</Button>
 				</div>
 			</div>
 
@@ -379,7 +378,7 @@
 				>
 					<Select.Trigger class="d-select" aria-label="الفرع">
 						<span>{branchItems.find((b) => b.value === (data.board.branchId ?? ''))?.label}</span>
-						<ChevronDownIcon size={12} aria-hidden="true" />
+						<ChevronDownIcon size={16} aria-hidden="true" />
 					</Select.Trigger>
 					<Select.Portal>
 						<Select.Content class="d-menu" sideOffset={2}>
@@ -393,9 +392,18 @@
 				</Select.Root>
 
 				<label class="d-search">
-					<SearchIcon size={12} aria-hidden="true" />
-					<span class="d-sr">بحث في الجدول</span>
-					<Input bind:value={q} placeholder="رقم، منطقة، تاجر، مندوب…" autocomplete="off" />
+					<SearchIcon
+						size={16}
+						aria-hidden="true"
+						class="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2"
+					/>
+					<span class="d-sr">تصفية الجدول</span>
+					<Input
+						bind:value={q}
+						placeholder="رقم، منطقة، تاجر، مندوب…"
+						autocomplete="off"
+						class="ps-10"
+					/>
 				</label>
 				<div class="d-count">عرض <b>{shown.length}</b> من {rows.length}</div>
 			</section>
@@ -605,7 +613,6 @@
 				<span>{data.board.branchName}</span>
 				<span class="d-keys">
 					<kbd>Esc</kbd> إغلاق
-					<kbd>Ctrl K</kbd> بحث
 				</span>
 			</div>
 		</div>
@@ -729,7 +736,7 @@
 		text-align: end;
 	}
 	.d-kpi.alert .d-v {
-		color: var(--accent);
+		color: var(--brand-accent);
 	}
 
 	/* who can take the next shipment, and what cash each courier is holding */
@@ -775,7 +782,7 @@
 	}
 	:global(.d-chip.warn),
 	:global(.d-chip.alert) {
-		color: var(--accent);
+		color: var(--brand-accent);
 	}
 	:global(.d-chip .d-c) {
 		font-family: var(--f-mono);
@@ -788,17 +795,22 @@
 		align-items: center;
 		gap: 8px;
 		font: inherit;
-		font-size: 13px;
-		min-height: 40px;
-		padding: 0 12px;
-		border-radius: 11px;
-		background: var(--bg-2);
-		border: 1px solid var(--line-2);
-		color: var(--tx-2);
+		font-size: 15px;
+		min-height: var(--field-h);
+		padding-inline: var(--field-pad);
+		border-radius: var(--field-radius);
+		background: var(--card);
+		border: 1px solid var(--input);
+		color: var(--tx-1);
 		cursor: pointer;
 	}
 	:global(.d-select:hover) {
 		border-color: var(--line-3);
+	}
+	:global(.d-select:focus-visible) {
+		border-color: var(--ring);
+		box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+		outline: none;
 	}
 	:global(.d-menu) {
 		z-index: 70;
@@ -822,7 +834,7 @@
 	:global(.d-mi[data-highlighted]) {
 		background: var(--bg-3);
 		color: var(--tx-1);
-		box-shadow: inset -2px 0 0 var(--accent);
+		box-shadow: inset -2px 0 0 var(--brand-accent);
 	}
 	:global(.d-mi[data-disabled]) {
 		color: var(--tx-3);
@@ -838,30 +850,12 @@
 		font-size: 13px;
 		color: var(--tx-3);
 	}
+	/* layout only: the Input owns the border/radius/ring, icon sits inside */
 	.d-search {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		min-height: 42px;
-		padding: 0 13px;
+		position: relative;
+		display: block;
 		min-width: 165px;
-		border-radius: 11px;
-		border: 1px solid var(--line-2);
-		background: var(--bg-2);
 		color: var(--tx-3);
-	}
-	.d-search:focus-within {
-		border-color: var(--accent);
-	}
-	.d-search input {
-		flex: 1;
-		min-width: 0;
-		background: none;
-		border: 0;
-		outline: none;
-		font: inherit;
-		font-size: 13px;
-		color: var(--tx-1);
 	}
 	.d-count {
 		margin-inline-start: auto;
@@ -1002,7 +996,7 @@
 		color: var(--tx-2);
 	}
 	.d-age.hot {
-		color: var(--accent);
+		color: var(--brand-accent);
 	}
 	.d-act {
 		overflow: visible;
@@ -1034,8 +1028,8 @@
 		white-space: nowrap;
 	}
 	.d-flag.alert {
-		color: var(--accent);
-		border-color: var(--accent);
+		color: var(--brand-accent);
+		border-color: var(--brand-accent);
 	}
 	@media (max-width: 1100px) {
 		.d-kpis {

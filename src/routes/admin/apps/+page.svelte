@@ -27,29 +27,36 @@
 			<Input
 				bind:value={query}
 				placeholder="ابحث عن تطبيق…"
-				class="h-11 rounded-xl bg-card ps-10 text-[15px]"
+				class="ps-10"
 				aria-label="ابحث عن تطبيق"
 			/>
 		</div>
 
 		{#each groups as g (g.label)}
-			<h2 class="mt-7 mb-2.5 text-[15px] font-bold text-muted-foreground">{g.label}</h2>
-			<div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-				{#each g.items as a (a.key)}
-					<a
-						href={resolve(a.href)}
-						class="group flex flex-col items-center gap-1 rounded-2xl border bg-card p-3.5 text-center shadow-sm transition hover:border-primary hover:shadow"
-					>
-						<span
-							class="mb-1 grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground"
+			<section class="mt-12 first:mt-8">
+				<h2
+					class="text-lg leading-relaxed font-extrabold text-foreground"
+					style="margin-bottom:16px"
+				>
+					{g.label}
+				</h2>
+				<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+					{#each g.items as a (a.key)}
+						<a
+							href={resolve(a.href)}
+							class="group flex flex-col items-center gap-1 rounded-2xl border bg-card p-3.5 text-center shadow-sm transition hover:border-primary hover:shadow"
 						>
-							<a.icon size={20} aria-hidden="true" />
-						</span>
-						<b class="text-[15px] leading-relaxed">{a.label}</b>
-						<small class="text-[13.5px] leading-relaxed text-muted-foreground">{a.desc}</small>
-					</a>
-				{/each}
-			</div>
+							<span
+								class="mb-1 grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground"
+							>
+								<a.icon size={20} aria-hidden="true" />
+							</span>
+							<b class="text-[15px] leading-relaxed">{a.label}</b>
+							<small class="text-[13.5px] leading-relaxed text-muted-foreground">{a.desc}</small>
+						</a>
+					{/each}
+				</div>
+			</section>
 		{:else}
 			<p class="mt-10 text-center text-muted-foreground">مفيش تطبيق بالاسم ده.</p>
 		{/each}

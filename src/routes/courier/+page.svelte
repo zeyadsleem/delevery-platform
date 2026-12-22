@@ -59,7 +59,8 @@
 		queuedAt: number;
 		error?: string;
 	};
-	const QUEUE_KEY = 'alnour-courier-queue-v1';
+	const QUEUE_KEY = 'wasl-courier-queue-v1';
+	const LEGACY_QUEUE_KEY = 'alnour-courier-queue-v1';
 	let queued = $state<QueuedAction[]>([]);
 	let replaying = $state(false);
 
@@ -72,7 +73,7 @@
 	}
 	function loadQueue() {
 		try {
-			const raw = localStorage.getItem(QUEUE_KEY);
+			const raw = localStorage.getItem(QUEUE_KEY) ?? localStorage.getItem(LEGACY_QUEUE_KEY);
 			queued = raw ? (JSON.parse(raw) as QueuedAction[]) : [];
 		} catch {
 			queued = [];

@@ -541,8 +541,8 @@
 		cursor: not-allowed;
 	}
 	:global(.s-btn.s-a) {
-		color: var(--accent);
-		border-color: var(--accent);
+		color: var(--brand-accent);
+		border-color: var(--brand-accent);
 	}
 	:global(.s-btn.s-f) {
 		color: var(--st-fail-tx);
@@ -646,7 +646,7 @@
 		z-index: 1;
 	}
 	.s-tl .now .d {
-		background: var(--accent);
+		background: var(--brand-accent);
 		width: 9px;
 		height: 9px;
 		margin-top: 4px;
@@ -726,10 +726,10 @@
 		margin: 0;
 	}
 	.s-note {
-		border: 1px solid var(--accent);
+		border: 1px solid var(--brand-accent);
 		padding: 8px 10px;
 		font-size: 13.5px;
-		color: var(--accent);
+		color: var(--brand-accent);
 		margin: 0 0 10px;
 	}
 	.s-actions {
@@ -744,19 +744,9 @@
 		display: flex;
 		gap: 6px;
 	}
-	.s-failrow input {
+	.s-failrow :global([data-slot='input']) {
 		flex: 1;
 		min-width: 0;
-		background: var(--zebra);
-		border: 1px solid var(--line-2);
-		color: var(--tx-1);
-		font: inherit;
-		font-size: 13px;
-		padding: 0 8px;
-	}
-	.s-failrow input:focus {
-		outline: none;
-		border-color: var(--accent);
 	}
 	.s-tok {
 		font-size: 13px;
@@ -821,8 +811,8 @@
 	/* مسار الشحنة: the state machine's own twelve stages, current one lit */
 	.s-esc {
 		font-size: var(--fs-meta);
-		color: var(--accent);
-		border: 1px solid var(--accent);
+		color: var(--brand-accent);
+		border: 1px solid var(--brand-accent);
 		padding: 0 6px;
 		white-space: nowrap;
 	}
@@ -878,8 +868,8 @@
 		border-color: var(--tx-2);
 	}
 	.s-stages li.now .sd {
-		background: var(--accent);
-		border-color: var(--accent);
+		background: var(--brand-accent);
+		border-color: var(--brand-accent);
 	}
 	.s-stages .sl {
 		display: block;

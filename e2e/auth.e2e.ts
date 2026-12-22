@@ -16,7 +16,7 @@ test('admin signs in through password and code, and reaches the console', async 
 
 test('a wrong password is refused and does not open a session', async ({ page }) => {
 	await page.goto('/login');
-	await page.fill('input[name="email"]', 'zeyad@alnour.iq');
+	await page.fill('input[name="email"]', 'zeyad@wasl.delivery');
 	await page.fill('input[name="password"]', 'not-the-password');
 	await page
 		.getByRole('button', { name: /دخول|تسجيل/ })

@@ -18,5 +18,7 @@ export default defineConfig({
 	],
 	testMatch: '**/*.e2e.{ts,js}',
 	workers: 1,
-	reporter: [['list']]
+	// GitHub reporter turns failures into check annotations (visible
+	// without downloading logs/artifacts); list keeps local output.
+	reporter: process.env.CI ? [['github'], ['list']] : [['list']]
 });

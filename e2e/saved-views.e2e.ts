@@ -18,10 +18,11 @@ test('a saved view applies its filter after the data has moved', async ({ page, 
 	await page.waitForLoadState('networkidle');
 	await expect(page.locator('tbody tr').filter({ hasNot: page.locator('td.s-empty') })).toHaveCount(0);
 
-	// 2. save it as a view
+	// 2. save it as a view (saved views live collapsed behind one toolbar control)
 	const name = `عرض ${token}`;
+	await page.locator('.s-saved-btn').click();
 	await page.getByLabel('اسم العرض المحفوظ').fill(name);
-	await page.getByRole('button', { name: 'حفظ', exact: true }).click();
+	await page.getByRole('button', { name: 'حفظ العرض', exact: true }).click();
 	const link = page.locator('.s-vlink', { hasText: name }).first();
 	await expect(link).toBeVisible({ timeout: 10000 });
 	const href = await link.getAttribute('href');

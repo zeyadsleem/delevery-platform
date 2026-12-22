@@ -17,8 +17,15 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 
-	type Props = { title: string; crumb?: string; active?: string; children: Snippet };
-	let { title, crumb = '', active = '', children }: Props = $props();
+	type Props = {
+		title: string;
+		crumb?: string;
+		active?: string;
+		/** Pages with their own integrated filter hide the header search trigger. */
+		hideSearch?: boolean;
+		children: Snippet;
+	};
+	let { title, crumb = '', active = '', hideSearch = false, children }: Props = $props();
 
 	type Shell = { name: string; counts: { notifications: number; dispatch: number } };
 	const shell = $derived((page.data as { shell?: Shell | null }).shell ?? null);
@@ -89,12 +96,15 @@
 	<header
 		class="flex min-h-[62px] shrink-0 items-center gap-2 border-b bg-card px-3 md:gap-3 md:px-5"
 	>
+		<!-- Desktop only: on mobile the bottom bar already carries التطبيقات,
+		     so a second copy in the header is duplicate navigation. -->
 		<Button
 			variant={active === 'apps' ? 'default' : 'ghost'}
 			size="icon"
 			href={resolve('/admin/apps')}
 			aria-label="التطبيقات"
 			title="التطبيقات"
+			class="hidden md:inline-flex"
 		>
 			<GridIcon aria-hidden="true" />
 		</Button>
@@ -115,17 +125,22 @@
 				</p>{/if}
 			<h1 class="truncate text-base font-bold sm:text-lg md:text-[20px]">{title}</h1>
 		</div>
-		<button
-			type="button"
-			onclick={() => (paletteOpen = true)}
-			class="ms-4 hidden h-11 w-72 items-center gap-2 rounded-xl border bg-background px-3 text-start text-[15px] text-muted-foreground lg:flex"
-		>
-			<SearchIcon size={18} aria-hidden="true" /><span>ابحث عن شحنة أو قسم…</span><kbd
-				class="ms-auto text-[13px]"
+		<!-- One search trigger at every width: icon button on mobile, field on desktop.
+		     Hidden on pages whose toolbar already carries the page's one filter. -->
+		{#if !hideSearch}
+			<Button
+				type="button"
+				variant="outline"
+				onclick={() => (paletteOpen = true)}
+				aria-label="بحث سريع"
+				title="بحث سريع"
+				class="ms-1 w-11 shrink-0 bg-background px-0 font-normal text-muted-foreground lg:ms-4 lg:w-72 lg:justify-start lg:px-3"
 			>
-				Ctrl K
-			</kbd>
-		</button>
+				<SearchIcon size={18} aria-hidden="true" /><span class="hidden lg:inline">
+					ابحث عن شحنة أو قسم…
+				</span><kbd class="ms-auto hidden text-[13px] lg:inline">Ctrl K</kbd>
+			</Button>
+		{/if}
 		<div class="ms-auto flex items-center gap-1.5">
 			<span
 				class="me-1 hidden items-center gap-1.5 text-[13.5px] font-medium text-muted-foreground md:flex"
@@ -140,14 +155,6 @@
 					<DownloadIcon aria-hidden="true" /><span class="hidden sm:inline">تثبيت التطبيق</span>
 				</Button>
 			{/if}
-			<Button
-				variant="ghost"
-				size="icon"
-				aria-label="بحث سريع"
-				onclick={() => (paletteOpen = true)}
-			>
-				<SearchIcon aria-hidden="true" />
-			</Button>
 			<Button
 				variant="ghost"
 				size="icon"
@@ -185,8 +192,12 @@
 
 	<nav class="k-bottom" aria-label="التنقل">
 		{#each bottom as n (n.key)}
-			<a href={resolve(n.href)} aria-current={active === n.key ? 'page' : undefined}>
-				<n.icon size={21} aria-hidden="true" /><span>{n.label}</span>
+			<a
+				href={resolve(n.href)}
+				data-sveltekit-preload-data="eager"
+				aria-current={active === n.key ? 'page' : undefined}
+			>
+				<n.icon size={18} aria-hidden="true" /><span>{n.label}</span>
 				{#if n.key === 'dispatch' && dispatchCount > 0}
 					<Badge class="k-badge-dot">{dispatchCount}</Badge>
 				{/if}

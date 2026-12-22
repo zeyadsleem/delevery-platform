@@ -683,8 +683,6 @@
 		gap: 6px;
 	}
 	.scan-form .input {
-		height: 28px;
-		font-size: 13.5px;
 		width: 190px;
 	}
 	.new-lh {

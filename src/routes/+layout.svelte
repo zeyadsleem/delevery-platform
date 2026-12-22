@@ -1,4 +1,7 @@
 <script lang="ts">
+	// UI SDK cascade layer first, so وصل's own styles win over its behavior CSS.
+	// (@ui-sdk/core/web.css, the optional default look, is intentionally not imported.)
+	import '@ui-sdk/core/layer.css';
 	// Self-hosted Fontsource fonts, bundled by Vite (no Google Fonts).
 	// Only the subsets the console renders: Arabic + Latin text, Latin mono
 	// for codes/amounts. Fontsource declares font-display: swap; the
@@ -23,6 +26,7 @@
 	import { Toaster } from 'svelte-sonner';
 	import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
 	import { onNavigate } from '$app/navigation';
+	import { navigating } from '$app/state';
 	import { registerWebMcpTools } from '#lib/webmcp.ts';
 	import type { LayoutProps } from './$types';
 
@@ -78,6 +82,7 @@
 	</script>
 </svelte:head>
 
+{#if navigating.to}<div class="nav-progress" role="progressbar" aria-label="جار التحميل"></div>{/if}
 <QueryClientProvider client={queryClient}>{@render children()}</QueryClientProvider>
 <Toaster
 	position="bottom-center"

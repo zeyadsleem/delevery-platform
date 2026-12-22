@@ -174,34 +174,24 @@
 		display: flex;
 		gap: 8px;
 	}
-	.ptk-row input {
+	.ptk-row :global([data-slot='input']) {
 		flex: 1;
 		min-width: 0;
-		height: 42px;
-		padding: 0 12px;
-		background: var(--bg-2);
-		border: 1px solid var(--line-2);
-		color: var(--tx-1);
 		font-family: var(--f-mono);
-		font-size: 13px;
 		letter-spacing: 0.06em;
 		direction: ltr;
 		text-align: start;
 	}
-	.ptk-row input::placeholder {
+	.ptk-row :global([data-slot='input']::placeholder) {
 		color: var(--tx-2);
 		letter-spacing: 0;
 	}
-	.ptk-row input:focus-visible {
-		outline: 2px solid var(--focus-ring);
-		outline-offset: 1px;
-		border-color: var(--line-3);
-	}
 	.ptk-row button {
-		height: 42px;
+		height: var(--field-h);
+		border-radius: var(--field-radius);
 		padding: 0 18px;
-		border: 1px solid var(--accent);
-		background: var(--accent);
+		border: 1px solid var(--brand-accent);
+		background: var(--brand-accent);
 		color: var(--accent-ink);
 		font-family: inherit;
 		font-size: 13px;

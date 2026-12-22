@@ -430,19 +430,21 @@
 		font-size: var(--fs-meta);
 		color: var(--tx-3);
 	}
-	.n-f input,
+	/* native select matches the Input fields beside it */
 	.n-f select {
+		height: var(--field-h);
 		font: inherit;
-		font-size: var(--fs-body);
-		background: none;
+		font-size: 15px;
+		background: var(--card);
 		color: var(--tx-1);
-		border: 1px solid var(--line-2);
-		padding: 7px 9px;
+		border: 1px solid var(--input);
+		border-radius: var(--field-radius);
+		padding-inline: var(--field-pad);
 	}
-	.n-f input:focus,
-	.n-f select:focus {
-		outline: 1px solid var(--accent);
-		outline-offset: -1px;
+	.n-f select:focus-visible {
+		border-color: var(--ring);
+		box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+		outline: none;
 	}
 	.n-submit {
 		display: flex;
@@ -468,8 +470,8 @@
 	}
 	.n-a {
 		color: var(--accent-ink);
-		background: var(--accent);
-		border-color: var(--accent);
+		background: var(--brand-accent);
+		border-color: var(--brand-accent);
 	}
 	.n-side {
 		border: 1px solid var(--line-1);
@@ -535,12 +537,19 @@
 		gap: 8px;
 	}
 	.n-add select {
+		height: var(--field-h);
 		font: inherit;
-		font-size: var(--fs-meta);
-		background: none;
+		font-size: 15px;
+		background: var(--card);
 		color: var(--tx-1);
-		border: 1px solid var(--line-2);
-		padding: 7px 9px;
+		border: 1px solid var(--input);
+		border-radius: var(--field-radius);
+		padding-inline: var(--field-pad);
+	}
+	.n-add select:focus-visible {
+		border-color: var(--ring);
+		box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+		outline: none;
 	}
 	@media (max-width: 900px) {
 		.n-cols {

@@ -284,9 +284,11 @@ export async function getMoneyOverview(
 		]);
 
 	const totals = summarizeTrial(trial);
-	const revenue = await revenueBetween(db, from, to);
 	// the previous window must end at the same elapsed offset, or a partial day is compared to a whole one
-	const prevRevenue = await revenueBetween(db, prevFrom, to - span);
+	const [revenue, prevRevenue] = await Promise.all([
+		revenueBetween(db, from, to),
+		revenueBetween(db, prevFrom, to - span)
+	]);
 
 	const ENTRY_LIMIT = 60;
 	const entriesWhere = and(gte(journalEntries.postedAt, from), lt(journalEntries.postedAt, to));

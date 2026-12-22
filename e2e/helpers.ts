@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 // the lockout is per email, so the suite signs in as a different seeded account each run
-export const ADMIN = { email: 'dispatcher@alnour.iq', password: 'Alnour2026!' };
+export const ADMIN = { email: 'dispatcher@wasl.delivery', password: 'Alnour2026!' };
 
 export async function login(page: Page, who = ADMIN) {
 	await page.goto('/login');

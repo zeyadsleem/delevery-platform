@@ -1,39 +1,75 @@
 <script lang="ts">
-	import { Checkbox as CheckboxPrimitive } from 'bits-ui';
+	import { Checkbox as UiCheckbox, CheckboxIndicator } from '@ui-sdk/svelte/checkbox';
 	import MinusIcon from '@lucide/svelte/icons/minus';
 	import CheckIcon from '@lucide/svelte/icons/check';
-	import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';
+	import { cn, type WithElementRef } from '#lib/utils.js';
+	import type { HTMLButtonAttributes } from 'svelte/elements';
+
+	type Props = WithElementRef<
+		Omit<HTMLButtonAttributes, 'type' | 'value' | 'checked'> & {
+			checked?: boolean;
+			indeterminate?: boolean;
+			disabled?: boolean;
+			required?: boolean;
+			name?: string;
+			value?: string;
+			onCheckedChange?: (checked: boolean) => void;
+			onIndeterminateChange?: (indeterminate: boolean) => void;
+		}
+	>;
 
 	let {
 		ref = $bindable(null),
 		checked = $bindable(false),
 		indeterminate = $bindable(false),
 		class: className,
+		disabled,
+		required,
+		name,
+		value,
+		form,
+		onCheckedChange,
+		onIndeterminateChange,
+		'data-slot': dataSlot = 'checkbox',
 		...restProps
-	}: WithoutChildrenOrChild<CheckboxPrimitive.RootProps> = $props();
+	}: Props = $props();
+
+	const state = $derived(indeterminate ? 'indeterminate' : checked);
+
+	function onChange(next: boolean | 'indeterminate') {
+		checked = next === true;
+		indeterminate = next === 'indeterminate';
+		onCheckedChange?.(checked);
+		onIndeterminateChange?.(indeterminate);
+	}
 </script>
 
-<CheckboxPrimitive.Root
-	bind:ref
-	data-slot="checkbox"
+<UiCheckbox
+	checked={state}
+	disabled={disabled ?? undefined}
+	required={required ?? undefined}
+	{name}
+	{value}
+	form={form ?? undefined}
+	onCheckedChange={onChange}
 	class={cn(
-		'peer relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input transition-colors outline-none group-has-disabled/field:opacity-50 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-data-checked:border-input after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 dark:data-checked:bg-primary',
+		'peer relative flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input bg-card text-transparent transition-colors outline-none after:absolute after:-inset-3 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50 data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:text-primary-foreground dark:bg-input/30 dark:data-checked:bg-primary dark:data-indeterminate:bg-primary',
 		className
 	)}
-	bind:checked
-	bind:indeterminate
 	{...restProps}
 >
-	{#snippet children({ checked, indeterminate })}
-		<div
-			data-slot="checkbox-indicator"
-			class="grid place-content-center text-current transition-none [&>svg]:size-3.5"
-		>
-			{#if indeterminate}
-				<MinusIcon />
-			{:else if checked}
-				<CheckIcon />
-			{/if}
-		</div>
+	{#snippet render({ props })}
+		<button {...props} bind:this={ref} data-slot={dataSlot}>
+			<CheckboxIndicator
+				data-slot="checkbox-indicator"
+				class="grid place-content-center text-current [&>svg]:size-3.5"
+			>
+				{#if indeterminate}
+					<MinusIcon aria-hidden="true" />
+				{:else}
+					<CheckIcon aria-hidden="true" />
+				{/if}
+			</CheckboxIndicator>
+		</button>
 	{/snippet}
-</CheckboxPrimitive.Root>
+</UiCheckbox>
