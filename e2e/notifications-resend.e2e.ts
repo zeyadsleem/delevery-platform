@@ -40,7 +40,7 @@ test.describe('notification resend', () => {
 		const attemptsBefore = Number((await rowOf(page).locator('td.nb-c').innerText()).trim());
 		const logBefore = await side.locator('.nb-tl li').count();
 		await page.screenshot({
-			path: `/downloads/resend-shots/resend-before-${id}.png`,
+			path: `screens/resend-before-${id}.png`,
 			fullPage: true
 		});
 
@@ -55,7 +55,7 @@ test.describe('notification resend', () => {
 		await expect(side.locator('.nb-st')).toHaveClass(/nb-ok/);
 		await expect(side.locator('.nb-st')).toContainText('تم الإرسال');
 		await page.screenshot({
-			path: `/downloads/resend-shots/resend-after-${id}.png`,
+			path: `screens/resend-after-${id}.png`,
 			fullPage: true
 		});
 
