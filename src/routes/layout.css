@@ -3701,14 +3701,136 @@ select.input {
 	border-color: transparent;
 	color: var(--tx-2);
 }
+/* ---------- page transitions (2026-12-23) ----------
+   Android-style shared-axis motion, 280ms, transform+opacity only so it
+   stays smooth on a weak phone. Only the page content moves: the header,
+   bottom nav and toasts live in the root snapshot, which swaps instantly,
+   so the shell never slides or ghosts. Direction is set on <html> by
+   onNavigate in +layout.svelte (data-nav-dir):
+   - forward (drilling deeper): RTL-mirrored push — the new page enters
+     from the inline-end (left) over the old one drifting inline-start.
+   - back (shallower / popstate): the old page slides away inline-end,
+     revealing the new one beneath.
+   - lateral (same depth, tab-like): Material fade-through, slight rise.
+   Browsers without View Transitions get the same entrance via
+   data-page-enter. Reduced motion: no animation anywhere (the JS guard
+   also skips startViewTransition entirely). */
+main.k-main,
+main.m-main,
+main.ptk-main,
+.login,
+.phone-stage,
+.w-screen {
+	view-transition-name: wasl-page;
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
-	animation-duration: 160ms;
+	animation: none;
+}
+::view-transition-group(wasl-page) {
+	animation-duration: var(--dur-page);
+	animation-timing-function: var(--ease-page);
+}
+::view-transition-old(wasl-page),
+::view-transition-new(wasl-page) {
+	mix-blend-mode: normal;
+	animation-duration: var(--dur-page);
+	animation-timing-function: var(--ease-page);
+	animation-fill-mode: both;
+}
+/* default / lateral: fade-through */
+::view-transition-old(wasl-page) {
+	animation-name: wasl-lateral-out;
+}
+::view-transition-new(wasl-page) {
+	animation-name: wasl-lateral-in;
+}
+html[data-nav-dir='forward']::view-transition-old(wasl-page) {
+	animation-name: wasl-forward-out;
+	z-index: 0;
+}
+html[data-nav-dir='forward']::view-transition-new(wasl-page) {
+	animation-name: wasl-forward-in;
+	z-index: 1;
+}
+html[data-nav-dir='back']::view-transition-old(wasl-page) {
+	animation-name: wasl-back-out;
+	z-index: 1;
+}
+html[data-nav-dir='back']::view-transition-new(wasl-page) {
+	animation-name: wasl-back-in;
+	z-index: 0;
+}
+@keyframes wasl-forward-in {
+	from {
+		opacity: 0;
+		transform: translateX(-32px);
+	}
+}
+@keyframes wasl-forward-out {
+	to {
+		opacity: 0;
+		transform: translateX(20px);
+	}
+}
+@keyframes wasl-back-in {
+	from {
+		opacity: 0;
+		transform: translateX(32px);
+	}
+}
+@keyframes wasl-back-out {
+	to {
+		opacity: 0;
+		transform: translateX(-20px);
+	}
+}
+@keyframes wasl-lateral-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(0.997);
+	}
+}
+@keyframes wasl-lateral-out {
+	to {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+}
+/* no-View-Transitions fallback: entrance only, same motion */
+html[data-page-enter]
+	:is(main.k-main, main.m-main, main.ptk-main, .login, .phone-stage, .w-screen) {
+	animation: wasl-lateral-in var(--dur-page) var(--ease-page) both;
+}
+html[data-page-enter='forward']
+	:is(main.k-main, main.m-main, main.ptk-main, .login, .phone-stage, .w-screen) {
+	animation-name: wasl-forward-in;
+}
+html[data-page-enter='back']
+	:is(main.k-main, main.m-main, main.ptk-main, .login, .phone-stage, .w-screen) {
+	animation-name: wasl-back-in;
 }
 @media (prefers-reduced-motion: reduce) {
+	::view-transition-group(wasl-page),
+	::view-transition-old(wasl-page),
+	::view-transition-new(wasl-page),
 	::view-transition-old(root),
 	::view-transition-new(root) {
 		animation: none;
+	}
+	html[data-page-enter]
+		:is(main.k-main, main.m-main, main.ptk-main, .login, .phone-stage, .w-screen) {
+		animation: none;
+	}
+}
+@media print {
+	main.k-main,
+	main.m-main,
+	main.ptk-main,
+	.login,
+	.phone-stage,
+	.w-screen {
+		view-transition-name: none;
 	}
 }
 

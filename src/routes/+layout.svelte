@@ -37,14 +37,48 @@
 		defaultOptions: { queries: { staleTime: 10_000, refetchOnWindowFocus: true } }
 	});
 
-	// SPA feel: client-side routing with a view transition, no full reloads.
+	// SPA feel: client-side routing with a fast, direction-aware view
+	// transition (280ms, see layout.css), no full reloads. Deeper route =
+	// forward push, shallower/popstate = back, same depth = fade-through.
+	// Search/hash-only changes and reduced-motion stay instant.
 	onNavigate((navigation) => {
-		if (!document.startViewTransition) return;
+		const from = navigation.from?.url;
+		const to = navigation.to?.url;
+		if (!from || !to || from.pathname === to.pathname) return;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const depth = (url: URL) => url.pathname.split('/').filter(Boolean).length;
+		const dir =
+			depth(to) > depth(from)
+				? 'forward'
+				: depth(to) < depth(from) || navigation.type === 'popstate'
+					? 'back'
+					: 'lateral';
+		const root = document.documentElement;
+		if (!document.startViewTransition) {
+			// Fallback: same entrance motion, applied once the page lands.
+			navigation.complete
+				.then(() => {
+					root.dataset.pageEnter = dir;
+					window.setTimeout(() => {
+						if (root.dataset.pageEnter === dir) delete root.dataset.pageEnter;
+					}, 320);
+				})
+				.catch(() => {});
+			return;
+		}
+		root.dataset.navDir = dir;
 		return new Promise((resolve) => {
-			document.startViewTransition(async () => {
+			const transition = document.startViewTransition(async () => {
 				resolve();
 				await navigation.complete;
 			});
+			// A rapid second navigation skips the transition; that is fine.
+			transition.ready.catch(() => {});
+			transition.finished
+				.catch(() => {})
+				.finally(() => {
+					if (root.dataset.navDir === dir) delete root.dataset.navDir;
+				});
 		});
 	});
 

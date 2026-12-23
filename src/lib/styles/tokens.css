@@ -98,6 +98,9 @@
 	--dur-1: 100ms;
 	--dur-2: 160ms;
 	--dur-3: 240ms;
+	/* page transition: fast like an Android app, never jarring */
+	--dur-page: 280ms;
+	--ease-page: cubic-bezier(0.22, 1, 0.36, 1);
 	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 	--ease-in: cubic-bezier(0.4, 0, 1, 1);
 	--state-hover: var(--bg-3);
@@ -160,6 +163,7 @@
 		--dur-1: 0ms;
 		--dur-2: 0ms;
 		--dur-3: 0ms;
+		--dur-page: 0ms;
 	}
 }
 .k-toast {
