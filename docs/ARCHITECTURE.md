@@ -19,3 +19,12 @@
 ## البوابة
 
 `pnpm check:arch` (scripts/check-architecture.mjs) يفرض اتجاه الطبقات ونقاء domain وتباين WCAG AA ≥ 4.5 لرموز النص في الثيمين، ويعمل في CI قبل lint.
+
+## الستاك — إصلاح فجوات 2026-12-23
+
+- **oRPC + Hono**: عقد مكتوب مشترك بمخططات Zod في `src/lib/contracts/wasl-api.ts`، تنفيذه `src/lib/server/api/rpc.ts` مركّب داخل تطبيق Hono نفسه على `/v1/rpc/*` (health + publicTrack عام، quote بصلاحية `quotes:read` نفسها)، وعميل مكتوب `src/lib/api-client.ts` يستخدمه WebMCP فعليًا. سطح REST `/v1` لم يتغير لعملاء مفاتيح API. لا إجراءات فلوس في RPC.
+- **LayerChart**: رسم الشحنات اليومية في `/admin/reports` بـ `BarChart` (حذف SVG اليدوي).
+- **TanStack Virtual**: قائمة سجل العمليات `/admin/audit` (حتى 150 حدثًا) افتراضية داخل منطقة تمرير محدودة.
+- **bits-ui**: حذف 15 مجلد مكونات shadcn غير مستخدمة (alert/avatar/breadcrumb/checkbox/dialog/dropdown-menu/pagination/select/separator/sheet/sidebar/skeleton/switch/tabs/textarea/tooltip) — من 65 ملفًا يستورد bits-ui إلى 5 ملفات استخدام مباشر حقيقي (CommandPalette، ShipmentDetail، branch، dispatch، live: Dialog/Select/ToggleGroup/DropdownMenu/Command) باقية كدين موثق لأن نقلها لـ UI SDK يغيّر hooks التصميم.
+- **SEO**: `svelte-meta-tags` في الـ layout — `/track` فقط قابل للفهرسة (canonical + OG/Twitter عربي)، وكل ما عداه (login/admin/merchant/courier/روابط التتبع/البوليصات) `noindex,nofollow` + ترويسة `X-Robots-Tag` في hooks + `robots.txt` يمنع المسارات الخاصة.
+- حراس الفلوس داخل SQL (`guarded-posts.ts`/`ledger.ts`) لم تُمس.

@@ -1,4 +1,5 @@
 import { Hono, type MiddlewareHandler } from 'hono';
+import { RPCHandler } from '@orpc/server/fetch';
 import { asc, eq, or } from 'drizzle-orm';
 import type { Db } from '../db/index';
 import { areas, couriers, merchants, notifications, rateCards } from '../db/schema';
@@ -18,6 +19,7 @@ import { getPublicTracking } from '../services/tracking';
 import { ServiceError, type Actor } from '../services/types';
 import { listWebhookDeliveries } from '../services/webhooks';
 import { clientIp, createFixedWindowLimiter } from './rate-limit';
+import { waslRpcRouter } from './rpc';
 
 type ApiVariables = {
 	key: ApiKeyRow;
@@ -187,7 +189,10 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 	// /v1 — including failed API-key attempts, counted before auth — shares a
 	// generous per-IP bucket.
 	app.use('/v1/*', async (c, next) => {
-		const isPublic = c.req.path.startsWith('/v1/public/');
+		const isPublic =
+			c.req.path.startsWith('/v1/public/') ||
+			c.req.path === '/v1/rpc/publicTrack' ||
+			c.req.path === '/v1/rpc/health';
 		const result = (isPublic ? publicLimiter : apiLimiter).hit(clientIp(c.req.raw.headers));
 		c.header('RateLimit-Limit', String(result.limit));
 		c.header('RateLimit-Remaining', String(result.remaining));
@@ -208,6 +213,24 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 			return c.json(errorBody('not_found', 'لم نعثر على شحنة بهذا الرمز'), 404);
 		}
 		return c.json({ tracking });
+	});
+
+	// Typed oRPC twin (contract: src/lib/contracts/wasl-api.ts), mounted
+	// inside this Hono app. health/publicTrack are public; quote enforces the
+	// quotes:read scope in the procedure, so the key is resolved optionally
+	// here instead of through the hard auth wall below. REST routes are
+	// unchanged for external API-key clients.
+	const rpcHandler = new RPCHandler(waslRpcRouter);
+	app.use('/v1/rpc/*', async (c) => {
+		const header = c.req.header('authorization') ?? '';
+		const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+		const apiKey = match ? await verifyApiKey(db, match[1].trim()) : null;
+		const { matched, response } = await rpcHandler.handle(c.req.raw, {
+			prefix: '/v1/rpc',
+			context: { db, apiKey }
+		});
+		if (matched && response) return response;
+		return c.json(errorBody('not_found', 'المسار المطلوب غير موجود في الواجهة البرمجية'), 404);
 	});
 
 	// API key authentication for everything else under /v1.

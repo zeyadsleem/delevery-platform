@@ -8,10 +8,6 @@
 
 <svelte:head>
 	<title>تتبع شحنتك · وصل</title>
-	<meta
-		name="description"
-		content="أدخل رمز المتابعة أو رمز الشحنة لمعرفة حالتها ومرحلتها الحالية."
-	/>
 </svelte:head>
 
 <div class="ptk">

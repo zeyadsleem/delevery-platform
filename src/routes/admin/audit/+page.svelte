@@ -8,6 +8,8 @@
 	import AppShell from '#lib/features/shell/AppShell.svelte';
 	import { formatDateTime, formatNumber, relativeAge } from '#lib/format.ts';
 	import { untrack } from 'svelte';
+	import { get } from 'svelte/store';
+	import { createVirtualizer } from '@tanstack/svelte-virtual';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 
 	let { data }: PageProps = $props();
@@ -35,6 +37,25 @@
 		sensitive: 'danger',
 		failed: 'danger'
 	};
+
+	// TanStack Virtual: the audit page loads up to 150 events; only the
+	// visible rows mount, inside a bounded scroll region.
+	let auditScrollEl = $state<HTMLDivElement | null>(null);
+	const auditVirtualizer = createVirtualizer({
+		count: untrack(() => data.events.length),
+		getScrollElement: () => auditScrollEl,
+		estimateSize: () => 78,
+		overscan: 8,
+		initialRect: { width: 600, height: 640 }
+	});
+	$effect(() => {
+		const count = events.length;
+		const v = get(auditVirtualizer);
+		if (v.options.count !== count) v.setOptions({ count });
+	});
+	function measureAuditRow(node: HTMLElement) {
+		get(auditVirtualizer).measureElement(node);
+	}
 
 	let q = $state(untrack(() => data.q));
 	let filtersOpen = $state(false);
@@ -165,30 +186,46 @@
 						<div class="r"></div>
 					</Card.Header>
 					<Card.Content>
-						{#each events as e (e.id)}
-							<a
-								class="audit-row"
-								href={resolve(eventHref(e.id))}
-								style="display:flex;align-items:flex-start;gap:9px;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit"
-							>
-								<div style="flex:1;min-width:0">
-									<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-										<span class="tag">{categoryLabel[e.category] ?? e.category}</span>
-										<Badge variant="secondary" class="pill {pillClass[e.pill] ?? 'info'}">
-											{pillLabel[e.pill] ?? e.pill}
-										</Badge>
-										<span class="tiny muted">{relativeAge(e.createdAt)}</span>
-										<span class="code tiny" style="margin-inline-start:auto">{e.eventCode}</span>
-									</div>
-									<div style="font-size:14px;margin-top:4px" class:selected={selected?.id === e.id}>
-										{e.title}
-									</div>
-									<div class="tiny muted" style="margin-top:2px">{e.actorName} · {e.actorRole}</div>
-								</div>
-							</a>
-						{:else}
+						{#if events.length === 0}
 							<div class="empty">لا توجد عمليات مطابقة.</div>
-						{/each}
+						{:else}
+							<div bind:this={auditScrollEl} style="max-height:640px;overflow:auto">
+								<div style="position:relative;height:{$auditVirtualizer.getTotalSize()}px">
+									{#each $auditVirtualizer.getVirtualItems() as vrow (vrow.key)}
+										{@const e = events[vrow.index]}
+										<a
+											use:measureAuditRow
+											data-index={vrow.index}
+											class="audit-row"
+											href={resolve(eventHref(e.id))}
+											style="position:absolute;top:0;inset-inline:0;transform:translateY({vrow.start}px);display:flex;align-items:flex-start;gap:9px;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit"
+										>
+											<div style="flex:1;min-width:0">
+												<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+													<span class="tag">{categoryLabel[e.category] ?? e.category}</span>
+													<Badge variant="secondary" class="pill {pillClass[e.pill] ?? 'info'}">
+														{pillLabel[e.pill] ?? e.pill}
+													</Badge>
+													<span class="tiny muted">{relativeAge(e.createdAt)}</span>
+													<span class="code tiny" style="margin-inline-start:auto">
+														{e.eventCode}
+													</span>
+												</div>
+												<div
+													style="font-size:14px;margin-top:4px"
+													class:selected={selected?.id === e.id}
+												>
+													{e.title}
+												</div>
+												<div class="tiny muted" style="margin-top:2px">
+													{e.actorName} · {e.actorRole}
+												</div>
+											</div>
+										</a>
+									{/each}
+								</div>
+							</div>
+						{/if}
 					</Card.Content>
 				</Card.Root>
 			</div>

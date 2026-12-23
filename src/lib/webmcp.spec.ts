@@ -24,6 +24,7 @@ describe('trackShipment', () => {
 			code: 'EG-000214',
 			status: 'out_for_delivery',
 			statusLabel: 'في الطريق إليك',
+			tone: 'move',
 			areaLabel: 'القاهرة · مدينة نصر',
 			codAmount: 125000,
 			merchantName: 'متجر تجريبي',
@@ -32,11 +33,18 @@ describe('trackShipment', () => {
 			deliveredAt: null,
 			timeline: [{ status: 'registered', label: 'مسجلة', at: 1700000000000, note: '' }]
 		};
+		// oRPC RPC protocol: POST /v1/rpc/publicTrack, { json: output } envelope.
 		vi.stubGlobal(
 			'fetch',
-			vi.fn(() =>
-				Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ tracking }) })
-			)
+			vi.fn((request: Request) => {
+				expect(request.url).toContain('/v1/rpc/publicTrack');
+				return Promise.resolve(
+					new Response(JSON.stringify({ json: { tracking } }), {
+						status: 200,
+						headers: { 'content-type': 'application/json' }
+					})
+				);
+			})
 		);
 		const result = await trackShipment(' eg-000214 ');
 		expect(result.found).toBe(true);
@@ -48,7 +56,14 @@ describe('trackShipment', () => {
 	it('reports not found without throwing', async () => {
 		vi.stubGlobal(
 			'fetch',
-			vi.fn(() => Promise.resolve({ ok: false, status: 404 }))
+			vi.fn(() =>
+				Promise.resolve(
+					new Response(JSON.stringify({ json: { tracking: null } }), {
+						status: 200,
+						headers: { 'content-type': 'application/json' }
+					})
+				)
+			)
 		);
 		const result = await trackShipment('EG-999999');
 		expect(result.found).toBe(false);

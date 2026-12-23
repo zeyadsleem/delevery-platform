@@ -26,7 +26,8 @@
 	import { Toaster } from 'svelte-sonner';
 	import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
 	import { onNavigate } from '$app/navigation';
-	import { navigating } from '$app/state';
+	import { navigating, page } from '$app/state';
+	import { MetaTags } from 'svelte-meta-tags';
 	import { registerWebMcpTools } from '#lib/webmcp.ts';
 	import type { LayoutProps } from './$types';
 
@@ -63,7 +64,30 @@
 	});
 
 	let { children }: LayoutProps = $props();
+
+	// SEO (svelte-meta-tags): وصل is a login app — the only indexable surface
+	// is the public tracking entry /track. Everything else (login, admin,
+	// merchant, courier, token tracking, waybills) is noindex,nofollow, and
+	// hooks.server.ts mirrors that with an X-Robots-Tag header.
+	const isIndexable = $derived(page.url.pathname === '/track');
+	const seoDescription =
+		'وصل — منصة تشغيل توصيل عربية: تتبع شحنتك برمز المتابعة لمعرفة حالتها ومرحلتها الحالية.';
 </script>
+
+<MetaTags
+	robots={isIndexable ? 'index,follow' : 'noindex,nofollow'}
+	description={seoDescription}
+	canonical={isIndexable ? `${page.url.origin}/track` : undefined}
+	openGraph={{
+		type: 'website',
+		locale: 'ar_EG',
+		siteName: 'وصل',
+		title: 'وصل — تتبع شحنتك',
+		description: seoDescription,
+		url: isIndexable ? `${page.url.origin}/track` : undefined
+	}}
+	twitter={{ cardType: 'summary', title: 'وصل — تتبع شحنتك', description: seoDescription }}
+/>
 
 <svelte:head>
 	<link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />

@@ -6,29 +6,13 @@
 	import type { PageProps } from './$types';
 	import AppShell from '#lib/features/shell/AppShell.svelte';
 	import { formatNumber } from '#lib/format.ts';
+	import { BarChart } from 'layerchart';
 
 	let { data }: PageProps = $props();
 
 	const r = $derived(data.report);
 	const days = $derived(r.days);
 	const branchCount = $derived(r.branches.filter((b) => b.shipments > 0).length);
-
-	const chartW = 744;
-	const gap = 6;
-	const barW = $derived((chartW - gap * (r.daily.length - 1)) / Math.max(1, r.daily.length));
-	const maxVal = $derived(Math.max(1, ...r.daily.map((d) => d.registered)));
-	const bars = $derived(
-		r.daily.map((d, i) => {
-			const h = (d.registered / maxVal) * 125;
-			return {
-				...d,
-				x: i * (barW + gap),
-				y: 150 - h,
-				h,
-				fill: i === r.daily.length - 1 ? '#B9741F' : '#16324B'
-			};
-		})
-	);
 
 	const areaColors = ['var(--primary)', '#2F5D7C', '#4A6B4F', '#8A5A34', '#6B4A6E', '#7C5A2F'];
 	const topAreas = $derived(r.areas.slice(0, 6));
@@ -170,41 +154,24 @@
 						<div class="r"></div>
 					</Card.Header>
 					<Card.Content>
-						<div dir="ltr" style="margin-top:2px">
-							<svg
-								viewBox="0 0 744 150"
-								width="100%"
-								height="150"
-								style="display:block"
-								role="img"
-								aria-label="الشحنات اليومية"
-							>
-								{#each bars as b (b.key)}
-									<rect
-										x={b.x.toFixed(1)}
-										y={b.y.toFixed(1)}
-										width={barW.toFixed(1)}
-										height={b.h.toFixed(1)}
-										rx="3"
-										fill={b.fill}
-									>
-										<title>{b.label}: {b.registered} شحنة</title>
-									</rect>
-								{/each}
-							</svg>
-						</div>
-						<div
-							dir="ltr"
-							class="r-xlabels"
-							style="display:flex;justify-content:space-between;font-size: 13px;color:var(--ink-400);margin-top:6px"
-						>
-							{#each r.daily as d, i (d.key)}
-								<span>{days <= 14 || i % 3 === 0 || i === r.daily.length - 1 ? d.label : ''}</span>
-							{/each}
+						<div dir="ltr" style="margin-top:2px" role="img" aria-label="الشحنات اليومية">
+							<BarChart
+								data={r.daily}
+								x="label"
+								y="registered"
+								height={170}
+								series={[
+									{
+										key: 'registered',
+										label: 'شحنات مسجلة',
+										value: 'registered',
+										color: 'var(--primary)'
+									}
+								]}
+							/>
 						</div>
 						<div class="legend" style="margin-top:10px">
 							<span><i style="background:var(--primary)"></i>شحنات مسجلة</span>
-							<span><i style="background:var(--brand)"></i>اليوم</span>
 							<span>اليوم بلا تسجيل يظهر صفرا</span>
 						</div>
 					</Card.Content>

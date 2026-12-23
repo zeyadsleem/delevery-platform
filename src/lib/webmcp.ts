@@ -1,5 +1,6 @@
 import type {} from 'webmcp-types';
 import { goto } from '$app/navigation';
+import { waslClient } from './api-client.ts';
 
 /**
  * WebMCP tools for وصل | Wasl — safe, read-only surface for AI agents.
@@ -118,32 +119,17 @@ export function searchHelp(query: string) {
 	return (hits.length ? hits : HELP_TOPICS).map(({ topic, answer }) => ({ topic, answer }));
 }
 
-type PublicTrackingResponse = {
-	tracking?: {
-		code: string;
-		status: string;
-		statusLabel: string;
-		areaLabel: string;
-		merchantName: string;
-		orderRef: string;
-		createdAt: number;
-		deliveredAt: number | null;
-		timeline: { status: string; label: string; at: number; note: string }[];
-		// token + codAmount exist in the API response and are intentionally dropped.
-		[key: string]: unknown;
-	};
-};
-
 export async function trackShipment(code: string, signal?: AbortSignal) {
 	const clean = code.trim().toUpperCase();
 	if (!clean) return { found: false, error: 'أدخل رمز المتابعة أو رمز الشحنة.' };
-	const res = await fetch(`/v1/public/track/${encodeURIComponent(clean)}`, { signal });
-	if (res.status === 404)
-		return { found: false, code: clean, error: 'لم نعثر على شحنة بهذا الرمز.' };
-	if (!res.ok)
+	// Typed oRPC procedure (Hono /v1/rpc/publicTrack); the contract output
+	// still carries token + codAmount, which are dropped below on purpose.
+	let t;
+	try {
+		({ tracking: t } = await waslClient.publicTrack({ code: clean }, { signal }));
+	} catch {
 		return { found: false, code: clean, error: 'تعذر جلب حالة الشحنة الآن، حاول مرة أخرى.' };
-	const body = await res.json<PublicTrackingResponse>();
-	const t = body.tracking;
+	}
 	if (!t) return { found: false, code: clean, error: 'لم نعثر على شحنة بهذا الرمز.' };
 	return {
 		found: true,

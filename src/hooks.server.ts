@@ -174,9 +174,17 @@ const handleSecurityHeaders: Handle = async ({ event, resolve }) => {
 	// setHeaders also covers responses the auth handle short-circuits with a
 	// thrown redirect; the post-resolve pass covers API/PWA responses.
 	event.setHeaders(SECURITY_HEADERS);
+	// SEO: وصل is a login app; only /track is indexable. The header mirrors
+	// the MetaTags robots prop (layout) and also covers API/redirect
+	// responses that carry no HTML head.
+	const indexable = event.url.pathname === '/track';
+	if (!indexable) event.setHeaders({ 'X-Robots-Tag': 'noindex, nofollow' });
 	const response = await resolve(event);
 	for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
 		if (!response.headers.has(name)) response.headers.set(name, value);
+	}
+	if (!indexable && !response.headers.has('X-Robots-Tag')) {
+		response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 	}
 	return response;
 };

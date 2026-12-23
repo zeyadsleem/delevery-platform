@@ -1,3 +1,15 @@
-# allow crawling everything by default
+# وصل — login app. The only indexable surface is the public tracking
+# entry /track (see MetaTags in src/routes/+layout.svelte: everything
+# else is noindex,nofollow, mirrored by X-Robots-Tag in hooks.server.ts).
+# /login stays crawlable so crawlers can actually read its noindex.
 User-agent: *
-Disallow:
+Allow: /track
+Disallow: /admin
+Disallow: /merchant
+Disallow: /courier
+Disallow: /shipment
+Disallow: /settlement
+Disallow: /t/
+Disallow: /api/
+Disallow: /v1/
+Disallow: /logout

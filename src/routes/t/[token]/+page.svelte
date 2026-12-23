@@ -100,7 +100,6 @@
 
 <svelte:head>
 	<title>{tracking ? `الشحنة ${tracking.code}` : 'شحنة غير موجودة'} · وصل</title>
-	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="ptk">

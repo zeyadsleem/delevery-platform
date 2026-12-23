@@ -15,15 +15,15 @@ what was completed and the verdict; remaining known gaps are listed there.
 
 ## Stack
 
-| Layer     | Choice                                                                               |
-| --------- | ------------------------------------------------------------------------------------ |
-| Framework | SvelteKit 3 with Svelte 5 (runes), TypeScript in strict mode                         |
-| Styling   | Tailwind 4 plus design tokens; bits-ui primitives; IBM Plex Sans Arabic, self-hosted |
-| Data      | Cloudflare D1 through drizzle-orm; schema in `src/lib/server/db/schema.ts`           |
-| Auth      | better-auth (email + password) with a per-request code step, sessions in D1          |
-| Runtime   | `@sveltejs/adapter-cloudflare` (Workers), `vite-plugin-pwa` for the courier app      |
-| API       | Hono under `/v1`, API-key authenticated; see `src/lib/server/api/app.ts`             |
-| Tests     | Vitest for units, Playwright for e2e                                                 |
+| Layer     | Choice                                                                                                                                                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Framework | SvelteKit 3 with Svelte 5 (runes), TypeScript in strict mode                                                                                                                                                                   |
+| Styling   | Tailwind 4 plus design tokens; UI SDK + shadcn-svelte (bits-ui only in 5 direct-use files); LayerChart reports, TanStack Virtual audit list, svelte-meta-tags SEO (only `/track` indexable); IBM Plex Sans Arabic, self-hosted |
+| Data      | Cloudflare D1 through drizzle-orm; schema in `src/lib/server/db/schema.ts`                                                                                                                                                     |
+| Auth      | better-auth (email + password) with a per-request code step, sessions in D1                                                                                                                                                    |
+| Runtime   | `@sveltejs/adapter-cloudflare` (Workers), `vite-plugin-pwa` for the courier app                                                                                                                                                |
+| API       | Hono under `/v1` (API-key REST, unchanged) + typed oRPC contract (shared Zod, `src/lib/contracts/wasl-api.ts`) mounted inside the same Hono app at `/v1/rpc`; read-only procedures only                                        |
+| Tests     | Vitest for units, Playwright for e2e                                                                                                                                                                                           |
 
 ## Local setup
 
