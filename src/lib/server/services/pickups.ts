@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../db/index';
 import { merchants, pickupRequests } from '../db/schema';
 import { formatWindow } from '#lib/domain/clock.ts';
@@ -90,10 +90,16 @@ export async function confirmPickupRequest(
 ): Promise<PickupRequest> {
 	const [row] = await db.select().from(pickupRequests).where(eq(pickupRequests.id, id)).limit(1);
 	if (!row) throw new ServiceError('طلب الاستلام غير موجود', 'not_found', 404);
-	if (row.status !== 'pending') {
+	// Conditional claim: confirm-vs-cancel/complete has exactly one winner, and only the
+	// winner notifies/audits below.
+	const claimed = await db
+		.update(pickupRequests)
+		.set({ status: 'confirmed' })
+		.where(and(eq(pickupRequests.id, id), eq(pickupRequests.status, 'pending')))
+		.returning({ id: pickupRequests.id });
+	if (!claimed.length) {
 		throw new ServiceError('طلب الاستلام ليس بانتظار التأكيد', 'invalid_state', 409);
 	}
-	await db.update(pickupRequests).set({ status: 'confirmed' }).where(eq(pickupRequests.id, id));
 	const [merchant] = await db
 		.select()
 		.from(merchants)
@@ -131,10 +137,14 @@ export async function completePickupRequest(
 ): Promise<PickupRequest> {
 	const [row] = await db.select().from(pickupRequests).where(eq(pickupRequests.id, id)).limit(1);
 	if (!row) throw new ServiceError('طلب الاستلام غير موجود', 'not_found', 404);
-	if (row.status !== 'confirmed' && row.status !== 'pending') {
+	const claimed = await db
+		.update(pickupRequests)
+		.set({ status: 'completed' })
+		.where(and(eq(pickupRequests.id, id), inArray(pickupRequests.status, ['pending', 'confirmed'])))
+		.returning({ id: pickupRequests.id });
+	if (!claimed.length) {
 		throw new ServiceError('لا يمكن إكمال هذا الطلب', 'invalid_state', 409);
 	}
-	await db.update(pickupRequests).set({ status: 'completed' }).where(eq(pickupRequests.id, id));
 	await recordAudit(db, {
 		category: 'shipment',
 		title: 'إكمال طلب استلام',
@@ -152,10 +162,18 @@ export async function cancelPickupRequest(
 ): Promise<PickupRequest> {
 	const [row] = await db.select().from(pickupRequests).where(eq(pickupRequests.id, id)).limit(1);
 	if (!row) throw new ServiceError('طلب الاستلام غير موجود', 'not_found', 404);
-	if (row.status === 'completed') {
-		throw new ServiceError('لا يمكن إلغاء طلب مكتمل', 'invalid_state', 409);
+	const claimed = await db
+		.update(pickupRequests)
+		.set({ status: 'cancelled' })
+		.where(and(eq(pickupRequests.id, id), inArray(pickupRequests.status, ['pending', 'confirmed'])))
+		.returning({ id: pickupRequests.id });
+	if (!claimed.length) {
+		throw new ServiceError(
+			row.status === 'completed' ? 'لا يمكن إلغاء طلب مكتمل' : 'طلب الاستلام ملغي مسبقا',
+			'invalid_state',
+			409
+		);
 	}
-	await db.update(pickupRequests).set({ status: 'cancelled' }).where(eq(pickupRequests.id, id));
 	await recordAudit(db, {
 		category: 'shipment',
 		title: 'إلغاء طلب استلام',

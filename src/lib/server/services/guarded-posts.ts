@@ -142,12 +142,24 @@ export async function postShipmentTransition(
 		from: string;
 		to: string;
 		at: number;
+		/**
+		 * The exact snapshot the caller priced/validated. Status alone is ABA-unsafe: a
+		 * shipment can leave out_for_delivery, be reassigned, and return to the same status,
+		 * and a stale request would then post money to the old courier. Version increments
+		 * on every claim, so the stale snapshot can never match again.
+		 */
+		expected: {
+			version: number;
+			statusChangedAt: number;
+			assignedCourierId: string | null;
+		};
 		set: {
 			assignedCourierId?: string | null;
 			pickedUpAt?: number;
 			deliveredAt?: number;
 			failureReason?: string | null;
-			attempts?: number;
+			/** attempts = attempts + 1 inside SQL, never an absolute stale value */
+			incrementAttempts?: boolean;
 		};
 		event: {
 			id: string;
@@ -201,14 +213,14 @@ export async function postShipmentTransition(
 		extras.push('failure_reason = ?');
 		extraValues.push(set.failureReason);
 	}
-	if (set.attempts !== undefined) {
-		extras.push('attempts = ?');
-		extraValues.push(set.attempts);
+	if (set.incrementAttempts) {
+		extras.push('attempts = attempts + 1');
 	}
 
 	const claimSql = `UPDATE shipments
-		SET status = ?, status_changed_at = ?, updated_at = ?${extras.length ? ', ' + extras.join(', ') : ''}
-		WHERE id = ? AND status = ?`;
+		SET status = ?, status_changed_at = ?, updated_at = ?, version = version + 1${extras.length ? ', ' + extras.join(', ') : ''}
+		WHERE id = ? AND status = ? AND version = ? AND status_changed_at = ?
+		  AND assigned_courier_id IS ?`;
 
 	const eventSql = `INSERT INTO shipment_events
 		(id, shipment_id, type, from_status, to_status, actor_id, actor_name, actor_role,
@@ -219,7 +231,17 @@ export async function postShipmentTransition(
 	const statements = [
 		d1
 			.prepare(claimSql)
-			.bind(input.to, input.at, input.at, ...extraValues, input.shipmentId, input.from),
+			.bind(
+				input.to,
+				input.at,
+				input.at,
+				...extraValues,
+				input.shipmentId,
+				input.from,
+				input.expected.version,
+				input.expected.statusChangedAt,
+				input.expected.assignedCourierId
+			),
 		d1
 			.prepare(eventSql)
 			.bind(

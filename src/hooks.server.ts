@@ -9,7 +9,8 @@ import { getEnv, registerEnv } from '#lib/server/cf-env.ts';
 import { shouldSeedDemoData } from '#lib/domain/bootstrap.ts';
 import { ensureBootstrapped } from '#lib/server/db/bootstrap.ts';
 import { getDb } from '#lib/server/db/index.ts';
-import { loginChallenges, profiles } from '#lib/server/db/schema.ts';
+import { profiles } from '#lib/server/db/schema.ts';
+import { sessionOtpVerified } from '#lib/server/services/login-guard.ts';
 import { roleHome } from '#lib/server/domain/roles.ts';
 
 // SvelteKit 3 + adapter-cloudflare 10: bindings come from
@@ -54,38 +55,28 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 
 	if (session) {
 		const db = getDb(env.DB);
-
-		// A session created at the password step is not usable until the code step completes it.
-		const pendingId = event.cookies.get('login_challenge');
+		// Fail closed: a password-step session is not authenticated until a verified OTP
+		// challenge bound to this exact auth session exists server-side. Deleting the
+		// challenge cookie, letting it expire, or a DB error here must never promote the
+		// session — locals simply stay empty and route protection below redirects.
+		let otpVerified = false;
 		try {
-			if (pendingId) {
-				const [pending] = await db
-					.select({
-						verifiedAt: loginChallenges.verifiedAt,
-						expiresAt: loginChallenges.expiresAt
-					})
-					.from(loginChallenges)
-					.where(eq(loginChallenges.sessionId, pendingId))
-					.limit(1);
-				if (pending && !pending.verifiedAt && pending.expiresAt > Date.now()) {
-					return resolve(event);
-				}
-			}
+			otpVerified = await sessionOtpVerified(db, session.session.id);
 		} catch (error) {
-			console.error('hooks: pending-challenge check failed', error);
+			console.error('hooks: OTP session check failed, denying session', error);
+			otpVerified = false;
 		}
-
-		event.locals.session = session.session;
-		event.locals.user = session.user;
-
-		const [profile] = await db
-			.select()
-			.from(profiles)
-			.where(eq(profiles.userId, session.user.id))
-			.limit(1);
-
-		if (profile?.isActive) {
-			event.locals.profile = profile;
+		if (otpVerified) {
+			event.locals.session = session.session;
+			event.locals.user = session.user;
+			const [profile] = await db
+				.select()
+				.from(profiles)
+				.where(eq(profiles.userId, session.user.id))
+				.limit(1);
+			if (profile?.isActive) {
+				event.locals.profile = profile;
+			}
 		}
 	}
 

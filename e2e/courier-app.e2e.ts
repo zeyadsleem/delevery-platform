@@ -10,7 +10,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 async function assignedToAhmed(_page: Page, tag: string, codAmount: number): Promise<string> {
 	// transitions need a staff session; the courier context itself starts signed out
 	const staff = await request.newContext({
-		baseURL: 'http://localhost:5173',
+		baseURL: `http://localhost:${process.env.E2E_PORT ?? 5173}`,
 		storageState: 'e2e/.auth/user.json'
 	});
 	try {
@@ -67,7 +67,15 @@ test('courier: login, today list, COD confirmation, delivery', async ({ page }) 
 
 	// pick this test's shipment out of the assigned list
 	const pick = page.getByRole('button', { name: `اختيار الشحنة ${code}` });
-	if (await pick.count()) await pick.first().click();
+	if (await pick.count()) {
+		// A click before hydration is lost and the oldest task stays current, so
+		// retry until the selection actually lands instead of delivering the
+		// wrong shipment and blaming the server.
+		await expect(async () => {
+			await pick.first().click();
+			await expect(page.getByText('الشحنة المختارة')).toBeVisible({ timeout: 1_000 });
+		}).toPass({ timeout: 15_000 });
+	}
 	await expect(page.getByText(code).first()).toBeVisible();
 
 	await page.getByRole('button', { name: /تم التسليم/ }).click();
@@ -99,7 +107,15 @@ test('courier: offline delivery queues on device, then replays on reconnect', as
 
 	await openCourier(page, 360);
 	const pick = page.getByRole('button', { name: `اختيار الشحنة ${code}` });
-	if (await pick.count()) await pick.first().click();
+	if (await pick.count()) {
+		// A click before hydration is lost and the oldest task stays current, so
+		// retry until the selection actually lands instead of delivering the
+		// wrong shipment and blaming the server.
+		await expect(async () => {
+			await pick.first().click();
+			await expect(page.getByText('الشحنة المختارة')).toBeVisible({ timeout: 1_000 });
+		}).toPass({ timeout: 15_000 });
+	}
 	await expect(page.getByText(code).first()).toBeVisible();
 
 	await context.setOffline(true);

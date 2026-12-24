@@ -6,7 +6,7 @@ import { shipments } from './schema';
 import { seedDatabase } from './seed';
 import { ensureAreaStreets } from './area-streets-seed';
 
-const SCHEMA_VERSION = '5';
+const SCHEMA_VERSION = '6';
 
 let bootstrapPromise: Promise<void> | null = null;
 
@@ -40,7 +40,28 @@ const ALTER_STATEMENTS = [
 		table: 'shipments',
 		column: 'address_override_by',
 		sql: "ALTER TABLE `shipments` ADD COLUMN `address_override_by` text NOT NULL DEFAULT ''"
+	},
+	{
+		table: 'shipments',
+		column: 'version',
+		sql: 'ALTER TABLE `shipments` ADD COLUMN `version` integer NOT NULL DEFAULT 0'
+	},
+	{
+		table: 'linehaul_shipments',
+		column: 'active',
+		sql: 'ALTER TABLE `linehaul_shipments` ADD COLUMN `active` integer NOT NULL DEFAULT 1'
+	},
+	{
+		table: 'login_challenges',
+		column: 'auth_session_id',
+		sql: 'ALTER TABLE `login_challenges` ADD COLUMN `auth_session_id` text'
 	}
+];
+
+const CONCURRENCY_INDEXES = [
+	'shipments_merchant_idempotency_unique',
+	'linehaul_shipments_active_shipment_unique',
+	'login_challenges_auth_session_unique'
 ];
 
 function idempotent(sqlText: string): string {
@@ -68,13 +89,22 @@ export async function ensureSchema(d1: D1Database): Promise<void> {
 					(SELECT count(*) FROM pragma_table_info('webhook_outbox') WHERE name = 'claim_token')
 					+ (SELECT count(*) FROM pragma_table_info('notifications') WHERE name = 'read_at')
 					+ (SELECT count(*) FROM pragma_table_info('journal_entries') WHERE name = 'reverses_entry_id')
-					+ (SELECT count(*) FROM pragma_table_info('shipments') WHERE name IN ('address_override', 'address_override_by')) AS alter_cols`
+					+ (SELECT count(*) FROM pragma_table_info('shipments') WHERE name IN ('address_override', 'address_override_by', 'version'))
+				+ (SELECT count(*) FROM pragma_table_info('linehaul_shipments') WHERE name = 'active')
+				+ (SELECT count(*) FROM pragma_table_info('login_challenges') WHERE name = 'auth_session_id') AS alter_cols,
+				(SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name IN (${CONCURRENCY_INDEXES.map((n) => `'${n}'`).join(', ')})) AS concurrency_indexes`
 			)
-			.first<{ version: string | null; tables: number; alter_cols: number }>();
+			.first<{
+				version: string | null;
+				tables: number;
+				alter_cols: number;
+				concurrency_indexes: number;
+			}>();
 		if (
 			probe?.version === SCHEMA_VERSION &&
 			Number(probe.tables) >= expectedTables &&
-			Number(probe.alter_cols) >= ALTER_STATEMENTS.length
+			Number(probe.alter_cols) >= ALTER_STATEMENTS.length &&
+			Number(probe.concurrency_indexes) >= CONCURRENCY_INDEXES.length
 		) {
 			return;
 		}
@@ -114,6 +144,86 @@ export async function ensureSchema(d1: D1Database): Promise<void> {
 		if ((cols.results ?? []).some((c) => c.name === alter.column)) continue;
 		await d1.prepare(alter.sql).run();
 	}
+
+	// Concurrency constraints (2026-12-24). Cleanup first, in the same every-boot block, so a
+	// database that already contains rows written by the old races can still gain the unique
+	// indexes instead of failing every boot: the earliest shipment keeps its idempotency key
+	// (later duplicates keep the shipment, lose only the key), and a shipment keeps at most
+	// one ACTIVE linehaul membership — the one shipments.linehaul_id points at when it exists.
+	// Every statement is a no-op once the indexes exist, because the races can no longer
+	// create the duplicates these statements remove.
+	await d1.batch([
+		d1.prepare(
+			`UPDATE shipments SET idempotency_key = NULL
+			 WHERE idempotency_key IS NOT NULL AND EXISTS (
+				SELECT 1 FROM shipments earlier
+				WHERE earlier.merchant_id = shipments.merchant_id
+				  AND earlier.idempotency_key = shipments.idempotency_key
+				  AND (earlier.created_at < shipments.created_at
+				       OR (earlier.created_at = shipments.created_at AND earlier.id < shipments.id))
+			 )`
+		),
+		d1.prepare(
+			`UPDATE linehaul_shipments SET active = 0
+			 WHERE active = 1 AND NOT EXISTS (
+				SELECT 1 FROM linehauls
+				WHERE linehauls.id = linehaul_shipments.linehaul_id
+				  AND linehauls.status IN ('loading', 'in_transit')
+			 )`
+		),
+		d1.prepare(
+			`UPDATE linehaul_shipments SET active = 0
+			 WHERE active = 1 AND EXISTS (
+				SELECT 1 FROM shipments
+				JOIN linehaul_shipments kept
+				  ON kept.shipment_id = shipments.id AND kept.linehaul_id = shipments.linehaul_id AND kept.active = 1
+				WHERE shipments.id = linehaul_shipments.shipment_id
+				  AND linehaul_shipments.linehaul_id <> shipments.linehaul_id
+			 )`
+		),
+		d1.prepare(
+			`UPDATE linehaul_shipments SET active = 0
+			 WHERE active = 1
+			   AND NOT EXISTS (
+				SELECT 1 FROM shipments
+				WHERE shipments.id = linehaul_shipments.shipment_id
+				  AND shipments.linehaul_id = linehaul_shipments.linehaul_id
+			   )
+			   AND EXISTS (
+				SELECT 1 FROM linehaul_shipments other
+				WHERE other.shipment_id = linehaul_shipments.shipment_id
+				  AND other.active = 1
+				  AND other.linehaul_id < linehaul_shipments.linehaul_id
+			   )`
+		),
+		d1.prepare(
+			`UPDATE shipments SET linehaul_id = (
+				SELECT linehaul_id FROM linehaul_shipments
+				WHERE shipment_id = shipments.id AND active = 1 LIMIT 1
+			 )
+			 WHERE EXISTS (
+				SELECT 1 FROM linehaul_shipments
+				WHERE shipment_id = shipments.id AND active = 1
+				  AND (shipments.linehaul_id IS NULL OR shipments.linehaul_id <> linehaul_shipments.linehaul_id)
+			 )`
+		),
+		d1.prepare(
+			`UPDATE shipments SET linehaul_id = NULL
+			 WHERE linehaul_id IS NOT NULL AND NOT EXISTS (
+				SELECT 1 FROM linehaul_shipments
+				WHERE shipment_id = shipments.id AND active = 1
+			 )`
+		),
+		d1.prepare(
+			'CREATE UNIQUE INDEX IF NOT EXISTS `shipments_merchant_idempotency_unique` ON `shipments` (`merchant_id`, `idempotency_key`) WHERE `idempotency_key` IS NOT NULL'
+		),
+		d1.prepare(
+			'CREATE UNIQUE INDEX IF NOT EXISTS `linehaul_shipments_active_shipment_unique` ON `linehaul_shipments` (`shipment_id`) WHERE `active` = 1'
+		),
+		d1.prepare(
+			'CREATE UNIQUE INDEX IF NOT EXISTS `login_challenges_auth_session_unique` ON `login_challenges` (`auth_session_id`) WHERE `auth_session_id` IS NOT NULL'
+		)
+	]);
 
 	// Only the version write is gated now; everything above is safe to repeat on every boot.
 	const row = await d1

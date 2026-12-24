@@ -25,9 +25,9 @@ function makeD1() {
 	db.exec(`
 		INSERT INTO shipments (id, code, tracking_token, merchant_id, branch_id, dest_branch_id, area_id,
 			recipient_name, recipient_phone, recipient_address, cod_amount, delivery_fee, cod_fee,
-			return_fee, total_fee, status, created_at, status_changed_at, updated_at)
+			return_fee, total_fee, status, assigned_courier_id, created_at, status_changed_at, updated_at)
 		VALUES ('sh_guard', 'EG-999999', 'tok_guard', 'm_1', 'b_1', 'b_1', 'a_1',
-			'مستلم', '01000000000', 'شارع', 5000, 3000, 100, 0, 3000, 'out_for_delivery', 1, 1, 1)
+			'مستلم', '01000000000', 'شارع', 5000, 3000, 100, 0, 3000, 'out_for_delivery', 'c_1', 1, 1, 1)
 	`);
 
 	const prepare = (sql: string) => ({
@@ -78,6 +78,7 @@ function assignment(suffix: string) {
 		from: 'at_branch',
 		to: 'out_for_delivery',
 		at: 2000,
+		expected: { version: 0, statusChangedAt: 1, assignedCourierId: 'c_1' },
 		set: { assignedCourierId: 'c_1' },
 		event: {
 			id: `evt_${suffix}`,
@@ -104,6 +105,7 @@ function delivery(suffix: string) {
 		from: 'out_for_delivery',
 		to: 'delivered',
 		at: 1000 + Number(suffix.length),
+		expected: { version: 0, statusChangedAt: 1, assignedCourierId: 'c_1' },
 		set: { deliveredAt: 1000, failureReason: null },
 		event: {
 			id: `evt_${suffix}`,
@@ -154,6 +156,31 @@ describe('the transition guard', () => {
 				}
 			).status
 		}).toEqual({ events: 1, outbox: 1, status: 'out_for_delivery' });
+	});
+
+	it('rejects a stale ABA delivery after reassignment back to the same status', async () => {
+		const { db, handle } = makeD1();
+		// out_for_delivery(c_1,v0) -> failed -> at_branch -> out_for_delivery(c_2,v3):
+		// status matches the stale request again, version/courier do not.
+		db.exec(
+			`UPDATE shipments SET status = 'out_for_delivery', assigned_courier_id = 'c_2',
+			 version = 3, status_changed_at = 4000 WHERE id = 'sh_guard'`
+		);
+		const stale = await postShipmentTransition(handle, delivery('stale'));
+		expect(stale.moved).toBe(false);
+		expect({
+			events: count(db, 'SELECT count(*) AS n FROM shipment_events'),
+			entries: count(db, 'SELECT count(*) AS n FROM journal_entries'),
+			outbox: count(db, 'SELECT count(*) AS n FROM webhook_outbox'),
+			row: db
+				.prepare("SELECT status, assigned_courier_id, version FROM shipments WHERE id = 'sh_guard'")
+				.get()
+		}).toEqual({
+			events: 0,
+			entries: 0,
+			outbox: 0,
+			row: { status: 'out_for_delivery', assigned_courier_id: 'c_2', version: 3 }
+		});
 	});
 
 	it('lets one of two concurrent deliveries move the shipment and the loser write nothing', async () => {

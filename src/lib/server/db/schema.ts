@@ -136,6 +136,8 @@ export const shipments = sqliteTable('shipments', {
 	assignedCourierId: text('assigned_courier_id'),
 	linehaulId: text('linehaul_id'),
 	attempts: integer('attempts').notNull().default(0),
+	/** optimistic-concurrency version: every status claim increments it in SQL (ABA guard) */
+	version: integer('version').notNull().default(0),
 	failureReason: text('failure_reason'),
 	idempotencyKey: text('idempotency_key'),
 	createdBy: text('created_by').notNull().default('system'),
@@ -227,7 +229,9 @@ export const linehaulShipments = sqliteTable(
 		shipmentId: text('shipment_id').notNull(),
 		loaded: integer('loaded', { mode: 'boolean' }).notNull().default(false),
 		loadedAt: integer('loaded_at'),
-		loadedBy: text('loaded_by')
+		loadedBy: text('loaded_by'),
+		/** 1 while the linehaul is loading/in transit; partial-unique on shipment while active */
+		active: integer('active', { mode: 'boolean' }).notNull().default(true)
 	},
 	(t) => [primaryKey({ columns: [t.linehaulId, t.shipmentId] })]
 );
@@ -454,6 +458,8 @@ export const auditEvents = sqliteTable('audit_events', {
 /** Brute-force guard: 3 failed logins lock the email for 15 minutes. */
 export const loginChallenges = sqliteTable('login_challenges', {
 	sessionId: text('session_id').primaryKey(),
+	/** Better Auth session this challenge gates; hooks require a verified row for the exact session */
+	authSessionId: text('auth_session_id'),
 	userId: text('user_id').notNull(),
 	code: text('code').notNull(),
 	expiresAt: integer('expires_at').notNull(),

@@ -52,6 +52,12 @@ for (const theme of ['light', 'dark'] as const) {
 		await page.keyboard.press('Enter');
 		await page.waitForURL(/\/admin\/live/);
 		await page.goBack();
+		// Palette navigation can replace the history entry (view transitions), so
+		// goBack does not always land on dispatch; fall back to a direct visit
+		// instead of timing out on a combobox that is on another page.
+		await page
+			.waitForURL(/\/admin\/dispatch/, { timeout: 5_000 })
+			.catch(() => page.goto('/admin/dispatch'));
 
 		// branch select
 		await page.getByRole('combobox', { name: 'الفرع' }).click();
@@ -78,7 +84,7 @@ test('assigning a courier from a row changes the shipment', async ({ page }) => 
 	await expect(assign).toBeVisible();
 	const code = (await row.locator('.d-id').innerText()).trim();
 	await assign.click();
-	await page.getByRole('menuitem').first().click();
+	await page.getByRole('menuitem', { disabled: false }).first().click();
 	await expect(page.getByText('تم تحديث حالة الشحنة')).toBeVisible();
 	await expect(page.locator('tbody tr', { hasText: code }).locator('.d-who')).not.toHaveClass(
 		/none/

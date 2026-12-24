@@ -63,7 +63,7 @@ test('two concurrent deliveries move the shipment once and the loser writes noth
 	// Two separate request contexts, so the pair is not serialised by one keep-alive socket: that is
 	// what makes the two requests overlap inside the server instead of queueing in front of it.
 	const other = await pwRequest.newContext({
-		baseURL: 'http://localhost:5173',
+		baseURL: `http://localhost:${process.env.E2E_PORT ?? 5173}`,
 		storageState: 'e2e/.auth/user.json'
 	});
 	const deliver = (ctx: typeof request) =>

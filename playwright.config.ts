@@ -1,13 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const port = Number(process.env.E2E_PORT ?? 5173);
+
 export default defineConfig({
 	webServer: {
-		command: 'pnpm dev --port 5173 --bypass-lock',
-		url: 'http://localhost:5173/login',
+		command: `pnpm dev --port ${port} --bypass-lock`,
+		url: `http://localhost:${port}/login`,
 		reuseExistingServer: false,
 		timeout: 120_000
 	},
-	use: { baseURL: 'http://localhost:5173', channel: 'chrome', trace: 'retain-on-failure' },
+	use: { baseURL: `http://localhost:${port}`, channel: 'chrome', trace: 'retain-on-failure' },
 	projects: [
 		{ name: 'setup', testMatch: /auth\.setup\.ts/ },
 		{

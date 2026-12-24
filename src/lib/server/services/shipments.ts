@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import type { Db } from '../db/index';
 import {
 	areas,
@@ -7,8 +7,7 @@ import {
 	merchants,
 	rateCards,
 	shipmentEvents,
-	shipments,
-	webhookOutbox
+	shipments
 } from '../db/schema';
 import { HOUR_MS, formatDateTime } from '#lib/domain/clock.ts';
 import { generateTrackingToken, randomId } from '../domain/ids';
@@ -16,11 +15,10 @@ import { buildDeliveryLines, buildReturnLines, getCourierCustody } from './ledge
 import { postCourierHandover, postShipmentTransition } from './guarded-posts';
 import { calculateQuote } from '../domain/pricing';
 import { assertTransition, statusLabel, type ShipmentStatus } from '#lib/domain/state-machine.ts';
-import { auditStatement, recordAudit } from './audit';
+import { auditStatement } from './audit';
 import { checkAddress } from './address';
 import { enqueueNotification } from './notifications';
 import { ServiceError, type Actor } from './types';
-import { outboxRow } from './webhook-dispatcher';
 
 export type Shipment = typeof shipments.$inferSelect;
 export type ShipmentEvent = typeof shipmentEvents.$inferSelect;
@@ -39,32 +37,6 @@ const STATUS_TEMPLATE: Partial<Record<ShipmentStatus, string>> = {
 /** Courier wage per delivered shipment (long-haul destinations pay more). */
 export function courierFeeForBranch(destBranchId: string): number {
 	return destBranchId === 'br_bsr' || destBranchId === 'br_njf' ? 1500 : 1000;
-}
-
-export async function nextShipmentCode(db: Db): Promise<string> {
-	const rows = await db
-		.select({ code: shipments.code })
-		.from(shipments)
-		.where(sql`${shipments.code} like 'EG-%'`);
-	let max = 0;
-	for (const r of rows) {
-		const m = /^EG-(\d+)$/.exec(r.code);
-		if (m) max = Math.max(max, Number(m[1]));
-	}
-	return `EG-${String(max + 1).padStart(6, '0')}`;
-}
-
-async function uniqueTrackingToken(db: Db): Promise<string> {
-	for (let i = 0; i < 5; i++) {
-		const token = generateTrackingToken();
-		const [existing] = await db
-			.select({ id: shipments.id })
-			.from(shipments)
-			.where(eq(shipments.trackingToken, token))
-			.limit(1);
-		if (!existing) return token;
-	}
-	throw new ServiceError('تعذر توليد رمز تتبع فريد', 'internal_error', 500);
 }
 
 export async function getShipmentById(db: Db, id: string): Promise<Shipment | null> {
@@ -115,7 +87,7 @@ async function templateVarsFor(db: Db, sh: Shipment): Promise<Record<string, str
 	};
 }
 
-async function notifyForStatus(db: Db, sh: Shipment, to: ShipmentStatus): Promise<void> {
+export async function notifyForStatus(db: Db, sh: Shipment, to: ShipmentStatus): Promise<void> {
 	const key = STATUS_TEMPLATE[to];
 	if (!key) return;
 	try {
@@ -250,99 +222,171 @@ export async function createShipment(
 	const deliveryFee = quote.baseFee + quote.weightFee;
 	const totalFee = deliveryFee + quote.codFee;
 	const now = Date.now();
-	const id = randomId('sh', 12);
-	const code = await nextShipmentCode(db);
-	const trackingToken = await uniqueTrackingToken(db);
-
-	const row: Shipment = {
-		id,
-		code,
-		trackingToken,
-		merchantId: merchant.id,
-		orderRef: (input.orderRef ?? '').trim(),
-		branchId: merchant.branchId,
-		destBranchId: area.branchId,
-		areaId: area.id,
-		recipientName,
-		recipientPhone,
-		recipientAddress,
-		codAmount: quote.codAmount,
-		deliveryFee,
-		codFee: quote.codFee,
-		returnFee: quote.returnFee,
-		totalFee,
-		weightGrams: quote.weightGrams,
-		status: 'registered',
-		assignedCourierId: null,
-		linehaulId: null,
-		attempts: 0,
-		failureReason: null,
-		idempotencyKey,
-		createdBy: actor.name,
-		addressOverride,
-		addressOverrideBy: addressOverride ? actor.name : '',
-		createdAt: now,
-		pickedUpAt: null,
-		deliveredAt: null,
-		statusChangedAt: now,
-		updatedAt: now
-	};
-	await db.insert(shipments).values(row);
-	await db.insert(shipmentEvents).values({
-		id: randomId('evt', 10),
-		shipmentId: id,
-		type: 'registered',
-		fromStatus: null,
-		toStatus: 'registered',
-		actorId: actor.id ?? null,
-		actorName: actor.name,
-		actorRole: actor.role,
-		branchId: merchant.branchId,
-		courierId: null,
-		note: [
-			input.orderRef ? `مرجع الطلب ${input.orderRef}` : '',
-			addressOverride ? `قُبل العنوان خارج قائمة ${area.name}: ${addressOverride}` : ''
-		]
-			.filter(Boolean)
-			.join(' · '),
-		payload: { totalFee, codAmount: quote.codAmount },
-		createdAt: now
-	});
-	await recordAudit(db, {
-		category: 'shipment',
-		title: `تسجيل شحنة جديدة ${code}`,
-		pill: 'info',
-		actor,
-		note: addressOverride
-			? `الشحنة ${code} — ${recipientName} · ${area.name} · قُبل العنوان خارج قائمة المنطقة: ${addressOverride}`
-			: `الشحنة ${code} — ${recipientName} · ${area.name}`,
-		after: {
-			code,
-			status: 'registered',
-			codAmount,
-			totalFee,
-			...(addressOverride ? { addressOverride, address: recipientAddress } : {})
-		}
-	});
-	await notifyForStatus(db, row, 'registered');
-	// Queued in the outbox like every other event: the dispatcher makes the request, so nothing is
-	// sent around the registration and no failure here can leave a shipment half-announced.
-	await db.insert(webhookOutbox).values(
-		outboxRow({
-			id: randomId('obx', 12),
-			eventType: 'order.created',
-			shipmentCode: code,
-			payload: {
-				shipmentCode: code,
-				status: 'registered',
-				codAmount,
-				totalFee,
-				merchant: merchant.name
+	// Creation is one D1 batch: shipment + event + audit + webhook outbox land together or
+	// not at all. The shipment code is allocated inside the INSERT (never max+1 read in the
+	// app), and the partial-unique (merchant_id, idempotency_key) index is the guard that
+	// makes two concurrent same-key creates produce exactly one shipment: the loser rolls
+	// back whole and replays the winner's row. Code/token collisions retry with fresh
+	// values; every statement stays far under D1's 100-parameter cap.
+	const client = (db as unknown as { $client?: D1Database }).$client;
+	if (!client) throw new ServiceError('قاعدة البيانات لا تدعم الإنشاء المحمي', 'no_raw_client', 500);
+	for (let attempt = 0; attempt < 8; attempt++) {
+		const id = randomId('sh', 12);
+		const trackingToken = generateTrackingToken();
+		const eventId = randomId('evt', 10);
+		const codeOf = '(SELECT code FROM shipments WHERE id = ?)';
+		const { statement: audit } = auditStatement(
+			db,
+			{
+				category: 'shipment',
+				title: 'تسجيل شحنة جديدة ',
+				pill: 'info',
+				actor,
+				note: '',
+				after: { status: 'registered', codAmount, totalFee }
 			},
-			now
-		})
-	);
-	return { shipment: row, created: true };
+			{
+				guard: 'EXISTS (SELECT 1 FROM shipments WHERE id = ?)',
+				guardParams: [id],
+				sqlFields: {
+					title: { sql: `? || ${codeOf}`, params: ['تسجيل شحنة جديدة ', id] },
+					note: {
+						sql: `? || ${codeOf} || ?`,
+						params: [
+							'الشحنة ',
+							id,
+							addressOverride
+								? ` — ${recipientName} · ${area.name} · قُبل العنوان خارج قائمة المنطقة: ${addressOverride}`
+								: ` — ${recipientName} · ${area.name}`
+						]
+					},
+					after: {
+						sql: addressOverride
+							? `json_object('code', ${codeOf}, 'status', 'registered', 'codAmount', ?, 'totalFee', ?, 'addressOverride', ?, 'address', ?)`
+							: `json_object('code', ${codeOf}, 'status', 'registered', 'codAmount', ?, 'totalFee', ?)`,
+						params: addressOverride
+							? [id, codAmount, totalFee, addressOverride, recipientAddress]
+							: [id, codAmount, totalFee]
+					}
+				}
+			}
+		);
+		try {
+			await client.batch([
+				client
+					.prepare(
+						`INSERT INTO shipments
+						 (id, code, tracking_token, merchant_id, order_ref, branch_id, dest_branch_id,
+						  area_id, recipient_name, recipient_phone, recipient_address, cod_amount,
+						  delivery_fee, cod_fee, return_fee, total_fee, weight_grams, status,
+						  assigned_courier_id, linehaul_id, attempts, version, failure_reason,
+						  idempotency_key, created_by, address_override, address_override_by,
+						  created_at, picked_up_at, delivered_at, status_changed_at, updated_at)
+						 SELECT ?, 'EG-' || printf('%06d', (SELECT COALESCE(MAX(CAST(SUBSTR(code, 4) AS INTEGER)), 0) + 1 FROM shipments WHERE code LIKE 'EG-%')),
+						  ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'registered', NULL, NULL, 0, 0, NULL,
+						  ?, ?, ?, ?, ?, NULL, NULL, ?, ?`
+					)
+					.bind(
+						id,
+						trackingToken,
+						merchant.id,
+						(input.orderRef ?? '').trim(),
+						merchant.branchId,
+						area.branchId,
+						area.id,
+						recipientName,
+						recipientPhone,
+						recipientAddress,
+						quote.codAmount,
+						deliveryFee,
+						quote.codFee,
+						quote.returnFee,
+						totalFee,
+						quote.weightGrams,
+						idempotencyKey,
+						actor.name,
+						addressOverride,
+						addressOverride ? actor.name : '',
+						now,
+						now,
+						now
+					),
+				client
+					.prepare(
+						`INSERT INTO shipment_events
+						 (id, shipment_id, type, from_status, to_status, actor_id, actor_name, actor_role,
+						  branch_id, courier_id, note, payload, created_at)
+						 SELECT ?, ?, 'registered', NULL, 'registered', ?, ?, ?, ?, NULL, ?,
+						  json_object('totalFee', ?, 'codAmount', ?), ?
+						 WHERE changes() > 0`
+					)
+					.bind(
+						eventId,
+						id,
+						actor.id ?? null,
+						actor.name,
+						actor.role,
+						merchant.branchId,
+						[
+							input.orderRef ? `مرجع الطلب ${input.orderRef}` : '',
+							addressOverride ? `قُبل العنوان خارج قائمة ${area.name}: ${addressOverride}` : ''
+						]
+							.filter(Boolean)
+							.join(' · '),
+						totalFee,
+						quote.codAmount,
+						now
+					),
+				client
+					.prepare(
+						`INSERT INTO webhook_outbox
+						 (id, event_type, shipment_code, payload, state, attempts, next_attempt_at,
+						  last_response_code, last_error, created_at, updated_at)
+						 SELECT ?, 'order.created', ${codeOf},
+						  json_object('shipmentCode', ${codeOf}, 'status', 'registered',
+						   'codAmount', ?, 'totalFee', ?, 'merchant', ?),
+						  'pending', 0, ?, NULL, '', ?, ?
+						 WHERE changes() > 0`
+					)
+					.bind(
+						randomId('obx', 12),
+						id,
+						id,
+						quote.codAmount,
+						totalFee,
+						merchant.name,
+						now,
+						now,
+						now
+					),
+				audit
+			]);
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			if (!/unique|constraint/i.test(message)) throw error;
+			// Lost an idempotency race: replay the winner, write nothing of our own.
+			if (idempotencyKey) {
+				const [existing] = await db
+					.select()
+					.from(shipments)
+					.where(
+						and(
+							eq(shipments.idempotencyKey, idempotencyKey),
+							eq(shipments.merchantId, input.merchantId)
+						)
+					)
+					.limit(1);
+				if (existing) return { shipment: existing, created: false };
+			}
+			// Code/token/id collision: fresh values and retry the whole batch.
+			continue;
+		}
+		const row = await getShipmentById(db, id);
+		if (!row) throw new ServiceError('تعذر قراءة الشحنة بعد إنشائها', 'internal_error', 500);
+		await notifyForStatus(db, row, 'registered');
+		return { shipment: row, created: true };
+	}
+	throw new ServiceError('تعذر إنشاء الشحنة بسبب تعارض متكرر، أعد المحاولة', 'conflict', 409);
 }
 
 export type TransitionInput = {
@@ -397,7 +441,7 @@ export async function transitionShipment(db: Db, input: TransitionInput): Promis
 		updates.failureReason = input.failureReason?.trim() || 'تعذر التسليم';
 	}
 
-	const updated: Shipment = { ...shipment, ...updates };
+	const updated: Shipment = { ...shipment, ...updates, version: shipment.version + 1 };
 	const courierActorId = courierId ?? null;
 	const eventId = randomId('evt', 10);
 
@@ -494,12 +538,17 @@ export async function transitionShipment(db: Db, input: TransitionInput): Promis
 		from,
 		to,
 		at: now,
+		expected: {
+			version: shipment.version,
+			statusChangedAt: shipment.statusChangedAt,
+			assignedCourierId: shipment.assignedCourierId
+		},
 		set: {
 			assignedCourierId: updates.assignedCourierId,
 			pickedUpAt: updates.pickedUpAt ?? undefined,
 			deliveredAt: updates.deliveredAt ?? undefined,
 			failureReason: updates.failureReason,
-			attempts: updates.attempts
+			incrementAttempts: to === 'failed_delivery'
 		},
 		event: {
 			id: eventId,

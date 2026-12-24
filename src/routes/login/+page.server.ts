@@ -11,8 +11,14 @@ import {
 	loginChallenges,
 	loginGuards,
 	profiles,
+	session as authSession,
 	user
 } from '#lib/server/db/schema.ts';
+import {
+	claimOtpVerification,
+	registerLoginFailure,
+	rotateOtpChallenge
+} from '#lib/server/services/login-guard.ts';
 import { generateOtp, randomId } from '#lib/server/domain/ids.ts';
 import { roleHome } from '#lib/server/domain/roles.ts';
 import { shouldSeedDemoData } from '#lib/domain/bootstrap.ts';
@@ -82,18 +88,9 @@ async function registerFailure(
 	key: string,
 	maxAttempts: number = MAX_ATTEMPTS
 ): Promise<{ lockedUntil: number | null; attemptsLeft: number }> {
-	const now = Date.now();
-	const state = await guardState(db, key);
-	const nextAttempts = state.failedAttempts + 1;
-	const lockedUntil = nextAttempts >= maxAttempts ? now + LOCK_MS : null;
-	await db
-		.insert(loginGuards)
-		.values({ email: key, failedAttempts: nextAttempts, lockedUntil, updatedAt: now })
-		.onConflictDoUpdate({
-			target: loginGuards.email,
-			set: { failedAttempts: nextAttempts, lockedUntil, updatedAt: now }
-		});
-	return { lockedUntil, attemptsLeft: Math.max(0, MAX_ATTEMPTS - nextAttempts) };
+	// One atomic upsert: parallel failures each increment in SQL and the lock is
+	// computed in the same statement (see login-guard.ts).
+	return registerLoginFailure(db, key, maxAttempts, LOCK_MS);
 }
 
 async function resetGuard(db: ReturnType<typeof getDb>, key: string) {
@@ -119,8 +116,10 @@ function clientKey(getClientAddress: () => string): string {
  * person's typos lock the account for everyone, and the code step used to spend the
  * password's allowance instead of its own.
  */
-function guardKey(email: string, client: string, scope: 'password' | 'otp'): string {
-	return `${email}@${client}${scope === 'otp' ? '|otp' : ''}`;
+function guardKey(identity: string, client: string, scope: 'password' | 'otp'): string {
+	// Password scope keys on the submitted email; OTP scope keys on the challenge's
+	// user id from the database, so editing the form email cannot mint a fresh counter.
+	return `${identity}@${client}${scope === 'otp' ? '|otp' : ''}`;
 }
 
 async function credentialsValid(
@@ -149,14 +148,62 @@ async function signInWithBetterAuth(
 	request: Request,
 	email: string,
 	password: string
-): Promise<void> {
+): Promise<string> {
 	const { locals } = getRequestEvent();
 	if (!locals.auth) throw new Error('auth unavailable');
 	const result = await locals.auth.api.signInEmail({
 		body: { email, password },
 		headers: request.headers
 	});
-	if (!result || !('user' in result) || !result.user) throw new Error('sign-in failed');
+	if (!result || !('user' in result) || !result.user || !result.token) {
+		throw new Error('sign-in failed');
+	}
+	// Bind the challenge to the exact Better Auth session row, server-side. The
+	// challenge cookie alone is never the proof (hooks checks this binding).
+	const db = getDb(getEnv().DB);
+	const [row] = await db
+		.select({ id: authSession.id })
+		.from(authSession)
+		.where(eq(authSession.token, result.token))
+		.limit(1);
+	if (!row) throw new Error('sign-in session not found');
+	return row.id;
+}
+
+async function currentAuthSessionId(request: Request): Promise<string | null> {
+	const { locals } = getRequestEvent();
+	if (!locals.auth) return null;
+	try {
+		const session = await locals.auth.api.getSession({ headers: request.headers });
+		return session?.session.id ?? null;
+	} catch {
+		return null;
+	}
+}
+
+/** Challenge from the cookie, or — if the cookie was deleted — from the bound session. */
+async function resolveChallenge(
+	db: ReturnType<typeof getDb>,
+	cookies: { get: (name: string) => string | undefined },
+	request: Request
+) {
+	const challengeId = cookies.get(CHALLENGE_COOKIE);
+	if (challengeId) {
+		const [row] = await db
+			.select()
+			.from(loginChallenges)
+			.where(eq(loginChallenges.sessionId, challengeId))
+			.limit(1);
+		if (row) return row;
+	}
+	const authSessionId = await currentAuthSessionId(request);
+	if (!authSessionId) return null;
+	const [row] = await db
+		.select()
+		.from(loginChallenges)
+		.where(eq(loginChallenges.authSessionId, authSessionId))
+		.limit(1);
+	return row ?? null;
 }
 
 export const load: PageServerLoad = async ({ cookies, url }) => {
@@ -196,12 +243,12 @@ export const actions: Actions = {
 		const db = getDb(getEnv().DB);
 		const [found] = await db.select().from(user).where(eq(user.email, email)).limit(1);
 		if (!found) return fail(503, { step: 'credentials' as const, error: 'بيانات التجربة غير جاهزة بعد.' });
-		try { await signInWithBetterAuth(request, email, 'Alnour2026!'); }
+		let authSessionId: string;
+		try { authSessionId = await signInWithBetterAuth(request, email, 'Alnour2026!'); }
 		catch { return fail(503, { step: 'credentials' as const, error: 'بيانات التجربة غير جاهزة بعد.' }); }
 		const now = Date.now();
-		await db.delete(loginChallenges).where(eq(loginChallenges.userId, found.id));
 		const challengeId = randomId('ch', 16);
-		await db.insert(loginChallenges).values({ sessionId: challengeId, userId: found.id, code: '000000', expiresAt: now + OTP_TTL_MS, verifiedAt: now, createdAt: now });
+		await db.insert(loginChallenges).values({ sessionId: challengeId, authSessionId, userId: found.id, code: '000000', expiresAt: now + OTP_TTL_MS, verifiedAt: now, createdAt: now });
 		cookies.delete(CHALLENGE_COOKIE, { path: '/login' });
 		redirect(303, '/admin');
 	},
@@ -272,8 +319,9 @@ export const actions: Actions = {
 		// The session is created here, once, from the password. The code step then completes it:
 		// until the challenge is verified, hooks treats this session as signed out, so the
 		// password never has to be kept by the browser for a second call.
+		let authSessionId: string;
 		try {
-			await signInWithBetterAuth(request, email, password);
+			authSessionId = await signInWithBetterAuth(request, email, password);
 		} catch (error) {
 			console.error('login: session creation failed', error);
 			return fail(401, {
@@ -283,11 +331,11 @@ export const actions: Actions = {
 			});
 		}
 		const now = Date.now();
-		await db.delete(loginChallenges).where(eq(loginChallenges.userId, userId));
 		const challengeId = randomId('ch', 16);
 		const code = generateOtp();
 		await db.insert(loginChallenges).values({
 			sessionId: challengeId,
+			authSessionId,
 			userId,
 			code,
 			expiresAt: now + OTP_TTL_MS,
@@ -315,35 +363,32 @@ export const actions: Actions = {
 
 	verify: async ({ request, cookies, getClientAddress }) => {
 		const form = await request.formData();
-		const email = cleanEmail(form.get('email'));
+		const formEmail = cleanEmail(form.get('email'));
 		const next = safeNext(form.get('next'));
 		const code = formString(form.get('code')).replace(/\D/g, '');
-
-		const challengeId = cookies.get(CHALLENGE_COOKIE);
 		const db = getDb(getEnv().DB);
-
-		if (!challengeId) {
+		const challenge = await resolveChallenge(db, cookies, request);
+		if (!challenge || challenge.verifiedAt || !challenge.authSessionId) {
 			return fail(400, {
 				step: 'credentials' as const,
-				email,
-				error: 'انتهت جلسة الدخول. أعد إدخال بياناتك.'
-			});
-		}
-		const [challenge] = await db
-			.select()
-			.from(loginChallenges)
-			.where(eq(loginChallenges.sessionId, challengeId))
-			.limit(1);
-		if (!challenge || challenge.verifiedAt) {
-			return fail(400, {
-				step: 'credentials' as const,
-				email,
+				email: formEmail,
 				error: 'رمز التحقق غير صالح. أعد المحاولة.'
 			});
 		}
-
+		// The bound session must be the caller's session; a stolen challenge cookie
+		// alone cannot verify someone else's session.
+		const authSessionId = await currentAuthSessionId(request);
+		if (!authSessionId || authSessionId !== challenge.authSessionId) {
+			return fail(400, {
+				step: 'credentials' as const,
+				email: formEmail,
+				error: 'انتهت جلسة الدخول. أعد إدخال بياناتك.'
+			});
+		}
+		const [owner] = await db.select().from(user).where(eq(user.id, challenge.userId)).limit(1);
+		const email = owner?.email ?? formEmail;
 		const client = clientKey(getClientAddress);
-		const otpKey = guardKey(email, client, 'otp');
+		const otpKey = guardKey(`user:${challenge.userId}`, client, 'otp');
 		const guard = await guardState(db, otpKey);
 		if (guard.lockedUntil) {
 			return fail(429, {
@@ -353,7 +398,6 @@ export const actions: Actions = {
 				next
 			});
 		}
-
 		if (Date.now() > challenge.expiresAt) {
 			return fail(400, {
 				step: 'otp' as const,
@@ -363,8 +407,49 @@ export const actions: Actions = {
 				error: 'انتهت صلاحية الرمز. اطلب رمزا جديدا.'
 			});
 		}
-
-		if (code.length !== 6 || code !== challenge.code) {
+		const [profile] = await db
+			.select()
+			.from(profiles)
+			.where(eq(profiles.userId, challenge.userId))
+			.limit(1);
+		if (!profile?.isActive) {
+			return fail(403, {
+				step: 'credentials' as const,
+				email,
+				error: 'هذا الحساب غير مفعل. راجع مسؤول التشغيل.'
+			});
+		}
+		// Atomic claim: exact code + unverified + unexpired + bound session, in SQL.
+		// A resend that rotated first, or a parallel verify, makes this lose.
+		const claimed =
+			code.length === 6 &&
+			(await claimOtpVerification(db, {
+				challengeId: challenge.sessionId,
+				authSessionId,
+				code
+			}));
+		if (!claimed) {
+			const [fresh] = await db
+				.select()
+				.from(loginChallenges)
+				.where(eq(loginChallenges.sessionId, challenge.sessionId))
+				.limit(1);
+			if (fresh?.verifiedAt) {
+				return fail(400, {
+					step: 'credentials' as const,
+					email,
+					error: 'رمز التحقق غير صالح. أعد المحاولة.'
+				});
+			}
+			if (fresh && Date.now() > fresh.expiresAt) {
+				return fail(400, {
+					step: 'otp' as const,
+					email,
+					expired: true,
+					next,
+					error: 'انتهت صلاحية الرمز. اطلب رمزا جديدا.'
+				});
+			}
 			const result = await registerFailure(db, otpKey, MAX_OTP_ATTEMPTS);
 			await recordAudit(db, {
 				category: 'login',
@@ -389,28 +474,9 @@ export const actions: Actions = {
 				error: `رمز التحقق غير صحيح. بقيت ${result.attemptsLeft} محاولة قبل إقفال الحساب.`
 			});
 		}
-
-		await db
-			.update(loginChallenges)
-			.set({ verifiedAt: Date.now() })
-			.where(eq(loginChallenges.sessionId, challengeId));
 		cookies.delete(CHALLENGE_COOKIE, { path: '/login' });
 		await resetGuard(db, otpKey);
 		await resetGuard(db, guardKey(email, client, 'password'));
-
-		const [profile] = await db
-			.select()
-			.from(profiles)
-			.where(eq(profiles.userId, challenge.userId))
-			.limit(1);
-		if (!profile?.isActive) {
-			return fail(403, {
-				step: 'credentials' as const,
-				email,
-				error: 'هذا الحساب غير مفعل. راجع مسؤول التشغيل.'
-			});
-		}
-
 		await recordAudit(db, {
 			category: 'login',
 			title: 'تسجيل دخول',
@@ -419,37 +485,34 @@ export const actions: Actions = {
 			note: `دخول ${profile.displayName} (${email})`,
 			meta: { email }
 		});
-
 		redirect(303, next ?? roleHome(profile.role));
 	},
 
 	resend: async ({ request, cookies, getClientAddress }) => {
 		const form = await request.formData();
-		const email = cleanEmail(form.get('email'));
+		const formEmail = cleanEmail(form.get('email'));
 		const next = safeNext(form.get('next'));
-		const challengeId = cookies.get(CHALLENGE_COOKIE);
 		const db = getDb(getEnv().DB);
-		if (!challengeId) {
+		const challenge = await resolveChallenge(db, cookies, request);
+		if (!challenge || challenge.verifiedAt || !challenge.authSessionId) {
 			return fail(400, {
 				step: 'credentials' as const,
-				email,
+				email: formEmail,
 				error: 'انتهت جلسة الدخول. أعد إدخال بياناتك.'
 			});
 		}
-		const [challenge] = await db
-			.select()
-			.from(loginChallenges)
-			.where(eq(loginChallenges.sessionId, challengeId))
-			.limit(1);
-		if (!challenge) {
+		const authSessionId = await currentAuthSessionId(request);
+		if (!authSessionId || authSessionId !== challenge.authSessionId) {
 			return fail(400, {
 				step: 'credentials' as const,
-				email,
+				email: formEmail,
 				error: 'انتهت جلسة الدخول. أعد إدخال بياناتك.'
 			});
 		}
+		const [owner] = await db.select().from(user).where(eq(user.id, challenge.userId)).limit(1);
+		const email = owner?.email ?? formEmail;
 		const client = clientKey(getClientAddress);
-		const guard = await guardState(db, guardKey(email, client, 'otp'));
+		const guard = await guardState(db, guardKey(`user:${challenge.userId}`, client, 'otp'));
 		if (guard.lockedUntil) {
 			return fail(429, {
 				step: 'otp' as const,
@@ -461,10 +524,29 @@ export const actions: Actions = {
 		const now = Date.now();
 		const code = generateOtp();
 		const expiresAt = now + OTP_TTL_MS;
-		await db
-			.update(loginChallenges)
-			.set({ code, expiresAt, createdAt: now })
-			.where(eq(loginChallenges.sessionId, challengeId));
+		// Rotation claims only an unverified challenge bound to this session; if a
+		// verify won first, this matches nothing and cannot reopen the challenge.
+		const rotated = await rotateOtpChallenge(db, {
+			challengeId: challenge.sessionId,
+			authSessionId,
+			code,
+			expiresAt,
+			now
+		});
+		if (!rotated) {
+			return fail(400, {
+				step: 'credentials' as const,
+				email,
+				error: 'رمز التحقق غير صالح. أعد المحاولة.'
+			});
+		}
+		cookies.set(CHALLENGE_COOKIE, challenge.sessionId, {
+			path: '/login',
+			httpOnly: true,
+			sameSite: 'lax',
+			secure: new URL(request.url).protocol === 'https:',
+			maxAge: 600
+		});
 		return {
 			step: 'otp' as const,
 			email,

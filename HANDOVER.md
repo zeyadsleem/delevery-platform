@@ -156,3 +156,45 @@ https://deleveryplatform-site-prod-admdupw26y2cf2au.zeyadsleem1.workers.dev
 `screens/responsive-*.png` عند 320/390. البوابات كما هي: vitest ‏75/75،
 وplaywright ‏59/59، و`check` صفر/صفر، و`tsc` وeslint نظيفان (أضيف `/dist`
 إلى `.gitignore` فكان مخرجات بناء تُفشل eslint على الشجرة كاملة).
+
+---
+
+## ٨. إصلاح Race Conditions الحرجة (2026-12-24)
+
+طُبّقت قواعد Concurrency في `~/AGENTS.md` على المسارات الحرجة، وmoney guards
+بقيت داخل SQL كما هي دون إضعاف:
+
+- إنشاء الشحنة: فهرس جزئي فريد `(merchant_id, idempotency_key)`، الكود يُخصَّص
+  داخل INSERT، والشحنة+الحدث+الأوديت+الأوت بوكس في D1 batch واحد؛ الخاسر في
+  سباق نفس المفتاح يعيد شحنة الفائز (`created: false`) ولا يكتب شيئًا.
+- انتقالات الشحنة ABA-safe: عمود `version` (ALTER محروس) يزيد داخل SQL،
+  والمطالبة تشترط `status + version + status_changed_at + assigned_courier_id`؛
+  محاولات التسليم الفاشلة `attempts = attempts + 1` داخل SQL لا قيمة مطلقة.
+- OTP fail-closed: عدّاد الفشل upsert ذري واحد (قفل محسوب في نفس البيان)،
+  مفتاح OTP مربوط بـuser id من قاعدة البيانات لا إيميل النموذج، التحقق والتدوير
+  مطالبات مشروطة (كود+غير مُتحقق+غير منتهٍ)، والتحدي مربوط خادميًا بجلسة
+  Better Auth نفسها (`login_challenges.auth_session_id`)؛ hooks لا تعبّئ locals
+  إلا لجلسة لها تحدٍّ مُتحقق مربوط بها — حذف cookie التحدي أو انتهاؤه أو خطأ
+  DB لا يفتح الجلسة. الجلسات القديمة قبل هذا النشر تحتاج دخولًا جديدًا.
+- Linehaul: عضوية نشطة واحدة لكل شحنة (عمود `active` + فهرس جزئي فريد)،
+  الإضافة مطالبة واحدة تثبت loading+المسار+الجاهزية+لا عضوية نشطة+السعة،
+  والمغادرة/الوصول/الإغلاق batches بمطالبة حالة واحدة (المغادرة تشترط بيانًا
+  غير فارغ ومحمّلًا كله وضمن السعة داخل UPDATE)، والإزالة/التحميل مشروطان
+  بـloading. Pickups: تأكيد/إكمال/إلغاء مطالبات مشروطة بالحالة المتوقعة.
+- Bootstrap: ALTERs محروسة بـPRAGMA، وتنظيف تكرارات قديمة قبل إنشاء الفهارس
+  الفريدة (أقدم شحنة تحتفظ بمفتاحها؛ عضوية نشطة واحدة تُحفظ)، وفحص سريع
+  يتحقق من الأعمدة والفهارس معًا. Schema version 6.
+
+البوابات: unit ‏103/103 (منها 9 اختبارات concurrency جديدة في
+`concurrency.spec.ts` واختبار ABA)، svelte-check صفر أخطاء، vp check نظيف،
+architecture OK، build ناجح، Playwright ‏59/59. فشلا CI السابقان كانا flake
+اختبار لا regression خادم: نقرة اختيار شحنة المندوب ضاعت قبل hydration فبقيت
+أقدم مهمة (أُصلح الاختبار بإعادة حتى يثبت الاختيار)، وcombobox الفرع بعد
+goBack لم يعد لصفحة التوزيع (fallback مباشر)؛ وزر تعيين كان يضغط أول menuitem
+معطّل لامتلاء مندوب. bundle-budget ما زال فاشلًا في الشجرة الحالية
+(578.5kB gzip مقابل حد 350) من عمل stack غير الملتزم، لا من هذا الإصلاح
+الخادمي. نُشر live على https://delivery.zeyadsleem1.workers.dev وتُحقق:
+login/track/health ‏200، دخول demo يفتح /admin، وكلمة المرور وحدها مع حذف
+cookie التحدي تُحوَّل إلى /login (303). لم يُدفع GitHub بعد — live متقدم.
+المتبقي الأقل خطورة: معرّفات إشعارات count+1، تعريفات admin بلا CAS،
+إلغاء API key بلا شرط حالة.
