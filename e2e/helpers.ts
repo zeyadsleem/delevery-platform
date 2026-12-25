@@ -8,6 +8,11 @@ export const ADMIN = { email: 'dispatcher@wasl.delivery', password: 'Alnour2026!
 
 export async function login(page: Page, who = ADMIN) {
 	await page.goto('/login');
+	// Wait for hydration: a click landing before it turns into a plain POST
+	// navigation, and the verify round trip then races the dev server's first
+	// compile of the landing route (CI flake: waitForURL timed out on
+	// /login?/verify while the same flow passed in setup).
+	await page.waitForLoadState('networkidle');
 	await page.fill('input[name="email"]', who.email);
 	await page.fill('input[name="password"]', who.password);
 	await page.getByRole('button', { name: /^دخول/ }).first().click();
@@ -16,10 +21,14 @@ export async function login(page: Page, who = ADMIN) {
 	const match = /رمز تجريبي[^<]*<[^>]*>\s*(\d{6})\s*</.exec(html);
 	expect(match, 'the local development code should be rendered on the code step').not.toBeNull();
 	const code = match![1];
-	await page.locator('#otp-0').click();
-	await page.keyboard.type(code, { delay: 0 });
+	// Fill each box directly instead of typing over the prefilled digits:
+	// fast keystrokes can land before focus advances and mangle the code.
+	for (let i = 0; i < code.length; i++) {
+		await page.locator(`#otp-${i}`).fill(code[i]);
+	}
+	await expect(page.locator('input[name="code"]')).toHaveValue(code);
 	await page.getByRole('button', { name: /تأكيد الدخول/ }).click();
-	await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20000 });
+	await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 60000 });
 }
 
 /**
