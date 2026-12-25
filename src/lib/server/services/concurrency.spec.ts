@@ -229,7 +229,8 @@ describe('OTP guard and challenge claims', () => {
 				authSessionId: 'sess_1',
 				code: '654321',
 				expiresAt: 999999,
-				now: 2000
+				// past the 60s resend cooldown (challenge created_at = 1)
+				now: 120_000
 			})
 		).toBe(true);
 		expect(
@@ -237,7 +238,7 @@ describe('OTP guard and challenge claims', () => {
 				challengeId: 'ch_1',
 				authSessionId: 'sess_1',
 				code: '123456',
-				now: 3000
+				now: 121_000
 			})
 		).toBe(false);
 		const claims = await Promise.all([
@@ -245,13 +246,13 @@ describe('OTP guard and challenge claims', () => {
 				challengeId: 'ch_1',
 				authSessionId: 'sess_1',
 				code: '654321',
-				now: 3000
+				now: 121_000
 			}),
 			claimOtpVerification(db, {
 				challengeId: 'ch_1',
 				authSessionId: 'sess_1',
 				code: '654321',
-				now: 3000
+				now: 121_000
 			})
 		]);
 		expect(claims.sort((x, y) => Number(x) - Number(y))).toEqual([false, true]);
@@ -264,7 +265,7 @@ describe('OTP guard and challenge claims', () => {
 				authSessionId: 'sess_1',
 				code: '111111',
 				expiresAt: 999999,
-				now: 4000
+				now: 122_000
 			})
 		).toBe(false);
 	});

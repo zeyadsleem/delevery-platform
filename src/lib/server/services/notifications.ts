@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/index';
 import { notificationAttempts, notificationTemplates, notifications } from '../db/schema';
 import { MINUTE_MS } from '#lib/domain/clock.ts';
@@ -12,14 +12,14 @@ export type NotificationRow = typeof notifications.$inferSelect;
 /** Retry backoff after a failed attempt: 1, 5, 15, 60 minutes. */
 const BACKOFF_MINUTES = [1, 5, 15, 60];
 
-async function nextMsgId(db: Db): Promise<string> {
-	const [{ n }] = await db.select({ n: sql<number>`count(*)` }).from(notifications);
-	return `MSG-${1000 + Number(n) + 1}`;
+// Random ids, never count(*)+1: two concurrent enqueues read the same count and
+// collided on the unique msg_id, losing one notification to a constraint error.
+function nextMsgId(): string {
+	return `MSG-${randomId('', 10).toUpperCase()}`;
 }
 
-async function nextAttemptId(db: Db): Promise<string> {
-	const [{ n }] = await db.select({ n: sql<number>`count(*)` }).from(notificationAttempts);
-	return `nat_${String(Number(n) + 1).padStart(5, '0')}`;
+function nextAttemptId(): string {
+	return `nat_${randomId('', 10)}`;
 }
 
 function phoneLooksValid(phone: string): boolean {
@@ -37,6 +37,31 @@ export async function attemptNotification(db: Db, id: string): Promise<Notificat
 	const now = Date.now();
 	const attemptNo = row.attempts + 1;
 
+	// Atomic claim before any send: status+attempts CAS into `sending` with a lease in
+	// next_attempt_at. Parallel attempts/resends lose here and send nothing; a crashed
+	// claim becomes reclaimable when its lease passes instead of stranding the row.
+	const claimed = await db
+		.update(notifications)
+		.set({ status: 'sending', attempts: attemptNo, nextAttemptAt: now + 60_000 })
+		.where(
+			and(
+				eq(notifications.id, id),
+				eq(notifications.attempts, row.attempts),
+				or(
+					sql`${notifications.status} IN ('pending', 'failed', 'sent')`,
+					and(
+						eq(notifications.status, 'sending'),
+						sql`${notifications.nextAttemptAt} IS NOT NULL AND ${notifications.nextAttemptAt} <= ${now}`
+					)
+				)
+			)
+		)
+		.returning({ id: notifications.id });
+	if (claimed.length === 0) {
+		const [fresh] = await db.select().from(notifications).where(eq(notifications.id, id)).limit(1);
+		return fresh ?? row;
+	}
+
 	let ok = false;
 	let error: string | null = null;
 	let response: string;
@@ -45,14 +70,18 @@ export async function attemptNotification(db: Db, id: string): Promise<Notificat
 	if (row.channel === 'webhook') {
 		// Queued, not sent: the dispatcher makes the request and records what came back. Queued is
 		// the honest outcome here - there is no answer yet, so this must not claim one.
-		await db.insert(webhookOutbox).values(
-			outboxRow({
-				id: randomId('obx', 12),
-				eventType: 'settlement.paid',
-				payload: { messageId: row.msgId, recipient: row.recipient, body: row.body },
-				now
-			})
-		);
+		// Deterministic outbox id per attempt: a reclaim after a crash re-queues nothing.
+		await db
+			.insert(webhookOutbox)
+			.values(
+				outboxRow({
+					id: `obx_ntf_${row.id}_${attemptNo}`,
+					eventType: 'settlement.paid',
+					payload: { messageId: row.msgId, recipient: row.recipient, body: row.body },
+					now
+				})
+			)
+			.onConflictDoNothing();
 		ok = true;
 		response = JSON.stringify({ channel: 'webhook', queued: true });
 		providerMessageId = `queued_${row.msgId.toLowerCase()}`;
@@ -69,21 +98,25 @@ export async function attemptNotification(db: Db, id: string): Promise<Notificat
 		providerMessageId = `local_${row.msgId.toLowerCase()}`;
 	}
 
-	await db.insert(notificationAttempts).values({
-		id: await nextAttemptId(db),
-		notificationId: row.id,
-		attemptNo,
-		status: ok ? 'sent' : 'failed',
-		error,
-		response,
-		createdAt: now
-	});
+	await db
+		.insert(notificationAttempts)
+		.values({
+			id: nextAttemptId(),
+			notificationId: row.id,
+			attemptNo,
+			status: ok ? 'sent' : 'failed',
+			error,
+			response,
+			createdAt: now
+		})
+		.onConflictDoNothing();
 
 	const nextAttemptAt =
 		!ok && attemptNo <= BACKOFF_MINUTES.length
 			? now + BACKOFF_MINUTES[attemptNo - 1] * MINUTE_MS
 			: null;
 
+	// Settle only the claim this run owns (attempt number + sending state).
 	await db
 		.update(notifications)
 		.set({
@@ -94,7 +127,13 @@ export async function attemptNotification(db: Db, id: string): Promise<Notificat
 			nextAttemptAt,
 			sentAt: ok ? now : null
 		})
-		.where(eq(notifications.id, row.id));
+		.where(
+			and(
+				eq(notifications.id, row.id),
+				eq(notifications.attempts, attemptNo),
+				eq(notifications.status, 'sending')
+			)
+		);
 
 	return {
 		...row,
@@ -133,7 +172,7 @@ export async function enqueueNotification(
 	const bodyTpl = dbTemplate?.body ?? fallback.body;
 	const vars = input.vars ?? {};
 	const id = randomId('ntf', 10);
-	const msgId = await nextMsgId(db);
+	const msgId = nextMsgId();
 	const now = Date.now();
 
 	const row: NotificationRow = {

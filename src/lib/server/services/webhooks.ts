@@ -1,4 +1,4 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import type { Db } from '../db/index';
 import { webhookDeliveries, webhookEndpoints } from '../db/schema';
 import { generateSecret, randomId } from '../domain/ids';
@@ -26,9 +26,9 @@ export const WEBHOOK_EVENT_LABELS: Record<string, string> = {
 	'webhook.test': 'اختبار الاتصال'
 };
 
-async function nextDeliveryCode(db: Db): Promise<string> {
-	const [{ n }] = await db.select({ n: sql<number>`count(*)` }).from(webhookDeliveries);
-	return `DLV-${String(4100 + Number(n) + 1).padStart(5, '0')}`;
+function nextDeliveryCode(): string {
+	// Random, never count(*)+1: concurrent sends read the same count and collide.
+	return `DLV-${randomId('', 8).toUpperCase()}`;
 }
 
 /** Send one test event to one endpoint and record what its server actually answered. */
@@ -48,7 +48,8 @@ export async function sendTestWebhook(
 	const result = await postWebhook(ep.url, ep.secret, payload, { now });
 	const row: WebhookDelivery = {
 		id: randomId('dlv', 10),
-		deliveryId: await nextDeliveryCode(db),
+		deliveryId: nextDeliveryCode(),
+		outboxId: null,
 		endpointId: ep.id,
 		eventType: 'webhook.test',
 		shipmentCode: '',
@@ -149,7 +150,8 @@ export async function retryWebhookDelivery(
 	const updated: WebhookDelivery = {
 		...row,
 		id: randomId('dlv', 10),
-		deliveryId: await nextDeliveryCode(db),
+		deliveryId: nextDeliveryCode(),
+		outboxId: null,
 		status: result.ok ? 'success' : 'failed',
 		responseCode: result.responseCode,
 		durationMs: result.durationMs,

@@ -6,7 +6,7 @@ import { shipments } from './schema';
 import { seedDatabase } from './seed';
 import { ensureAreaStreets } from './area-streets-seed';
 
-const SCHEMA_VERSION = '6';
+const SCHEMA_VERSION = '7';
 
 let bootstrapPromise: Promise<void> | null = null;
 
@@ -55,13 +55,37 @@ const ALTER_STATEMENTS = [
 		table: 'login_challenges',
 		column: 'auth_session_id',
 		sql: 'ALTER TABLE `login_challenges` ADD COLUMN `auth_session_id` text'
+	},
+	{
+		table: 'webhook_outbox',
+		column: 'lease_until',
+		sql: 'ALTER TABLE `webhook_outbox` ADD COLUMN `lease_until` integer'
+	},
+	{
+		table: 'webhook_deliveries',
+		column: 'outbox_id',
+		sql: 'ALTER TABLE `webhook_deliveries` ADD COLUMN `outbox_id` text'
+	},
+	{
+		table: 'journal_entries',
+		column: 'idempotency_key',
+		sql: 'ALTER TABLE `journal_entries` ADD COLUMN `idempotency_key` text'
+	},
+	{
+		table: 'shipment_events',
+		column: 'idempotency_key',
+		sql: 'ALTER TABLE `shipment_events` ADD COLUMN `idempotency_key` text'
 	}
 ];
 
 const CONCURRENCY_INDEXES = [
 	'shipments_merchant_idempotency_unique',
 	'linehaul_shipments_active_shipment_unique',
-	'login_challenges_auth_session_unique'
+	'login_challenges_auth_session_unique',
+	'journal_handover_idempotency_unique',
+	'shipment_events_idempotency_unique',
+	'webhook_deliveries_outbox_success_unique',
+	'notification_attempts_once'
 ];
 
 function idempotent(sqlText: string): string {
@@ -91,7 +115,11 @@ export async function ensureSchema(d1: D1Database): Promise<void> {
 					+ (SELECT count(*) FROM pragma_table_info('journal_entries') WHERE name = 'reverses_entry_id')
 					+ (SELECT count(*) FROM pragma_table_info('shipments') WHERE name IN ('address_override', 'address_override_by', 'version'))
 				+ (SELECT count(*) FROM pragma_table_info('linehaul_shipments') WHERE name = 'active')
-				+ (SELECT count(*) FROM pragma_table_info('login_challenges') WHERE name = 'auth_session_id') AS alter_cols,
+				+ (SELECT count(*) FROM pragma_table_info('login_challenges') WHERE name = 'auth_session_id')
+				+ (SELECT count(*) FROM pragma_table_info('webhook_outbox') WHERE name = 'lease_until')
+				+ (SELECT count(*) FROM pragma_table_info('webhook_deliveries') WHERE name = 'outbox_id')
+				+ (SELECT count(*) FROM pragma_table_info('journal_entries') WHERE name = 'idempotency_key')
+				+ (SELECT count(*) FROM pragma_table_info('shipment_events') WHERE name = 'idempotency_key') AS alter_cols,
 				(SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name IN (${CONCURRENCY_INDEXES.map((n) => `'${n}'`).join(', ')})) AS concurrency_indexes`
 			)
 			.first<{
@@ -222,6 +250,32 @@ export async function ensureSchema(d1: D1Database): Promise<void> {
 		),
 		d1.prepare(
 			'CREATE UNIQUE INDEX IF NOT EXISTS `login_challenges_auth_session_unique` ON `login_challenges` (`auth_session_id`) WHERE `auth_session_id` IS NOT NULL'
+		),
+		// Retry-safety constraints (2026-12-25): one handover entry per courier+key, one
+		// transition event per shipment+key, one recorded success per outbox row+endpoint
+		// (a partial-success retry must not resend to endpoints that already accepted), and
+		// one attempt row per notification attempt number.
+		// Old count-based attempt ids could record the same attempt number twice; keep the
+		// earliest row so the unique index below can land on a database that already raced.
+		d1.prepare(
+			`DELETE FROM notification_attempts WHERE EXISTS (
+				SELECT 1 FROM notification_attempts earlier
+				WHERE earlier.notification_id = notification_attempts.notification_id
+				  AND earlier.attempt_no = notification_attempts.attempt_no
+				  AND earlier.rowid < notification_attempts.rowid
+			 )`
+		),
+		d1.prepare(
+			'CREATE UNIQUE INDEX IF NOT EXISTS `journal_handover_idempotency_unique` ON `journal_entries` (`ref_type`, `ref_id`, `idempotency_key`) WHERE `idempotency_key` IS NOT NULL'
+		),
+		d1.prepare(
+			'CREATE UNIQUE INDEX IF NOT EXISTS `shipment_events_idempotency_unique` ON `shipment_events` (`shipment_id`, `idempotency_key`) WHERE `idempotency_key` IS NOT NULL'
+		),
+		d1.prepare(
+			"CREATE UNIQUE INDEX IF NOT EXISTS `webhook_deliveries_outbox_success_unique` ON `webhook_deliveries` (`outbox_id`, `endpoint_id`) WHERE `outbox_id` IS NOT NULL AND `status` = 'success'"
+		),
+		d1.prepare(
+			'CREATE UNIQUE INDEX IF NOT EXISTS `notification_attempts_once` ON `notification_attempts` (`notification_id`, `attempt_no`)'
 		)
 	]);
 

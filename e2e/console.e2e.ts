@@ -51,16 +51,29 @@ for (const theme of ['light', 'dark'] as const) {
 		await page.keyboard.type('الخريطة');
 		await page.keyboard.press('Enter');
 		await page.waitForURL(/\/admin\/live/);
-		await page.goBack();
 		// Palette navigation can replace the history entry (view transitions), so
-		// goBack does not always land on dispatch; fall back to a direct visit
-		// instead of timing out on a combobox that is on another page.
-		await page
-			.waitForURL(/\/admin\/dispatch/, { timeout: 5_000 })
-			.catch(() => page.goto('/admin/dispatch'));
+		// goBack does not reliably restore the dispatch DOM in CI. Return with a
+		// direct visit and wait for the table before touching the branch select.
+		await page.goto('/admin/dispatch');
+		await expect(page.locator('tbody tr').first()).toBeVisible();
 
 		// branch select
-		await page.getByRole('combobox', { name: 'الفرع' }).click();
+		const branchSelect = page.getByRole('combobox', { name: 'الفرع' });
+		await expect(branchSelect).toBeVisible();
+		// A click landing before hydration is swallowed; keep opening (only
+		// while collapsed, so a working open is never toggled shut) until the
+		// options actually render.
+		await expect
+			.poll(
+				async () => {
+					if ((await branchSelect.getAttribute('aria-expanded')) !== 'true') {
+						await branchSelect.click().catch(() => {});
+					}
+					return page.getByRole('option').count();
+				},
+				{ timeout: 15_000 }
+			)
+			.toBeGreaterThan(1);
 		await page.getByRole('option').nth(1).click();
 		await page.waitForURL(/branch=/);
 

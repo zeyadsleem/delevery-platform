@@ -4,6 +4,8 @@ import {
 	areas,
 	branches,
 	couriers,
+	journalEntries,
+	journalLines,
 	merchants,
 	rateCards,
 	shipmentEvents,
@@ -151,6 +153,26 @@ export async function createShipment(
 	}
 
 	const idempotencyKey = input.idempotencyKey?.trim() || null;
+	// The key is bound to the payload: replaying it with a different shipment is a
+	// conflict the caller must hear about (409), never the old shipment as silent success.
+	const replayOrConflict = (existing: Shipment) => {
+		const samePayload =
+			existing.areaId === input.areaId &&
+			existing.recipientName === recipientName &&
+			existing.recipientPhone === recipientPhone &&
+			existing.recipientAddress === recipientAddress &&
+			existing.codAmount === codAmount &&
+			existing.weightGrams === weightGrams &&
+			existing.orderRef === (input.orderRef ?? '').trim();
+		if (!samePayload) {
+			throw new ServiceError(
+				'مفتاح عدم التكرار مستخدم بالفعل لشحنة مختلفة',
+				'idempotency_conflict',
+				409
+			);
+		}
+		return { shipment: existing, created: false };
+	};
 	if (idempotencyKey) {
 		const [existing] = await db
 			.select()
@@ -162,7 +184,7 @@ export async function createShipment(
 				)
 			)
 			.limit(1);
-		if (existing) return { shipment: existing, created: false };
+		if (existing) return replayOrConflict(existing);
 	}
 
 	const [merchant] = await db
@@ -376,7 +398,7 @@ export async function createShipment(
 						)
 					)
 					.limit(1);
-				if (existing) return { shipment: existing, created: false };
+				if (existing) return replayOrConflict(existing);
 			}
 			// Code/token/id collision: fresh values and retry the whole batch.
 			continue;
@@ -397,11 +419,51 @@ export type TransitionInput = {
 	courierId?: string | null;
 	failureReason?: string | null;
 	at?: number;
+	/**
+	 * The status the caller saw when it decided this move (scan). A retry after a lost
+	 * response finds the shipment already at `to` and replays as success instead of
+	 * advancing one more step; any other status is a stale 409.
+	 */
+	expectedFrom?: ShipmentStatus;
+	/** retry key recorded on the transition event, unique per shipment */
+	idempotencyKey?: string | null;
 };
 
 export async function transitionShipment(db: Db, input: TransitionInput): Promise<Shipment> {
 	const shipment = await getShipmentById(db, input.shipmentId);
 	if (!shipment) throw new ServiceError('الشحنة غير موجودة', 'not_found', 404);
+
+	const idempotencyKey = input.idempotencyKey?.trim() || null;
+	if (idempotencyKey) {
+		const [prior] = await db
+			.select()
+			.from(shipmentEvents)
+			.where(
+				and(
+					eq(shipmentEvents.shipmentId, shipment.id),
+					eq(shipmentEvents.idempotencyKey, idempotencyKey)
+				)
+			)
+			.limit(1);
+		if (prior) {
+			if (prior.toStatus !== input.to) {
+				throw new ServiceError(
+					'مفتاح عدم التكرار مستخدم بالفعل لانتقال مختلف',
+					'idempotency_conflict',
+					409
+				);
+			}
+			return shipment; // replay of an applied scan: no second step, no second posting
+		}
+	}
+	if (input.expectedFrom && shipment.status !== input.expectedFrom) {
+		if (shipment.status === input.to) return shipment; // already applied; retry replays
+		throw new ServiceError(
+			`الشحنة ${shipment.code} حالتها الآن «${statusLabel(shipment.status)}» لا «${statusLabel(input.expectedFrom)}»، أعد التحميل`,
+			'stale_state',
+			409
+		);
+	}
 
 	const from = shipment.status as ShipmentStatus;
 	const to = input.to;
@@ -552,6 +614,8 @@ export async function transitionShipment(db: Db, input: TransitionInput): Promis
 		},
 		event: {
 			id: eventId,
+			idempotencyKey,
+			payload: idempotencyKey ? { idempotencyKey, to } : null,
 			type: to,
 			actorId: input.actor.id ?? null,
 			actorName: input.actor.name,
@@ -571,6 +635,28 @@ export async function transitionShipment(db: Db, input: TransitionInput): Promis
 		audit
 	});
 	if (!moved) {
+		// A concurrent retry with the same key (or the same expectation) lost the claim
+		// to its own twin: that is a replay of an applied move, not a conflict.
+		if (idempotencyKey || input.expectedFrom) {
+			const fresh = await getShipmentById(db, shipment.id);
+			if (fresh && fresh.status === to) {
+				if (idempotencyKey) {
+					const [prior] = await db
+						.select()
+						.from(shipmentEvents)
+						.where(
+							and(
+								eq(shipmentEvents.shipmentId, shipment.id),
+								eq(shipmentEvents.idempotencyKey, idempotencyKey)
+							)
+						)
+						.limit(1);
+					if (prior?.toStatus === to) return fresh;
+				} else if (input.expectedFrom && input.expectedFrom !== to) {
+					return fresh;
+				}
+			}
+		}
 		throw new ServiceError(
 			`الشحنة ${shipment.code} تغيّرت حالتها قبل هذا الطلب، أعد تحميل الصفحة`,
 			'stale_state',
@@ -648,9 +734,9 @@ export async function courierFailDelivery(
 /** Courier hands collected cash over to their branch; posts the ledger entry. */
 export async function courierHandover(
 	db: Db,
-	input: { courierId: string; amount: number },
+	input: { courierId: string; amount: number; idempotencyKey?: string | null },
 	actor: Actor
-): Promise<{ entryNo: string; amount: number }> {
+): Promise<{ entryNo: string; amount: number; replayed?: boolean }> {
 	const amount = Math.round(Number(input.amount));
 	if (!Number.isFinite(amount) || amount <= 0) {
 		throw new ServiceError('مبلغ التوريد يجب أن يكون أكبر من صفر', 'validation_error', 422);
@@ -661,6 +747,37 @@ export async function courierHandover(
 		.where(eq(couriers.id, input.courierId))
 		.limit(1);
 	if (!courier) throw new ServiceError('المندوب غير موجود', 'not_found', 404);
+	const idempotencyKey = input.idempotencyKey?.trim() || null;
+	// A handover whose response was lost replays its original entry — checked before the
+	// custody balance, which the first posting already reduced. Same key, different
+	// amount is a 409, never a second posting and never silent success.
+	const priorHandover = async () => {
+		if (!idempotencyKey) return null;
+		const [entry] = await db
+			.select()
+			.from(journalEntries)
+			.where(
+				and(
+					eq(journalEntries.refType, 'courier_handover'),
+					eq(journalEntries.refId, courier.id),
+					eq(journalEntries.idempotencyKey, idempotencyKey)
+				)
+			)
+			.limit(1);
+		if (!entry) return null;
+		const lines = await db.select().from(journalLines).where(eq(journalLines.entryId, entry.id));
+		const postedAmount = lines.reduce((sum, line) => sum + line.debit, 0);
+		if (postedAmount !== amount) {
+			throw new ServiceError(
+				'مفتاح عدم التكرار مستخدم بالفعل لتوريد بمبلغ مختلف',
+				'idempotency_conflict',
+				409
+			);
+		}
+		return { entryNo: entry.entryNo, amount, replayed: true as const };
+	};
+	const replay = await priorHandover();
+	if (replay) return replay;
 	const custody = await getCourierCustody(db);
 	const held = custody.get(courier.id) ?? 0;
 	if (amount > held) {
@@ -710,9 +827,13 @@ export async function courierHandover(
 		amount,
 		toAccount: '1010',
 		fromAccount: '1020',
-		audit
+		audit,
+		idempotencyKey
 	});
 	if (!posted.posted) {
+		// Lost a same-key race: the winner's entry is the answer, not an error.
+		const winner = await priorHandover();
+		if (winner) return winner;
 		const nowHeld = (await getCourierCustody(db)).get(courier.id) ?? 0;
 		throw new ServiceError(
 			`المبلغ أكبر من العهدة الحالية (${nowHeld} ج.م)`,

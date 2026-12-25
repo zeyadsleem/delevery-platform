@@ -194,6 +194,8 @@ export const shipmentEvents = sqliteTable('shipment_events', {
 	courierId: text('courier_id'),
 	note: text('note').notNull().default(''),
 	payload: text('payload', { mode: 'json' }).$type<Record<string, unknown>>(),
+	/** scan/transition idempotency: unique per shipment when set (partial index in bootstrap) */
+	idempotencyKey: text('idempotency_key'),
 	createdAt: integer('created_at').notNull()
 });
 
@@ -266,6 +268,8 @@ export const journalEntries = sqliteTable('journal_entries', {
 	refId: text('ref_id'),
 	/** set on a reversal: the entry it offsets. A reversal is never edited and never voided. */
 	reversesEntryId: text('reverses_entry_id'),
+	/** handover idempotency: unique per (ref_type, ref_id) when set (partial index in bootstrap) */
+	idempotencyKey: text('idempotency_key'),
 	branchId: text('branch_id'),
 	memo: text('memo').notNull().default(''),
 	postedAt: integer('posted_at').notNull(),
@@ -339,7 +343,7 @@ export const notifications = sqliteTable('notifications', {
 	shipmentId: text('shipment_id'),
 	payload: text('payload', { mode: 'json' }).$type<Record<string, unknown>>(),
 	body: text('body').notNull(),
-	status: text('status', { enum: ['sent', 'failed', 'pending'] })
+	status: text('status', { enum: ['sent', 'failed', 'pending', 'sending'] })
 		.notNull()
 		.default('pending'),
 	attempts: integer('attempts').notNull().default(0),
@@ -393,6 +397,8 @@ export const webhookOutbox = sqliteTable('webhook_outbox', {
 		.default('pending'),
 	/** set by the dispatcher when it claims a row, so two runs cannot take the same one */
 	claimToken: text('claim_token'),
+	/** lease expiry for the claim; a crashed dispatcher's rows are reclaimable after this */
+	leaseUntil: integer('lease_until'),
 	attempts: integer('attempts').notNull().default(0),
 	nextAttemptAt: integer('next_attempt_at').notNull(),
 	lastResponseCode: integer('last_response_code'),
@@ -404,6 +410,8 @@ export const webhookOutbox = sqliteTable('webhook_outbox', {
 export const webhookDeliveries = sqliteTable('webhook_deliveries', {
 	id: text('id').primaryKey(),
 	deliveryId: text('delivery_id').notNull().unique(),
+	/** outbox row this attempt belongs to; also the stable event id receivers dedupe on */
+	outboxId: text('outbox_id'),
 	endpointId: text('endpoint_id').notNull(),
 	eventType: text('event_type').notNull(),
 	shipmentCode: text('shipment_code').notNull().default(''),

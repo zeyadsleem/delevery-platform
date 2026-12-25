@@ -35,7 +35,7 @@ export async function postWebhook(
 	url: string,
 	secret: string,
 	payload: Record<string, unknown>,
-	options: { timeoutMs?: number; now?: number } = {}
+	options: { timeoutMs?: number; now?: number; eventId?: string } = {}
 ): Promise<WebhookSendResult> {
 	const body = JSON.stringify(payload);
 	const timestamp = String(Math.floor((options.now ?? Date.now()) / 1000));
@@ -46,6 +46,8 @@ export async function postWebhook(
 			method: 'POST',
 			headers: {
 				'content-type': 'application/json',
+				// Stable across every retry of the same outbox row: receivers dedupe on this.
+				...(options.eventId ? { 'x-wasl-event-id': options.eventId } : {}),
 				'x-wasl-timestamp': timestamp,
 				'x-wasl-signature': signature,
 				// Legacy aliases so existing receivers keep verifying after the rebrand.

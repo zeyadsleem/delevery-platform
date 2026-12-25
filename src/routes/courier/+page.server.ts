@@ -194,7 +194,15 @@ export const actions: Actions = {
 		const amount = num(form, 'amount');
 		try {
 			const actor = actorFrom(profile, request);
-			const res = await courierHandover(appDb(), { courierId: profile.courierId, amount }, actor);
+			const res = await courierHandover(
+				appDb(),
+				{
+					courierId: profile.courierId,
+					amount,
+					idempotencyKey: str(form, 'idempotencyKey') || null
+				},
+				actor
+			);
 			return {
 				ok: true,
 				message: `تم تسجيل توريد ${res.amount} ج.م بموجب القيد ${res.entryNo}.`,

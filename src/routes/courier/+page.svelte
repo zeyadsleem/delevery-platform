@@ -194,9 +194,11 @@
 			};
 		};
 
+	let handoverKey = '';
 	const onlineOnly =
-		(what: string, onSuccess?: () => void) =>
-		({ cancel }: { cancel: () => void }) => {
+		(what: string, onSuccess?: () => void, intentKey?: () => string) =>
+		({ cancel, formData }: { cancel: () => void; formData: FormData }) => {
+			if (intentKey) formData.set('idempotencyKey', intentKey());
 			if (!navigator.onLine) {
 				queueMessage = `${what} يحتاج اتصالا ولا يحفظ في قائمة الانتظار. أعد المحاولة عند عودة الاتصال.`;
 				cancel();
@@ -838,7 +840,11 @@
 						action="?/handover"
 						class="ph-card"
 						style="display:flex;flex-direction:column;gap:9px"
-						use:enhance={onlineOnly('توريد العهدة')}
+						use:enhance={onlineOnly(
+							'توريد العهدة',
+							() => (handoverKey = ''),
+							() => handoverKey || (handoverKey = crypto.randomUUID())
+						)}
 					>
 						<div class="b" style="font-size:14px">توريد عهدة للفرع</div>
 						<label class="field" style="margin:0">

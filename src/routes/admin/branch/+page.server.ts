@@ -46,7 +46,11 @@ export const actions: Actions = {
 		if (!courierId) return fail(400, { error: 'المندوب غير محدد.', code: 'bad_request' });
 		try {
 			const actor = actorFrom(locals.profile!, request);
-			const res = await courierHandover(db, { courierId, amount }, actor);
+			const res = await courierHandover(
+				db,
+				{ courierId, amount, idempotencyKey: str(form, 'idempotencyKey') || null },
+				actor
+			);
 			return {
 				ok: true,
 				message: `استلمت عهدة ${res.amount.toLocaleString('en-US')} ج.م — قيد ${res.entryNo}.`

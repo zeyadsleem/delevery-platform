@@ -122,6 +122,7 @@ export const actions: Actions = {
 					codAmount: Number(str(form, 'codAmount') || 0),
 					weightGrams: Math.round(Number(str(form, 'weightKg') || 0.5) * 1000),
 					orderRef: str(form, 'orderRef'),
+					idempotencyKey: str(form, 'idempotencyKey') || null,
 					addressOverride: str(form, 'addressOverride')
 				},
 				actorFrom(locals.profile!, request)

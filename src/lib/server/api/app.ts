@@ -409,12 +409,35 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 				throw new ServiceError('تعذر قراءة جسم الطلب بصيغة JSON', 'invalid_json', 400);
 			}
 		}
+		// A scan must say what it expects or carry a retry key. Deriving the target from
+		// whatever the current status happens to be made a lost response + retry advance
+		// the shipment one more step — at out_for_delivery that meant delivered + COD
+		// posted with no delivery confirmation. No expectation, no scan.
+		const expectedRaw =
+			optionalString(body, 'expectedStatus') ?? optionalString(body, 'expectedFrom');
+		const idempotencyKey =
+			c.req.header('idempotency-key')?.trim() || optionalString(body, 'idempotencyKey') || null;
+		if (!expectedRaw && !idempotencyKey) {
+			throw new ServiceError(
+				'المسح يتطلب expectedStatus (الحالة التي رأيتها) أو ترويسة Idempotency-Key حتى لا تتقدم الشحنة خطوة إضافية عند إعادة الطلب',
+				'validation_error',
+				422,
+				{ field: 'expectedStatus' }
+			);
+		}
+		if (expectedRaw && !isShipmentStatus(expectedRaw)) {
+			throw new ServiceError('الحالة المتوقعة غير معروفة', 'validation_error', 422, {
+				field: 'expectedStatus',
+				allowed: [...SHIPMENT_STATUSES]
+			});
+		}
 		const detail = await getShipmentDetail(db, c.req.param('id'));
 		if (!detail) throw new ServiceError('الشحنة غير موجودة', 'not_found', 404);
 		const current = detail.shipment.status;
 		if (!isShipmentStatus(current)) {
 			throw new ServiceError('حالة الشحنة الحالية غير معروفة', 'invalid_transition', 409);
 		}
+		const expected = expectedRaw as ShipmentStatus | undefined;
 
 		let target: ShipmentStatus;
 		const requested = optionalString(body, 'status');
@@ -427,9 +450,12 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 			}
 			target = requested;
 		} else {
-			const next = NEXT_SCAN_STATUS[current];
+			// The next step is computed from the EXPECTED status, never the live one, so a
+			// retry recomputes the same target and replays instead of advancing again.
+			const base = expected ?? current;
+			const next = NEXT_SCAN_STATUS[base];
 			if (!next) {
-				throw new TransitionError(detail.shipment.code, current, current);
+				throw new TransitionError(detail.shipment.code, base, base);
 			}
 			target = next;
 		}
@@ -439,22 +465,45 @@ export function createApiApp(db: Db): Hono<ApiEnv> {
 		const failureReason = optionalString(body, 'failureReason');
 		const actor = c.get('actor');
 
-		const updated = await transitionShipment(db, {
-			shipmentId: detail.shipment.id,
-			to: target,
-			actor,
-			note,
-			courierId,
-			failureReason
-		});
+		let updated;
+		try {
+			updated = await transitionShipment(db, {
+				shipmentId: detail.shipment.id,
+				to: target,
+				actor,
+				note,
+				courierId,
+				failureReason,
+				expectedFrom: expected,
+				idempotencyKey
+			});
+		} catch (error) {
+			// Concurrent same-key scans: the loser of the claim replays the winner's move
+			// instead of erroring — the event row proves the key already landed.
+			if (idempotencyKey && error instanceof ServiceError && error.code === 'stale_state') {
+				const fresh = await getShipmentDetail(db, detail.shipment.id);
+				if (fresh) {
+					updated = await transitionShipment(db, {
+						shipmentId: detail.shipment.id,
+						to: target,
+						actor,
+						note,
+						courierId,
+						failureReason,
+						idempotencyKey
+					});
+				} else throw error;
+			} else throw error;
+		}
 
 		return c.json({
 			id: updated.id,
 			code: updated.code,
 			trackingToken: updated.trackingToken,
-			from: current,
+			from: expected ?? current,
 			status: updated.status,
 			statusLabel: statusLabel(updated.status),
+			replayed: updated.status === current && expected !== undefined && current !== expected,
 			allowedStatuses: isShipmentStatus(updated.status)
 				? [...allowedTransitions(updated.status)]
 				: [],

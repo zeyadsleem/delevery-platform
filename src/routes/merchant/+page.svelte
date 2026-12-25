@@ -59,7 +59,12 @@
 
 	let createOpen = $state(false);
 
-	const afterCreate = () => {
+	let createKey = '';
+	let creating = $state(false);
+	const afterCreate = ({ formData }: { formData: FormData }) => {
+		if (!createKey) createKey = crypto.randomUUID();
+		formData.set('idempotencyKey', createKey);
+		creating = true;
 		return async ({
 			result,
 			update
@@ -67,7 +72,11 @@
 			result: { type: string };
 			update: () => Promise<void>;
 		}) => {
-			if (result.type === 'success') createOpen = false;
+			creating = false;
+			if (result.type === 'success') {
+				createOpen = false;
+				createKey = '';
+			}
 			await update();
 		};
 	};
@@ -815,7 +824,7 @@
 				</div>
 				<div class="modal-ft">
 					<Button type="button" onclick={() => (createOpen = false)} variant="outline">إلغاء</Button>
-					<Button type="submit" variant="default">إنشاء الشحنة</Button>
+					<Button type="submit" variant="default" disabled={creating}>إنشاء الشحنة</Button>
 				</div>
 			</form>
 		</div>

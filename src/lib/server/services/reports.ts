@@ -1116,7 +1116,7 @@ export type NotificationItem = {
 	templateKey: string;
 	templateName: string;
 	body: string;
-	status: 'sent' | 'failed' | 'pending';
+	status: 'sent' | 'failed' | 'pending' | 'sending';
 	attempts: number;
 	lastError: string | null;
 	createdAt: number;

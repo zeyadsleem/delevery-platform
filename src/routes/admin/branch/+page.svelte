@@ -203,7 +203,12 @@
 	/* ---------------------------------------------------------------- */
 	let busy = $state(false);
 
-	const afterHandover: SubmitFunction = () => {
+	// One intent key per handover dialog: a lost response + retry replays the same
+	// entry instead of posting the custody twice. Regenerated when the dialog opens.
+	let handoverKey = '';
+	const afterHandover: SubmitFunction = ({ formData }) => {
+		if (!handoverKey) handoverKey = crypto.randomUUID();
+		formData.set('idempotencyKey', handoverKey);
 		busy = true;
 		return async ({ result, update }) => {
 			busy = false;
@@ -211,6 +216,7 @@
 			else if (result.type === 'success') {
 				toast.success(result.data?.message ?? 'تم تسجيل تسليم العهدة');
 				handoverOpen = false;
+				handoverKey = '';
 			}
 			await update();
 		};
@@ -260,6 +266,7 @@
 		const pick = courierId ?? couriers.find((c) => c.custody > 0)?.id ?? couriers[0]?.id ?? '';
 		handoverCourierId = pick;
 		handoverAmount = null;
+		handoverKey = '';
 		handoverOpen = true;
 	}
 

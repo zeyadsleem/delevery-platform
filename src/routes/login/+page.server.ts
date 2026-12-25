@@ -15,8 +15,8 @@ import {
 	user
 } from '#lib/server/db/schema.ts';
 import {
+	claimLoginAttempt,
 	claimOtpVerification,
-	registerLoginFailure,
 	rotateOtpChallenge
 } from '#lib/server/services/login-guard.ts';
 import { generateOtp, randomId } from '#lib/server/domain/ids.ts';
@@ -81,16 +81,6 @@ async function guardState(db: ReturnType<typeof getDb>, key: string) {
 		lockedUntil: null,
 		failedAttempts: guard?.lockedUntil ? 0 : (guard?.failedAttempts ?? 0)
 	};
-}
-
-async function registerFailure(
-	db: ReturnType<typeof getDb>,
-	key: string,
-	maxAttempts: number = MAX_ATTEMPTS
-): Promise<{ lockedUntil: number | null; attemptsLeft: number }> {
-	// One atomic upsert: parallel failures each increment in SQL and the lock is
-	// computed in the same statement (see login-guard.ts).
-	return registerLoginFailure(db, key, maxAttempts, LOCK_MS);
 }
 
 async function resetGuard(db: ReturnType<typeof getDb>, key: string) {
@@ -270,18 +260,21 @@ export const actions: Actions = {
 		const db = getDb(getEnv().DB);
 		const client = clientKey(getClientAddress);
 		const pwKey = guardKey(email, client, 'password');
-		const guard = await guardState(db, pwKey);
-		if (guard.lockedUntil) {
+		// Reserve the attempt atomically BEFORE checking the password: a parallel
+		// guessing storm can only ever get MAX_ATTEMPTS verifications per window.
+		// The reservation is the failure record; success resets the guard below.
+		const claim = await claimLoginAttempt(db, pwKey, MAX_ATTEMPTS, LOCK_MS);
+		if (!claim.allowed) {
 			return fail(429, {
 				step: 'credentials' as const,
 				email,
-				error: lockMessage(guard.lockedUntil)
+				error: lockMessage(claim.lockedUntil ?? Date.now() + LOCK_MS)
 			});
 		}
 
 		const check = await credentialsValid(db, email, password);
 		if (!check.ok) {
-			const result = await registerFailure(db, pwKey);
+			const result = claim;
 			await recordAudit(db, {
 				category: 'login',
 				title: 'محاولة دخول فاشلة',
@@ -389,15 +382,6 @@ export const actions: Actions = {
 		const email = owner?.email ?? formEmail;
 		const client = clientKey(getClientAddress);
 		const otpKey = guardKey(`user:${challenge.userId}`, client, 'otp');
-		const guard = await guardState(db, otpKey);
-		if (guard.lockedUntil) {
-			return fail(429, {
-				step: 'otp' as const,
-				email,
-				error: lockMessage(guard.lockedUntil),
-				next
-			});
-		}
 		if (Date.now() > challenge.expiresAt) {
 			return fail(400, {
 				step: 'otp' as const,
@@ -417,6 +401,17 @@ export const actions: Actions = {
 				step: 'credentials' as const,
 				email,
 				error: 'هذا الحساب غير مفعل. راجع مسؤول التشغيل.'
+			});
+		}
+		// Reserve the guess atomically before checking the code (same storm guard as
+		// the password step); the reservation is the failure record on a wrong code.
+		const claim = await claimLoginAttempt(db, otpKey, MAX_OTP_ATTEMPTS, LOCK_MS);
+		if (!claim.allowed) {
+			return fail(429, {
+				step: 'otp' as const,
+				email,
+				error: lockMessage(claim.lockedUntil ?? Date.now() + LOCK_MS),
+				next
 			});
 		}
 		// Atomic claim: exact code + unverified + unexpired + bound session, in SQL.
@@ -450,7 +445,7 @@ export const actions: Actions = {
 					error: 'انتهت صلاحية الرمز. اطلب رمزا جديدا.'
 				});
 			}
-			const result = await registerFailure(db, otpKey, MAX_OTP_ATTEMPTS);
+			const result = claim;
 			await recordAudit(db, {
 				category: 'login',
 				title: 'رمز تحقق خاطئ',

@@ -113,6 +113,7 @@ export const actions: Actions = {
 					codAmount,
 					weightGrams,
 					orderRef: orderRef || undefined,
+					idempotencyKey: str(form, 'idempotencyKey') || null,
 					addressOverride: str(form, 'addressOverride')
 				},
 				actor

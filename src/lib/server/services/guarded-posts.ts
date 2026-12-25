@@ -51,6 +51,8 @@ export async function postCourierHandover(
 		fromAccount: string;
 		/** audit row for this handover, written in the same batch (see header) */
 		audit?: D1PreparedStatement;
+		/** retry key: the entry lands at most once per courier+key, guarded in the INSERT */
+		idempotencyKey?: string | null;
 	}
 ): Promise<GuardedPostResult> {
 	const d1 = client(db);
@@ -59,9 +61,13 @@ export async function postCourierHandover(
 	// table before either wrote would otherwise pick the same number and the loser would fail on
 	// the number instead of on the guard.
 	const entrySql = `INSERT INTO journal_entries
-		(id, entry_no, description, ref_type, ref_id, branch_id, memo, posted_at, posted_by, created_at)
-		SELECT ?, 'JE-' || printf('%06d', (SELECT COALESCE(MAX(CAST(SUBSTR(entry_no, 4) AS INTEGER)), 0) + 1 FROM journal_entries)), ?, 'courier_handover', ?, ?, '', ?, ?, ?
-		WHERE ${guard} >= ?`;
+		(id, entry_no, description, ref_type, ref_id, branch_id, memo, posted_at, posted_by, created_at, idempotency_key)
+		SELECT ?, 'JE-' || printf('%06d', (SELECT COALESCE(MAX(CAST(SUBSTR(entry_no, 4) AS INTEGER)), 0) + 1 FROM journal_entries)), ?, 'courier_handover', ?, ?, '', ?, ?, ?, ?
+		WHERE ${guard} >= ?
+		  AND (? IS NULL OR NOT EXISTS (
+			SELECT 1 FROM journal_entries
+			WHERE ref_type = 'courier_handover' AND ref_id = ? AND idempotency_key = ?
+		  ))`;
 	const lineSql = `INSERT INTO journal_lines
 		(entry_id, account_code, debit, credit, memo, branch_id, party_type, party_id)
 		SELECT ?, ?, ?, ?, '', ?, ?, ?
@@ -78,8 +84,12 @@ export async function postCourierHandover(
 				input.postedAt,
 				input.postedBy,
 				input.postedAt,
+				input.idempotencyKey ?? null,
 				input.courierId,
-				input.amount
+				input.amount,
+				input.idempotencyKey ?? null,
+				input.courierId,
+				input.idempotencyKey ?? null
 			),
 		d1
 			.prepare(lineSql)
@@ -163,6 +173,9 @@ export async function postShipmentTransition(
 		};
 		event: {
 			id: string;
+			/** scan retry key, unique per shipment; replay is detected on this event row */
+			idempotencyKey?: string | null;
+			payload?: Record<string, unknown> | null;
 			type: string;
 			actorId: string | null;
 			actorName: string;
@@ -224,8 +237,8 @@ export async function postShipmentTransition(
 
 	const eventSql = `INSERT INTO shipment_events
 		(id, shipment_id, type, from_status, to_status, actor_id, actor_name, actor_role,
-		 branch_id, courier_id, note, payload, created_at)
-		SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?
+		 branch_id, courier_id, note, payload, idempotency_key, created_at)
+		SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 		WHERE changes() > 0`;
 
 	const statements = [
@@ -256,6 +269,8 @@ export async function postShipmentTransition(
 				input.event.branchId,
 				input.event.courierId,
 				input.event.note,
+				input.event.payload ? JSON.stringify(input.event.payload) : null,
+				input.event.idempotencyKey ?? null,
 				input.at
 			)
 	];

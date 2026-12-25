@@ -89,21 +89,28 @@
 	 * A refusal keeps the operator's typing on screen and shows the verdict that caused it.
 	 * update() still runs, or the redirect to the waybill (and the error banner) never lands.
 	 */
-	const onCreate =
-		() =>
-		async ({
+	let createKey = '';
+	let creating = $state(false);
+	const onCreate = ({ formData }: { formData: FormData }) => {
+		if (!createKey) createKey = crypto.randomUUID();
+		formData.set('idempotencyKey', createKey);
+		creating = true;
+		return async ({
 			result,
 			update
 		}: {
 			result: { type: string; data?: unknown };
 			update: () => Promise<void>;
 		}) => {
+			creating = false;
 			if (result.type === 'failure' && result.data && typeof result.data === 'object') {
 				const payload = result.data as { verdict?: Verdict };
 				if (payload.verdict) verdict = payload.verdict;
 			}
+			if (result.type === 'success' || result.type === 'redirect') createKey = '';
 			await update();
 		};
+	};
 
 	/**
 	 * Ask for the fee whenever the three things that change it change, including while the operator
@@ -269,7 +276,7 @@
 				</label>
 
 				<div class="n-submit">
-					<Button type="submit" variant="default">حفظ وطباعة البوليصة</Button>
+					<Button type="submit" variant="default" disabled={creating}>حفظ وطباعة البوليصة</Button>
 					<Button href={resolve('/admin/shipments')} variant="outline">إلغاء</Button>
 				</div>
 			</form>
